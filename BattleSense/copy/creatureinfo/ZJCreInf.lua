@@ -386,6 +386,13 @@ function ZJCreatureInfo_Private_LimitRowSprites(sprites, targetSprite)
 	return limited
 end
 
+-- Without the attack cursor the full popup leaves out its rows, (the hit chances): only its headers. Returns the rows
+-- of `selectedSprites` that are shown.
+function ZJCreatureInfo_Private_GetShownRowSprites(selectedSprites, compact, attackCursor)
+	if compact or attackCursor then return selectedSprites end
+	return {}
+end
+
 -- Returns the sprites to list for `targetSprite`, and whether the compact popup should be used
 -- `attackCursor`: the cursor is an attack cursor, the full popup is used then, (the selected creatures attacking an ally)
 function ZJCreatureInfo_Private_GetRowSprites(targetSprite, attackCursor)
@@ -2704,7 +2711,8 @@ end
 -- The panel's "show", (see ZJPopup_AddPanel()): called every frame while the "Open Popup" key is held and no panel that
 -- comes first, (Spell Info), shows. Lays out and opens the popup over the creature under the cursor and returns true, or
 -- closes it and returns false if there is nothing to show. The popup opens over any creature: the compact popup over an
--- ally, the full one over anyone else, (hostile or neutral, whatever the cursor's shape).
+-- ally, the full one over anyone else, (hostile or neutral, whatever the cursor's shape; its rows with the hit chances
+-- only with the attack cursor).
 function ZJCreatureInfo_Private_Panel_Show()
 
 	-- Only on the world screen, while its action bar is open
@@ -2768,7 +2776,8 @@ function ZJCreatureInfo_Private_Panel_Show()
 		if lastSelectedSprites ~= nil and (lastSelectedSprites[1] ~= nil or lastCompact)
 			and ZJCreatureInfo_Private_IsPopupAllowed(lastCompact, lastTarget)
 		then
-			ZJCreatureInfo_Private_Layout(lastSelectedSprites, lastTarget, lastCompact)
+			ZJCreatureInfo_Private_Layout(
+				ZJCreatureInfo_Private_GetShownRowSprites(lastSelectedSprites, lastCompact, attackCursor), lastTarget, lastCompact)
 		else
 			ZJCreatureInfo_Private_Menu_SetOpen(false, true)
 		end
@@ -2778,7 +2787,8 @@ function ZJCreatureInfo_Private_Panel_Show()
 	end
 
 	ZJCreatureInfo_Private_CurrentTargetID = targetId
-	ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
+	ZJCreatureInfo_Private_Layout(
+		ZJCreatureInfo_Private_GetShownRowSprites(selectedSprites, compact, attackCursor), targetSprite, compact)
 	ZJCreatureInfo_Private_Menu_SetOpen(true)
 	return true
 end

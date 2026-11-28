@@ -916,16 +916,40 @@ function ZJSpellInfo_IsOpen()
 	return ZJPopup_GetCursorPanel() == "Spell Info"
 end
 
+-- The action bar's button types, (EEex_Actionbar_ButtonType), that aim a weapon rather than a spell / item ability
+ZJSpellInfo_Private_AttackButtonTypes = {
+	[8]  = true, -- ATTACK
+	[27] = true, -- QUICK_WEAPON_1
+	[28] = true, -- QUICK_WEAPON_2
+	[29] = true, -- QUICK_WEAPON_3
+	[30] = true, -- QUICK_WEAPON_4
+}
+
+-- Whether a spell / item ability waits for a target, (m_nState is 1 when it is aimed at a point, like Sleep, and 2 when
+-- it is aimed at a creature, like Command). The attack button waits for a target too, (state 2, the sword cursor), but
+-- then m_currentUseButton still names the last spell / ability used, so it is told apart by the button and the cursor.
+function ZJSpellInfo_Private_IsAimingAbility()
+
+	local chitin = EngineGlobals.g_pBaldurChitin
+	local state = chitin.m_pObjectGame.m_nState
+	if state ~= 1 and state ~= 2 then return false end
+
+	if ZJSpellInfo_Private_AttackButtonTypes[EEex_Actionbar_GetArray().m_nSelectedButton] then return false end
+
+	local cursor = chitin.m_pObjectCursor.nCurrentCursor
+	if cursor == 12 or (cursor == 101 and EEex.IsDefaultAttackCursor()) then return false end
+
+	return true
+end
+
 -- The text of the panel for the creature under the cursor, or nil if this module has nothing to say about it
 function ZJSpellInfo_Private_GetText()
 
 	if not ZJSpellInfo_Private_Enabled then return nil end
 
-	-- Only on the world screen, while a spell / item is waiting for a target,
-	-- (m_nState is 1 when it is aimed at a point, like Sleep, and 2 when it is aimed at a creature, like Command)
+	-- Only on the world screen, while a spell / item is waiting for a target
 	if e:GetActiveEngine() ~= worldScreen then return nil end
-	local state = EngineGlobals.g_pBaldurChitin.m_pObjectGame.m_nState
-	if state ~= 1 and state ~= 2 then return nil end
+	if not ZJSpellInfo_Private_IsAimingAbility() then return nil end
 
 	-- The selected creature that is about to use something
 	local caster = nil
@@ -1048,9 +1072,7 @@ end
 -- A cone also has coneSize and aimUIX, aimUIY, (the point it is aimed at), and gameX, gameY is the caster.
 function ZJSpellInfo_Private_GetAimArea()
 
-	-- 1 = aimed at a point, 2 = aimed at a creature
-	local state = EngineGlobals.g_pBaldurChitin.m_pObjectGame.m_nState
-	if state ~= 1 and state ~= 2 then return nil end
+	if not ZJSpellInfo_Private_IsAimingAbility() then return nil end
 
 	local caster = nil
 	EEex_Sprite_IterateSelected(function(sprite)
