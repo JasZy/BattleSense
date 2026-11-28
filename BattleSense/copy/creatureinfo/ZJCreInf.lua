@@ -77,6 +77,14 @@ ZJCreatureInfo_Private_ShowRowTimers = EEex_Options_Register("ZJCreatureInfo_Sho
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Show Row Timers" }),
 }))
 
+-- The right panel's last column: how far every listed creature is from the target, and how far it can attack it from
+ZJCreatureInfo_Private_ShowDistance = EEex_Options_Register("ZJCreatureInfo_ShowDistance", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Show Distance" }),
+}))
+
 -- 1 = Include the party's summons and other allies, 0 = Only the party members, (companions)
 ZJCreatureInfo_Private_ShowAllies = EEex_Options_Register("ZJCreatureInfo_ShowAllies", EEex_Options_Option.new({
 	["default"]  = 1,
@@ -192,6 +200,12 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CreatureInfo_TabTitle", f
 			["optionID"]    = "ZJCreatureInfo_ShowSpellEffects",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowSpellEffects",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowSpellEffects_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCreatureInfo_ShowDistance",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowDistance",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowDistance_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
@@ -400,6 +414,77 @@ function ZJCreatureInfo_Private_GetRowSprites(targetSprite, attackCursor)
 		return ZJCreatureInfo_Private_LimitRowSprites(ZJCreatureInfo_Private_GetCombatants(targetSprite), targetSprite), true
 	end
 	return ZJCreatureInfo_Private_LimitRowSprites(ZJCreatureInfo_Private_GetSelectedSprites(targetSprite), targetSprite), false
+end
+
+-- Returns the range field, (0x0E), of an item ability
+function ZJCreatureInfo_Private_GetAbilityRange(ability)
+	return EEex_ReadU16(EEex_UDToPtr(ability) + 0x0E)
+end
+
+-- Returns how far `sprite` is from `targetSprite`, how far away it can attack it with its selected weapon from, and its
+-- sight when that is shorter than the weapon's reach, (the reach is cut down to it then); or nil.
+--
+-- This follows CGameSprite::Attack(): it swings once CAIUtil::CountSquares() between the two, (the larger of the
+-- horizontal distance in squares of 16 pixels and the vertical one in squares of 12), is at most the range of the
+-- weapon's ability, (or of its launcher, if that is longer), plus (personal space - 1) / 2 of both. Until then it walks.
+-- An attacker has to see its target too, (as with spells, see Spell Info's ZJSpellInfo_Private_DescribeDistance()).
+function ZJCreatureInfo_Private_GetAttackReach(sprite, targetSprite)
+
+	local equipment = sprite.m_equipment
+	local weapon = equipment.m_items:get(equipment.m_selectedWeapon)
+	local weaponRes = weapon and weapon.pRes
+	local weaponHeader = weaponRes and weaponRes.pHeader
+	local abilityNum = equipment.m_selectedWeaponAbility
+	if weaponHeader == nil or abilityNum < 0 or abilityNum >= weaponHeader.abilityCount then return nil end
+
+	local ability = weapon:getAbility(abilityNum)
+	if ability == nil then return nil end
+	local range = ZJCreatureInfo_Private_GetAbilityRange(ability)
+
+	local launcher = sprite:getLauncher(ability)
+	local launcherRes = launcher and launcher.pRes
+	local launcherHeader = launcherRes and launcherRes.pHeader
+	if launcherHeader ~= nil and launcherHeader.abilityCount > 0 then
+		local launcherAbility = launcher:getAbility(0)
+		if launcherAbility ~= nil then
+			range = math.max(range, ZJCreatureInfo_Private_GetAbilityRange(launcherAbility))
+		end
+	end
+
+	local reach = range + math.floor((sprite:getPersonalSpace() - 1) / 2) + math.floor((targetSprite:getPersonalSpace() - 1) / 2)
+
+	local pos, targetPos = sprite.m_pos, targetSprite.m_pos
+	local distance = math.max(
+		math.abs(math.floor(pos.x / 16) - math.floor(targetPos.x / 16)),
+		math.abs(math.floor(pos.y / 12) - math.floor(targetPos.y / 12)))
+
+	local ok, visualRange = pcall(function() return sprite:getActiveStats().m_nVisualRange end)
+	if not ok or visualRange == nil or visualRange <= 0 then visualRange = 14 end
+	local sight = visualRange * 2
+
+	return distance, reach, sight < reach and sight or nil
+end
+
+-- Returns the text of the distance column for `sprite` attacking `targetSprite`, e.g. "14 (range 3) walk 11", or ""
+function ZJCreatureInfo_Private_GetAttackReachText(sprite, targetSprite, dimColorStr, redColorStr)
+
+	local ok, distance, reach, sight = pcall(ZJCreatureInfo_Private_GetAttackReach, sprite, targetSprite)
+	if not ok or distance == nil then return "" end
+
+	local text
+	if sight ~= nil then
+		text = string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_DistanceSight"], distance, reach, sight)
+		reach = sight
+	else
+		text = string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Distance"], distance, reach)
+	end
+
+	text = dimColorStr..text
+	if distance > reach then
+		text = string.format("%s %s%s", text, redColorStr,
+			string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Walk"], distance - reach))
+	end
+	return text
 end
 
 function ZJCreatureInfo_Private_GetWeaponHitChance(sourceSprite, targetSprite, leftHand)
@@ -1480,6 +1565,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	local resistanceColor               = ZJCreatureInfo_Private_ResistanceColor:get()
 	local immunityColor                 = ZJCreatureInfo_Private_ImmunityColor:get()
 	local showRowTimers                 = ZJCreatureInfo_Private_ShowRowTimers:get() ~= 0
+	local showDistance                  = ZJCreatureInfo_Private_ShowDistance:get() ~= 0
 
 	------------------------------
 	--     Layout constants     --
@@ -1587,6 +1673,10 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	-- Extra fields in each list entry: what is behind the damage of each hand, (see ZJCreatureInfo_Private_GetHandDisplay()),
 	-- with `reverse`, (the target's attacks, else attacks on the target), and `dim` added: how the damage type icons look
 	local handDisplayEntryIndexes = { [mainHandColumnIndex] = 8, [offHandColumnIndex] = 9 }
+
+	-- Extra field in each entry of the right list: the distance to the target and the reach of the weapon, drawn in the
+	-- last column, behind its divider
+	local reachEntryIndex = 10
 
 	local panels = ZJCreatureInfo_Private_Menu_Panels
 
@@ -1738,6 +1828,8 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	local dimColorStr       = "^0xFF808080"
 	local greenColorStr     = "^0xFF40E040" -- The resistances that add damage
 	local dimGreenColorStr  = "^0xFF207020"
+	local redColorStr       = "^0xFF2B4BFF" -- How far a creature has to walk before it can attack, (as Spell Info's)
+	local dimRedColorStr    = "^0xFF162680"
 
 	-- The "Immunity Color" and "Resistance Color" options, (the resistances that take damage away). When Off, there is
 	-- nothing to color: ZJCreatureInfo_Private_GetWeaponHitChance() leaves the immunity / resistances out.
@@ -1854,6 +1946,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 			["anyAttackIcon"]    = false,
 			["rowBars"]          = {},
 			["maxRowBars"]       = 0,
+			["reachW"]           = 0, -- The widest text of the distance column, (right panel only)
 		}
 
 		local rowBarsCount = 0
@@ -1924,6 +2017,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 
 			infoListTableEntry[mainHandDamageEntryIndex] = ""
 			infoListTableEntry[offHandDamageEntryIndex] = ""
+			infoListTableEntry[reachEntryIndex] = ""
 
 			-----------------------
 			-- Apply column pads --
@@ -2065,6 +2159,16 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 				entry[mainHandDamageEntryIndex] = rightHandDamageString
 				entry[offHandColumnIndex]       = leftHandRollString
 				entry[offHandDamageEntryIndex]  = leftHandDamageString
+
+				-- The right panel ends with how far the creature is from the target, and how far it can attack it from
+				if showDistance and not reverse and not compact then
+					local reachString = ZJCreatureInfo_Private_GetAttackReachText(attackerSprite, defenderSprite,
+						dim and dimColorStr or "", dim and dimRedColorStr or redColorStr)
+					entry[reachEntryIndex] = reachString
+					if reachString ~= "" then
+						build.reachW = math.max(build.reachW, (measure(reachString)))
+					end
+				end
 
 				-- The left list has an icon in front of the names the target is attacking / casting at, for what it attacks
 				-- them with. The right list has no need for it: there the icon of each hand is in front of its roll.
@@ -2283,7 +2387,12 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		local divider3ColumnNeededW = divider3ColumnPadLeft + divider3ColumnW
 		local divider3NeededRowWidth = rowWidth + divider3ColumnNeededW
 
-		if totalHeaderW >= divider3NeededRowWidth then
+		-- The distance column is behind that divider, so the divider is always there with it
+		local reachTextX = divider3ColumnNeededW + spaceW
+		if build.reachW > 0 then
+			columnWidths[divider3ColumnIndex] = reachTextX + build.reachW
+			rowWidth = rowWidth + columnWidths[divider3ColumnIndex]
+		elseif totalHeaderW >= divider3NeededRowWidth then
 			columnWidths[divider3ColumnIndex] = divider3ColumnNeededW
 			rowWidth = divider3NeededRowWidth
 		end
@@ -2387,6 +2496,15 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		local divider3Item = columnUDs[divider3ColumnIndex].items
 		divider3Item.area.x = columnWidths[divider3ColumnIndex] > 0 and divider3ColumnPadLeft or 0
 		divider3Item.area.w = columnWidths[divider3ColumnIndex] > 0 and divider3ColumnW or 0
+
+		-- The right list's distance column
+		local reachTextItem = divider3Item.next
+		if reachTextItem ~= nil then
+			reachTextItem.text.point = fontPoint
+			reachTextItem.area.x = reachTextX
+			reachTextItem.area.y = 0
+			reachTextItem.area.h = textRowHeight
+		end
 
 		-----------------------------------------------------------------------------
 		-- Convert and set calculated column lengths to percentages for the engine --

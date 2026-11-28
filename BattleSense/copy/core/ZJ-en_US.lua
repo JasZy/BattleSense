@@ -175,6 +175,16 @@ This indicator displays the interval of the creature's modal action: bard song, 
 The color is shared with the modal timer beside the party portraits, (Battle Sense: Timer).
 ]]
 
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowDistance"] = "Show Distance"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowDistance_Description"] = [[
+Adds a column to the right panel, (with the attack cursor): how far every listed creature is from the creature under the cursor, next to the reach of its weapon, e.g. "14 (range 3)". When it is out of reach, also shows how far it has to walk before it can attack, e.g. "walk 11", (usually a bit further, it walks along the area's walking grid).
+
+The reach includes the size of both creatures, so it is a bit longer than the weapon's own range. A bow uses its own range or that of the arrows, whichever is longer.
+
+The attacker also has to see the creature, so a reach longer than its sight range is cut down to it, e.g. "26 (range 100, sight 28)". Sight is 28 for most creatures.
+]]
+
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRowTimers"] = "Show Row Timers"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRowTimers_Description"] = [[
@@ -354,6 +364,10 @@ uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_ProtectedFromSpell"] = "Protected
 uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_Excludes"]           = "Unaffected: the spell excludes %s"
 
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Immune"] = "Immune"
+
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Distance"]      = "%d (range %d)"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_DistanceSight"] = "%d (range %d, sight %d)"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Walk"]          = "walk %d"
 
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Stoneskins"] = "Stoneskins"
 

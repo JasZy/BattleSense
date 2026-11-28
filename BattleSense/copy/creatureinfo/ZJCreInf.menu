@@ -1849,6 +1849,16 @@ menu
 				area 0 -1 -1 -1
 				fill 112 111 111 64
 			}
+
+			-- How far the creature is from the target, and how far it can attack it from (area set in ZJCreatureInfo_Private_Layout())
+			label
+			{
+				area -1 0 -1 -1
+				text style "normal"
+				text lua "ZJCreatureInfo_Private_Menu_InfoList2_Table[rowNumber][10]"
+				text color 255 255 255 255
+				text align left center
+			}
 		}
 
 		area -1 -1 -1 -1
