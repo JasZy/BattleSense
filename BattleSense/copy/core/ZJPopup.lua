@@ -2,11 +2,12 @@
 +--------------------------------------------------------------------------------------------------+
 | ZJPopup - The popup of the modules                                                               |
 +--------------------------------------------------------------------------------------------------+
-|   Battle Sense has one popup, and one key that opens it, (the "Open Popup" option: left / right  |
-|   Ctrl, Alt or Shift, or "Automatic" to open on hover without a key, in the "Battle Sense        |
-|   Modules" tab). While the key is held, (or always, if "Automatic"), the modules are asked       |
-|   in order of priority whether they have something to say about what is under the cursor, and   |
-|   the first one that does fills the popup with its panel. If none does, there is no popup.       |
+|   Battle Sense has one popup, and one key for it, (the "Popup Key" option: left / right Ctrl,    |
+|   Alt or Shift, in the "Battle Sense Modules" tab). With "Show popups automatically" off, the     |
+|   popup shows while the key is held; with it on, it shows on hover and holding the key hides it. |
+|   While it may show, the modules are asked in order of priority whether they have something to  |
+|   say about what is under the cursor, and the first one that does fills the popup with its       |
+|   panel. If none does, there is no popup.                                                        |
 |                                                                                                  |
 |   Modules add a panel with ZJPopup_AddPanel(): a text panel is shown in the popup's box of text  |
 |   beside the cursor, (ZJPopup.menu), a panel that draws itself opens a menu of its own.          |
@@ -20,14 +21,14 @@
 if ZJPopup_Loaded then return end
 ZJPopup_Loaded = true
 
--- The cycle widget the "Open Popup" button is built on
+-- The cycle widget the "Popup Key" button is built on
 Infinity_DoFile("ZJBarCol")
 
 ---------
 -- Key --
 ---------
 
--- [option value] = The key that has to be held
+-- [option value] = The popup key
 ZJPopup_OpenOnKeys = {
 	{ ["name"] = "ZJBattleSense_TRANSLATION_OpenOn_LeftCtrl",   ["key"] = 0x400000E0 }, -- SDLK_LCTRL
 	{ ["name"] = "ZJBattleSense_TRANSLATION_OpenOn_LeftAlt",    ["key"] = 0x400000E2 }, -- SDLK_LALT
@@ -35,7 +36,6 @@ ZJPopup_OpenOnKeys = {
 	{ ["name"] = "ZJBattleSense_TRANSLATION_OpenOn_RightCtrl",  ["key"] = 0x400000E4 }, -- SDLK_RCTRL
 	{ ["name"] = "ZJBattleSense_TRANSLATION_OpenOn_RightAlt",   ["key"] = 0x400000E6 }, -- SDLK_RALT
 	{ ["name"] = "ZJBattleSense_TRANSLATION_OpenOn_RightShift", ["key"] = 0x400000E5 }, -- SDLK_RSHIFT
-	{ ["name"] = "ZJBattleSense_TRANSLATION_OpenOn_Automatic"                         }, -- No key: opens on hover
 }
 
 ZJPopup_OpenOnDefault = 1 -- Left Ctrl
@@ -43,26 +43,49 @@ ZJPopup_OpenOnDefault = 1 -- Left Ctrl
 ZJPopup_OpenOnSection = "Battle Sense"
 ZJPopup_KeyStorageKey = "Popup Key"
 ZJPopup_KeyOptionID = "ZJPopup_Key"
+ZJPopup_AutomaticStorageKey = "Popup Show Automatically"
+ZJPopup_AutomaticOptionID = "ZJPopup_ShowAutomatically"
 
-ZJPopup_Private_Key = nil -- The "Open Popup" option, see ZJPopup_RegisterKey()
+ZJPopup_Private_Key = nil       -- The "Popup Key" option, see ZJPopup_RegisterKey()
+ZJPopup_Private_Automatic = nil -- The "Show popups automatically" option
 
--- Registers the "Open Popup" option. Called by the startup file once the old settings have been moved over, (see
--- ZJPopup_MigrateSwitch()), before the modules are loaded.
+-- Up to v0.2.0 the key had a 7th value, "Automatic": the popup showed on hover, without a key. That becomes Left Ctrl
+-- with "Show popups automatically" on, (holding the key now hides the popup).
+function ZJPopup_Private_MigrateAutomatic()
+	local section = ZJPopup_OpenOnSection
+	local key = tonumber(Infinity_GetINIString(section, ZJPopup_KeyStorageKey, "X-DEFAULT"))
+	if key == nil or key <= #ZJPopup_OpenOnKeys then return end
+	Infinity_SetINIValue(section, ZJPopup_KeyStorageKey, ZJPopup_OpenOnDefault)
+	if tonumber(Infinity_GetINIString(section, ZJPopup_AutomaticStorageKey, "X-DEFAULT")) == nil then
+		Infinity_SetINIValue(section, ZJPopup_AutomaticStorageKey, 1)
+	end
+end
+
+-- Registers the "Popup Key" and "Show popups automatically" options. Called by the startup file once the old settings
+-- have been moved over, (see ZJPopup_MigrateSwitch()), before the modules are loaded.
 function ZJPopup_RegisterKey()
 	if ZJPopup_Private_Key ~= nil then return end
+	EEex_Utility_TryIgnore(ZJPopup_Private_MigrateAutomatic)
 	ZJPopup_Private_Key = EEex_Options_Register(ZJPopup_KeyOptionID, EEex_Options_Option.new({
 		["default"]  = ZJPopup_OpenOnDefault,
 		["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 1, ["max"] = #ZJPopup_OpenOnKeys }),
 		["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = ZJPopup_OpenOnSection, ["key"] = ZJPopup_KeyStorageKey }),
 	}))
+	ZJPopup_Private_Automatic = EEex_Options_Register(ZJPopup_AutomaticOptionID, EEex_Options_Option.new({
+		["default"]  = 0,
+		["type"]     = EEex_Options_ToggleType.new(),
+		["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+		["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = ZJPopup_OpenOnSection, ["key"] = ZJPopup_AutomaticStorageKey }),
+	}))
 end
 
--- Whether the "Open Popup" key is held down, (always true when it is set to "Automatic")
+-- Whether the popup may show now: while the "Popup Key" is held, or, with "Show popups automatically" on, while it isn't
 function ZJPopup_IsKeyDown()
 	local value = ZJPopup_Private_Key ~= nil and ZJPopup_Private_Key:get() or ZJPopup_OpenOnDefault
 	local entry = ZJPopup_OpenOnKeys[value] or ZJPopup_OpenOnKeys[ZJPopup_OpenOnDefault]
-	if entry.key == nil then return true end
-	return EEex_Key_IsDown(entry.key) == true
+	local held = EEex_Key_IsDown(entry.key) == true
+	local automatic = ZJPopup_Private_Automatic ~= nil and ZJPopup_Private_Automatic:get() ~= 0
+	return held ~= automatic
 end
 
 -- The on / off switch of a module with a popup, shown in the "Battle Sense Modules" tab, (M_ZJBSen.lua). `storageKey`
@@ -80,19 +103,19 @@ function ZJPopup_NewSwitch(storageKey, fields)
 	return EEex_Options_Option.new(option)
 end
 
--- Whether the popup of a module with the switch `option` may be open now: the module is on and the "Open Popup" key is held
+-- Whether the popup of a module with the switch `option` may be open now: the module is on and the key allows it
 function ZJPopup_IsOpenAllowed(option)
 	return option:get() ~= 0 and ZJPopup_IsKeyDown()
 end
 
--- Moves the older settings of a popup module's switch, (stored under `storageKey`), over to the "Open Popup". Called for
--- every installed popup module, in the order they start, before the switches and the "Open Popup" are registered:
+-- Moves the older settings of a popup module's switch, (stored under `storageKey`), over to the "Popup Key". Called for
+-- every installed popup module, in the order they start, before the switches and the "Popup Key" are registered:
 --
 --   * Up to v0.1.0 the switch was on / off, (1 / 0), with the key in a separate "Open On" option, (stored under
 --     `oldOpenOnKey`, never 0). That option is set to 0 once it has been read.
 --   * After that, (commit 911ecb0), the switch was the key itself: 0 = Off, 1 - 6 = the key. A key above 1 becomes On.
 --
--- The first module that is on and had a key gives the "Open Popup", if it wasn't stored yet.
+-- The first module that is on and had a key gives the "Popup Key", if it wasn't stored yet.
 function ZJPopup_MigrateSwitch(storageKey, oldOpenOnKey)
 
 	local section = ZJPopup_OpenOnSection
@@ -147,14 +170,22 @@ function ZJPopup_OpenOnWidget:_getColor(value)
 	return EEex_Options_Private_GetFontStyleColor(styles["EEex_Options_Normal"])
 end
 
--- The "Open Popup" entry of the "Battle Sense Modules" tab
-function ZJPopup_KeyDisplayEntry()
-	return EEex_Options_DisplayEntry.new({
-		["optionID"]    = ZJPopup_KeyOptionID,
-		["label"]       = "ZJBattleSense_Options_TRANSLATION_OpenPopup",
-		["description"] = "ZJBattleSense_Options_TRANSLATION_OpenPopup_Description",
-		["widget"]      = ZJPopup_OpenOnWidget.new(),
-	})
+-- The "Popup Key" and "Show popups automatically" entries of the "Battle Sense Modules" tab
+function ZJPopup_KeyDisplayEntries()
+	return {
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = ZJPopup_KeyOptionID,
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_PopupKey",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_PopupKey_Description",
+			["widget"]      = ZJPopup_OpenOnWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = ZJPopup_AutomaticOptionID,
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_PopupAutomatic",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_PopupAutomatic_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+	}
 end
 
 
@@ -165,7 +196,7 @@ end
 -- The panels of the modules, in order of priority, (see ZJPopup_AddPanel())
 ZJPopup_Private_Panels = {}
 
--- Adds a module's panel to the popup. While the "Open Popup" key is held, the panels are asked every frame in order of
+-- Adds a module's panel to the popup. While the key allows the popup, (ZJPopup_IsKeyDown()), the panels are asked every frame in order of
 -- priority, and the first one that has something to say about what is under the cursor shows; the rest aren't asked.
 -- `panel` is a table:
 --
@@ -192,7 +223,7 @@ ZJPopup_Private_Panels = {}
 --   "show"         - function() that lays out and opens the module's menu and returns true, or returns false if the
 --                    module has nothing to say about what is under the cursor.
 --   "hide"         - function() that closes the module's menu. Called every frame that the panel doesn't show, (another
---                    panel does, or the key isn't held), so it must be cheap when the menu is already closed.
+--                    panel does, or the key doesn't allow it), so it must be cheap when the menu is already closed.
 --
 -- The popup is updated by its ticker menu, which is open while a game is running. Screens that may close it, (the
 -- character creation screens), also call ZJPopup_Tick() themselves, every frame they are drawn.

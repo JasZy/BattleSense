@@ -14,7 +14,7 @@ Battle Sense is built on [EEex](https://github.com/Bubb13/EEex) and requires it.
 
 Each component can be installed on its own.
 
-The popups open while you hold a key and hover what they describe. It is the same key for all of them: Left Ctrl by default, the "Open Popup" setting at the top of the "Battle Sense Modules" tab picks another one, (left or right Ctrl, Alt or Shift), or "Automatic" to open them on hover without a key.
+The popups open while you hold a key and hover what they describe. It is the same key for all of them: Left Ctrl by default, the "Popup Key" setting at the top of the "Battle Sense Modules" tab picks another one, (left or right Ctrl, Alt or Shift). Turn on "Show popups automatically" below it to have the popups open on hover by themselves, with the key then hiding them while held.
 
 ### Creature Info
 
