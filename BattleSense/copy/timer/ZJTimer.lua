@@ -42,10 +42,6 @@ ZJTimer_Private_ShowResistRings = EEex_Options_Register("ZJTimer_ShowResistRings
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Timer Module: Show Resist Rings" }),
 }))
 
--- The colors of a resistance ring, (one of the bar colors): the resisted part, and the rest
-ZJTimer_Private_ResistedColor   = ZJBarColors_RegisterColorOption("ZJTimer_ResistedColor",   "Timer Module: Resisted Color",   4) -- Green
-ZJTimer_Private_UnresistedColor = ZJBarColors_RegisterColorOption("ZJTimer_UnresistedColor", "Timer Module: Unresisted Color", 1) -- Red
-
 EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_Timer_TabTitle", function() return {
 	{
 		EEex_Options_DisplayEntry.new({
@@ -83,18 +79,6 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_Timer_TabTitle", function
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_Timer_ShowResistRings",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_Timer_ShowResistRings_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
-		}),
-		EEex_Options_DisplayEntry.new({
-			["optionID"]    = "ZJTimer_ResistedColor",
-			["label"]       = "ZJBattleSense_Options_TRANSLATION_Timer_ResistedColor",
-			["description"] = "ZJBattleSense_Options_TRANSLATION_Timer_ResistedColor_Description",
-			["widget"]      = ZJBarColors_ColorWidget.new(),
-		}),
-		EEex_Options_DisplayEntry.new({
-			["optionID"]    = "ZJTimer_UnresistedColor",
-			["label"]       = "ZJBattleSense_Options_TRANSLATION_Timer_UnresistedColor",
-			["description"] = "ZJBattleSense_Options_TRANSLATION_Timer_UnresistedColor_Description",
-			["widget"]      = ZJBarColors_ColorWidget.new(),
 		}),
 	},
 } end)
@@ -402,8 +386,9 @@ function ZJTimer_Private_UpdateResistRings(sprite, backgroundEntry, stripLeftX)
 	local x = stripLeftX - 1 - size
 	local portraitY = backgroundEntry.portraitItem.area.y
 
-	local resistedColor = ZJTimer_Private_ResistedColor:get()
-	local unresistedColor = ZJTimer_Private_UnresistedColor:get()
+	-- The resisted part in the "Good Color", the rest in the "Bad Color", (ZJBarCol.lua)
+	local resistedColor = ZJBarColors_BetterColor:get()
+	local unresistedColor = ZJBarColors_WorseColor:get()
 
 	for i, ringEntry in ipairs(backgroundEntry.resistRings) do
 

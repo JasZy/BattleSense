@@ -187,7 +187,7 @@ ZJItemInfo_Private_TitleColorStr  = "^0xFF64D7FF"
 ZJItemInfo_Private_DimColorStr    = "^0xFFA0A0A0"
 ZJItemInfo_Private_ColorEndStr    = "^-"
 
--- The text color codes of the "Better Color" / "Worse Color" options, (shared by every module, ZJBarCol.lua)
+-- The text color codes of the "Good Color" / "Bad Color" options, (shared by every module, ZJBarCol.lua)
 function ZJItemInfo_Private_BetterColorStr()
 	return ZJBarColors_BetterColorStr()
 end

@@ -1,6 +1,6 @@
 --[[
 +--------------------------------------------------------------------------------------------------+
-| ZJBarCol - The colors of the timer bars, and the "Better" / "Worse" colors of every module       |
+| ZJBarCol - The colors of the timer bars, and the "Good" / "Bad" colors of every module           |
 +--------------------------------------------------------------------------------------------------+
 |   Every bar type, (cast, contingency, modal, attack), has one option: Off, or one of the colors  |
 |   below. It applies to the bars beside the portraits and to the ones in the creature info popup. |
@@ -234,7 +234,7 @@ end
 ZJBarColors_BetterColor = registerBetterWorseOption("Better", 4) -- Green
 ZJBarColors_WorseColor  = registerBetterWorseOption("Worse",  1) -- Red
 
--- The text color codes of the "Better Color" / "Worse Color" options, (half as bright if `dim`)
+-- The text color codes of the "Good Color" / "Bad Color" options, (half as bright if `dim`)
 function ZJBarColors_BetterColorStr(dim)
 	return ZJBarColors_TextColorStr(ZJBarColors_BetterColor:get(), dim and 0.5 or 1)
 end
@@ -250,7 +250,7 @@ function ZJBarColors_ColorChange(text, change, lowerIsBetter)
 	return (better and ZJBarColors_BetterColorStr() or ZJBarColors_WorseColorStr())..text.."^-"
 end
 
--- The "Better Color" and "Worse Color" entries of the "Battle Sense Modules" tab
+-- The "Good Color" and "Bad Color" entries of the "Battle Sense Modules" tab
 function ZJBarColors_BetterWorseDisplayEntries()
 	return {
 		EEex_Options_DisplayEntry.new({

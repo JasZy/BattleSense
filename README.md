@@ -82,7 +82,7 @@ On the abilities screen of character creation, hover an ability to open a popup 
 - Wisdom: bonus priest spells, (priests, paladins and rangers), and lore
 - Charisma: store prices
 
-For example `Strength 16` with `To-hit bonus +0`, `Damage bonus +1`, `Weight allowance 150`, `Bend bars / lift gates 16%`. The popup follows the score as you reroll it or change it with the + / - buttons. Below that it lists what one point less and one point more would change, (each can be turned off): `Damage bonus +1 -> +2`, the new value green when it is better, red when it is worse.
+For example `Strength 16` with `To-hit bonus 0`, `Damage bonus +1`, `Weight allowance 150`, `Bend bars / lift gates 16%`. The popup follows the score as you reroll it or change it with the + / - buttons. Below that it lists what one point less and one point more would change, (each can be turned off): `Damage bonus +1 -> +2`, the new value green when it is better, red when it is worse.
 
 ### Proficiency Info
 
@@ -97,10 +97,10 @@ For example `Large Sword: 2 points` with `To-hit bonus +1`, `Damage bonus +2`, `
 
 Changes the color of a container's outline, (normally cyan), so you can see at a glance which ones are worth a visit:
 
-- Locked containers are outlined red
+- Locked containers are outlined green when a selected character has any chance to pick or force the lock, (as Lock Info works it out), red when none has
 - Empty containers are outlined gray, (as EEex's Empty Container module does)
 
-A container that is both is outlined red. The green outline the game shows when a thieving, spell or item cursor can target a container is left alone. Both colors can be changed, and "None" leaves those containers the game's own cyan.
+A container that is both is colored as locked. The green outline the game shows when a thieving, spell or item cursor can target a container is left alone. The locked colors are the shared "Good Color" and "Bad Color". Locked containers can be switched off, and so can the green for the ones a character can open, ("Show Pickable / Forceable": all locked containers are then red); the empty color can be changed, and "None" leaves empty containers the game's own cyan.
 
 ### Lock Info
 
@@ -119,7 +119,7 @@ For example `Lock difficulty 50 (pick and force)` with `Imoen: pick 40% (45 + d1
 2. Extract this mod so that the `BattleSense` folder and `setup-BattleSense.exe` sit in your game folder.
 3. Run `setup-BattleSense.exe` and pick the components you want.
 
-The settings of each component are in the game under Options > EEex Options. The "Battle Sense Modules" tab holds the key that opens the popups, the "Better Color" and "Worse Color" every component uses for what is better or worse, (green and red by default), and switches each installed component on or off, and the tabs named "Battle Sense: ..." hold each component's other settings. A component that is switched off isn't loaded the next time the game starts; switching it back on then takes a restart.
+The settings of each component are in the game under Options > EEex Options. The "Battle Sense Modules" tab holds the key that opens the popups, the "Good Color" and "Bad Color" every component uses for what is better or worse, (green and red by default), and switches each installed component on or off, and the tabs named "Battle Sense: ..." hold each component's other settings. A component that is switched off isn't loaded the next time the game starts; switching it back on then takes a restart.
 
 ## Good to know
 

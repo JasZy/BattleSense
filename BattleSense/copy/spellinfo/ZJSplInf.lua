@@ -606,7 +606,7 @@ end
 function ZJSpellInfo_Private_Describe(target, effects)
 
 	local lines = {}
-	-- Worse / better for the caster, (the "Worse Color" / "Better Color" options, ZJBarCol.lua)
+	-- Worse / better for the caster, (the "Bad Color" / "Good Color" options, ZJBarCol.lua)
 	local red, green, grey = ZJBarColors_WorseColorStr(), ZJBarColors_BetterColorStr(), ZJSpellInfo_Private_GreyColorStr
 	local stats = target:getActiveStats()
 

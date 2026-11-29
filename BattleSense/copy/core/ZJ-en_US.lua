@@ -36,24 +36,30 @@ On: the popup opens whenever the cursor is over something it describes, and hold
 ------------
 
 -- The colors of what is better / worse, shared by every module, in the "Battle Sense Modules" tab, (ZJBarCol.lua)
-uiStrings["ZJBattleSense_Options_TRANSLATION_BetterColor"] = "Better Color"
+uiStrings["ZJBattleSense_Options_TRANSLATION_BetterColor"] = "Good Color"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_BetterColor_Description"] = [[
 The color of what is better, in every Battle Sense module. Click to pick the next color.
 
 Item Info: a value that is better than that of the item it replaces, or than before drinking a potion, and enough lore to identify an item.
-Ability Info and Proficiency Info: a value that goes up with one point more or less.
+Ability Info and Proficiency Info: a value that gets better with one point more or less.
+Creature Info: the icons of what the creature does to the party.
+Timer: the resisted part of a resistance ring.
 Creature Info and Spell Info: a resistance that adds damage, and a saving throw that can't be made.
+Container Colors: a locked container that a selected character has a chance to pick or force open.
 ]]
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_WorseColor"] = "Worse Color"
+uiStrings["ZJBattleSense_Options_TRANSLATION_WorseColor"] = "Bad Color"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_WorseColor_Description"] = [[
 The color of what is worse, in every Battle Sense module. Click to pick the next color.
 
 Item Info: a value that is worse than that of the item it replaces, or than before drinking a potion, "can't be used", and too little lore to identify an item.
-Ability Info and Proficiency Info: a value that goes down with one point more or less.
+Ability Info and Proficiency Info: a value that gets worse with one point more or less.
+Creature Info: the icons of the party's attacks on the creature.
+Timer: the rest of a resistance ring.
 Creature Info and Spell Info: a resistance that takes damage away, magic resistance, a saving throw that is always made, why a spell won't work, and how far to walk.
+Container Colors: a locked container, (with "Show Pickable / Forceable" on: one that no selected character can pick or force open).
 ]]
 
 uiStrings["ZJBattleSense_TRANSLATION_OpenOn_LeftCtrl"]      = "Left Ctrl"
@@ -128,7 +134,7 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_HitDisplayType_Percent
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ResistanceColor"] = "Show Resistances"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ResistanceColor_Description"] = [[
-Shows the creature's resistance behind the damage: "-50%" where it takes damage away, in the "Worse Color", "+25%" where it adds damage, (a negative resistance), in the "Better Color". Both colors are in the "Battle Sense Modules" tab.
+Shows the creature's resistance behind the damage: "-50%" where it takes damage away, in the "Bad Color", "+25%" where it adds damage, (a negative resistance), in the "Good Color". Both colors are in the "Battle Sense Modules" tab.
 
 Off: the damage is shown as if the creature had no resistances.
 ]]
@@ -137,18 +143,6 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ImmunityColor"] = "Imm
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ImmunityColor_Description"] = [[
 The color of the hit roll and damage of the rows where the creature is immune to the attacker's weapon, with "Immune" behind the damage. Click to pick the next color, "Off" shows the rows as if the creature wasn't immune: the normal roll and damage, with its resistance and the extra damage of a hit.
-]]
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_TargetAttackIconColor"] = "Target's Attack Icon Color"
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_TargetAttackIconColor_Description"] = [[
-The color of the weapon, spell and item icons of what the creature under the cursor does: in front of the names it attacks or casts at, and below its name. Click to pick the next color.
-]]
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_AttackIconColor"] = "Attack Icon Color"
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_AttackIconColor_Description"] = [[
-The color of the weapon icons in front of the hit rolls of the party's attacks on the creature under the cursor. Click to pick the next color.
 ]]
 
 
@@ -494,19 +488,7 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_Timer_ShowResistRings"] = "Show Res
 uiStrings["ZJBattleSense_Options_TRANSLATION_Timer_ShowResistRings_Description"] = [[
 Adds a ring beside the portrait for every element the character has resistance to, and for magic resistance. From top to bottom: fire, cold, electricity, acid, and magic, each displayed as its protection icon.
 
-The part of the ring in the "Resisted Color", starting at the top and going clockwise, displays the resistance percentage, the rest is in the "Not Resisted Color". The ring is completely in the "Resisted Color" at 100% or more, and isn't shown at 0%.
-]]
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_Timer_ResistedColor"] = "Resisted Color"
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_Timer_ResistedColor_Description"] = [[
-The color of the part of a resistance ring that shows the resistance percentage, (see "Show Resistance Rings"). Click to pick the next color.
-]]
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_Timer_UnresistedColor"] = "Not Resisted Color"
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_Timer_UnresistedColor_Description"] = [[
-The color of the rest of a resistance ring, (see "Show Resistance Rings"). Click to pick the next color.
+The part of the ring in the "Good Color", starting at the top and going clockwise, displays the resistance percentage, the rest is in the "Bad Color", (both in the "Battle Sense Modules" tab). The ring is completely in the "Good Color" at 100% or more, and isn't shown at 0%.
 ]]
 
 ----------------
@@ -614,7 +596,7 @@ For a weapon, also lists how its damage and speed factor compare with the weapon
 uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowLoreNeeded"] = "Show Lore Needed"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowLoreNeeded_Description"] = [[
-For an item that isn't identified, displays the lore needed to identify it, and the party member with the most lore. The line is in the "Better Color" when that party member has enough lore, otherwise in the "Worse Color".
+For an item that isn't identified, displays the lore needed to identify it, and the party member with the most lore. The line is in the "Good Color" when that party member has enough lore, otherwise in the "Bad Color".
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowInStores"] = "Show In Stores"
@@ -857,7 +839,7 @@ uiStrings["ZJBattleSense_TRANSLATION_ProficiencyInfo_Stat_OffHandToHit"]      = 
 uiStrings["ZJBattleSense_TRANSLATION_ProficiencyInfo_Stat_MainHandDamage"]    = "Main hand damage bonus"
 uiStrings["ZJBattleSense_TRANSLATION_ProficiencyInfo_Stat_OffHandDamage"]     = "Off-hand damage bonus"
 uiStrings["ZJBattleSense_TRANSLATION_ProficiencyInfo_Stat_ArmorClass"]        = "Armor Class modifier"
-uiStrings["ZJBattleSense_TRANSLATION_ProficiencyInfo_AgainstMissiles"]        = "(%+d against missiles)"
+uiStrings["ZJBattleSense_TRANSLATION_ProficiencyInfo_AgainstMissiles"]        = "(%s against missiles)"
 uiStrings["ZJBattleSense_TRANSLATION_ProficiencyInfo_Stat_CriticalRange"]     = "Critical hit range"
 
 ----------------------
@@ -869,7 +851,7 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_ContainerColors_TabTitle"] = "Battl
 uiStrings["ZJBattleSense_Options_TRANSLATION_ContainerColors_Enable"] = "Enable Container Colors Module"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ContainerColors_Enable_Description"] = [[
-Changes the color of a container's outline, (normally cyan): locked containers are outlined red, and empty containers gray. A container that is both gets the locked color. Both colors can be changed, or set to "None", in the "Battle Sense: Container Colors" tab.
+Changes the color of a container's outline, (normally cyan): locked containers are outlined green when a selected character can pick or force the lock, red when not, and empty containers gray. A container that is both is colored as locked. The locked colors are the "Good Color" and "Bad Color" of the "Battle Sense Modules" tab, the empty color is in the "Battle Sense: Container Colors" tab.
 
 The green outline the game shows when a thieving, spell or item cursor can target the container is left alone.
 
@@ -881,9 +863,17 @@ This replaces the "Empty Container" module that comes with EEex. Battle Sense tu
 uiStrings["ZJBattleSense_Options_TRANSLATION_ContainerColors_LockedColor"] = "Locked Containers"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ContainerColors_LockedColor_Description"] = [[
-The outline color of locked containers. Click to pick the next color, "None" leaves them the game's own cyan.
+Outlines locked containers in the "Bad Color", (in the "Battle Sense Modules" tab). With "Show Pickable / Forceable" on, a locked container that a selected character can open gets the "Good Color" instead.
 
-A locked container that is also empty gets this color, unless it is "None".
+Off: locked containers keep the game's own cyan. A locked container that is also empty is colored as locked, unless this is off.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ContainerColors_ShowOpenable"] = "Show Pickable / Forceable"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ContainerColors_ShowOpenable_Description"] = [[
+A locked container that a selected character has any chance to pick or force open, (as Lock Info works it out), is outlined in the "Good Color" instead of the "Bad Color".
+
+Off: every locked container is in the "Bad Color".
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ContainerColors_EmptyColor"] = "Empty Containers"

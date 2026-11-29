@@ -114,34 +114,9 @@ end
 -- Chances --
 -------------
 
-ZJLockInfo_Private_Tables = {} -- [resref] = C2DArray, loaded the first time it is needed
-
--- The number at `column`, `row` of the 2DA `resref`, (0 if it isn't a number)
-function ZJLockInfo_Private_Get2DA(resref, column, row)
-	local array = ZJLockInfo_Private_Tables[resref]
-	if array == nil then
-		array = EEex_Resource_Load2DA(resref)
-		ZJLockInfo_Private_Tables[resref] = array
-	end
-	return tonumber(array:getAtLabels(column, tostring(row))) or 0
-end
-
--- The chance in percent that `skill` + clamp(d10 - 1 + `luck`, 0, 9) is above `difficulty`, (100 always fails)
-function ZJLockInfo_Private_Chance(skill, luck, difficulty)
-	if difficulty == 100 then return 0 end
-	local successes = 0
-	for roll = 0, 9 do
-		if skill + math.max(0, math.min(9, roll + luck)) > difficulty then
-			successes = successes + 1
-		end
-	end
-	return successes * 10
-end
-
-function ZJLockInfo_Private_ForceSkill(stats)
-	return ZJLockInfo_Private_Get2DA("STRMOD", "BEND_BARS_LIFT_GATES", stats.m_nSTR)
-		+ ZJLockInfo_Private_Get2DA("STRMODEX", "BEND_BARS_LIFT_GATES", stats.m_nSTRExtra)
-end
+-- The rolls are shared with Container Colors, (ZJSprite.lua)
+ZJLockInfo_Private_Chance     = ZJSprite_GetLockChance
+ZJLockInfo_Private_ForceSkill = ZJSprite_GetForceSkill
 
 -- "pick 60% (45 + d10)", the chance of `skill` against `difficulty`, with the roll it makes, (gray if it is 0%)
 function ZJLockInfo_Private_FormatChance(key, skill, luck, difficulty)

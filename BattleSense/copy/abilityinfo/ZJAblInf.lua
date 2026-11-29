@@ -6,7 +6,7 @@
 |   the character's current score gives a character of its class:                                 |
 |                                                                                                  |
 |     Strength 16                                                                                  |
-|     To-hit bonus +0                                                                              |
+|     To-hit bonus 0                                                                               |
 |     Damage bonus +1                                                                              |
 |     Weight allowance 150                                                                         |
 |     Bend bars / lift gates 16%                                                                   |
@@ -296,11 +296,12 @@ function ZJAbilityInfo_Private_FormatSpellCounts(counts)
 	return table.concat(parts, "/")
 end
 
+-- A signed value is "+1" or "-1", but 0 is "0"
 function ZJAbilityInfo_Private_FormatValue(value, format)
 	if format == "spells"        then return ZJAbilityInfo_Private_FormatSpellCounts(value) end
-	if format == "signed"        then return string.format("%+d", value) end
+	if format == "signed"        then return string.format(value == 0 and "%d" or "%+d", value) end
 	if format == "percent"       then return string.format("%d%%", value) end
-	if format == "signedPercent" then return string.format("%+d%%", value) end
+	if format == "signedPercent" then return string.format(value == 0 and "%d%%" or "%+d%%", value) end
 	return tostring(value)
 end
 
@@ -325,7 +326,7 @@ function ZJAbilityInfo_Private_CompareValue(value)
 end
 
 -- What one point more, (`step` 1), or less, (`step` -1), in `ability` would change: a heading, ("At 17:"), and the values
--- that change, ("Damage bonus +0 -> +1", the new value in the "Better Color" / "Worse Color"), or "No change". A score of
+-- that change, ("Damage bonus +0 -> +1", the new value in the "Good Color" / "Bad Color"), or "No change". A score of
 -- 18 with exceptional strength goes to 19 or 17. Nil past the highest or lowest score.
 function ZJAbilityInfo_Private_GetScoreChangeLines(ability, score, extra, class, step)
 

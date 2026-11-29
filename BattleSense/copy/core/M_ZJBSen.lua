@@ -275,7 +275,7 @@ end
 
 -- Every module's on / off switch is in one "Battle Sense Modules" tab, like EEex's "Modules" tab, instead of in the
 -- module's own tab. Only the modules that are installed are listed. If a module with a popup is installed, the
--- "Popup Key" and "Show popups automatically", shared by all of them, come first. The "Better Color" and "Worse Color",
+-- "Popup Key" and "Show popups automatically", shared by all of them, come first. The "Good Color" and "Bad Color",
 -- shared by every module, come next.
 function ZJBattleSense_Private_InstalledModuleToggles()
 	local toggles = {}

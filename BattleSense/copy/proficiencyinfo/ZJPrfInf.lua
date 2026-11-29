@@ -232,6 +232,7 @@ end
 
 -- Half attacks => "+1/2", "+1", "+1 1/2"
 function ZJProficiencyInfo_Private_FormatHalfAttacks(halves)
+	if halves == 0 then return "0" end
 	local sign = halves < 0 and "-" or "+"
 	halves = math.abs(halves)
 	local whole, half = math.floor(halves / 2), halves % 2
@@ -302,7 +303,8 @@ function ZJProficiencyInfo_Private_GetStats(id, points, class, level, keepZeros)
 		else
 			table.insert(stats, {
 				["label"]         = T("Stat_ArmorClass"),
-				["value"]         = string.format("%+d, "..T("AgainstMissiles"), armorClass, armorClassMissile),
+				["value"]         = string.format("%s, "..T("AgainstMissiles"), ZJProficiencyInfo_Private_FormatSigned(armorClass),
+					ZJProficiencyInfo_Private_FormatSigned(armorClassMissile)),
 				["format"]        = "text",
 				["lowerIsBetter"] = true,
 				["compareValue"]  = armorClass + armorClassMissile,
@@ -337,10 +339,15 @@ function ZJProficiencyInfo_Private_GetStats(id, points, class, level, keepZeros)
 	return stats
 end
 
+-- "+1" or "-1", but 0 is "0"
+function ZJProficiencyInfo_Private_FormatSigned(value)
+	return string.format(value == 0 and "%d" or "%+d", value)
+end
+
 function ZJProficiencyInfo_Private_FormatValue(value, format)
 	if format == "attacks" then return ZJProficiencyInfo_Private_FormatHalfAttacks(value) end
 	if format == "text" then return tostring(value) end
-	return string.format("%+d", value)
+	return ZJProficiencyInfo_Private_FormatSigned(value)
 end
 
 -- The most points the game's tables go up to, (a class may allow fewer)
@@ -348,8 +355,8 @@ ZJProficiencyInfo_Private_MaxWeaponPoints = 5
 ZJProficiencyInfo_Private_MaxStylePoints  = 3
 
 -- What one point more, (`step` 1), or less, (`step` -1), in the proficiency `id` would change: a heading, ("Next point:"
--- or "One point less:"), and the values that change, ("Damage bonus +2 -> +3", the new value in the "Better Color" /
--- "Worse Color"), or "No change". Nil past the most points the tables go up to, or below 0.
+-- or "One point less:"), and the values that change, ("Damage bonus +2 -> +3", the new value in the "Good Color" /
+-- "Bad Color"), or "No change". Nil past the most points the tables go up to, or below 0.
 function ZJProficiencyInfo_Private_GetPointChangeLines(id, points, class, level, step)
 
 	local T = ZJProficiencyInfo_Private_T

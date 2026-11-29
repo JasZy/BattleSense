@@ -45,7 +45,7 @@ ZJCreatureInfo_Private_ImmunityColor = EEex_Options_Register("ZJCreatureInfo_Imm
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Immunity Color" }),
 }))
 
--- Whether the resistances are shown, in the "Better Color" / "Worse Color", (ZJBarCol.lua). Off: the damage is shown as
+-- Whether the resistances are shown, in the "Good Color" / "Bad Color", (ZJBarCol.lua). Off: the damage is shown as
 -- if the target had no resistances. It used to pick the color of the resistances, (0 was Off), so it is still stored
 -- there: any color counts as on.
 ZJCreatureInfo_Private_ResistanceColor = EEex_Options_Register("ZJCreatureInfo_ResistanceColor", EEex_Options_Option.new({
@@ -55,10 +55,6 @@ ZJCreatureInfo_Private_ResistanceColor = EEex_Options_Register("ZJCreatureInfo_R
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Resistance Color" }),
 }))
 
--- The colors of the weapon / spell / item icons, (ZJCREDMG.BAM, one of the bar colors): what the target does to the
--- party, and what the party does to the target
-ZJCreatureInfo_Private_TargetAttackIconColor = ZJBarColors_RegisterColorOption("ZJCreatureInfo_TargetAttackIconColor", "Creature Info Module: Target Attack Icon Color", 4) -- Green
-ZJCreatureInfo_Private_AttackIconColor       = ZJBarColors_RegisterColorOption("ZJCreatureInfo_AttackIconColor",       "Creature Info Module: Attack Icon Color",        1) -- Red
 
 -- The text color code of a label color option's value, (half as bright if `dim`), "" if it is Off
 function ZJCreatureInfo_Private_LabelColorStr(value, dim)
@@ -188,18 +184,6 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CreatureInfo_TabTitle", f
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ImmunityColor",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ImmunityColor_Description",
 			["widget"]      = ZJBarColors_CycleWidget.new(),
-		}),
-		EEex_Options_DisplayEntry.new({
-			["optionID"]    = "ZJCreatureInfo_TargetAttackIconColor",
-			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_TargetAttackIconColor",
-			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_TargetAttackIconColor_Description",
-			["widget"]      = ZJBarColors_ColorWidget.new(),
-		}),
-		EEex_Options_DisplayEntry.new({
-			["optionID"]    = "ZJCreatureInfo_AttackIconColor",
-			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_AttackIconColor",
-			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_AttackIconColor_Description",
-			["widget"]      = ZJBarColors_ColorWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
 			["optionID"]    = "ZJCreatureInfo_ShowSpellEffects",
@@ -624,8 +608,8 @@ function ZJCreatureInfo_Private_GetHandDisplay(damageType, extras, targetSprite)
 	return display
 end
 
--- A resistance that takes damage away is shown in the "Worse Color", one that adds damage, (a negative resistance), in the
--- "Better Color".
+-- A resistance that takes damage away is shown in the "Bad Color", one that adds damage, (a negative resistance), in the
+-- "Good Color".
 -- The colors depend on the row the text ends up in, (a greyed out row has darker colors), so the text is marked
 -- here and colored by ZJCreatureInfo_Private_ColorResistance().
 ZJCreatureInfo_Private_ResistanceLessStart = "\1"
@@ -1831,7 +1815,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	-- the target isn't attacking / casting at, on the right, the rows of the creatures that aren't attacking / casting
 	-- at the target. A creature that is being attacked without fighting back is white on the left and grey on the right.
 	local dimColorStr       = "^0xFF808080"
-	-- The "Better Color" / "Worse Color" options, (ZJBarCol.lua): the resistances that add / take away damage, and how
+	-- The "Good Color" / "Bad Color" options, (ZJBarCol.lua): the resistances that add / take away damage, and how
 	-- far a creature has to walk before it can attack, (worse, as Spell Info's)
 	local betterColorStr    = ZJBarColors_BetterColorStr(false)
 	local dimBetterColorStr = ZJBarColors_BetterColorStr(true)
@@ -2975,9 +2959,10 @@ function ZJCreatureInfo_Private_IconFrame(icon, reverse)
 	return icon * 2 + (reverse and 0 or 1)
 end
 
--- The color option value of an icon of the target's attacks, (`reverse`), or of an attack on the target
+-- The color option value of an icon, (ZJCREDMG.BAM, tinted with one of the bar colors): the target's attacks on the
+-- party, (`reverse`), are in the "Good Color", the party's attacks on the target in the "Bad Color", (ZJBarCol.lua)
 function ZJCreatureInfo_Private_IconColor(reverse)
-	return (reverse and ZJCreatureInfo_Private_TargetAttackIconColor or ZJCreatureInfo_Private_AttackIconColor):get()
+	return (reverse and ZJBarColors_BetterColor or ZJBarColors_WorseColor):get()
 end
 
 -- The color of the target's attacks, for the icons in the right panel's header

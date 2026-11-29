@@ -322,3 +322,54 @@ function ZJSprite_IsHalfAttackRealThisRound(sprite, halfSwingStartFrame)
 	return counter % 2 == ZJSprite_HalfAttackRealParity
 end
 CGameSprite.zjIsHalfAttackRealThisRound = ZJSprite_IsHalfAttackRealThisRound
+
+-----------
+-- Locks --
+-----------
+
+-- Picking a lock, forcing it and disarming a trap, (CGameSprite::PickLock, ::BashDoor and ::RemoveTraps), all succeed
+-- when:
+--
+--   skill + clamp(d10 - 1 + luck, 0, 9) > difficulty
+--
+-- and a difficulty of exactly 100 always fails. Used by Lock Info and Container Colors.
+
+ZJSprite_Private_Tables = {} -- [resref] = C2DArray, loaded the first time it is needed
+
+-- The number at `column`, `row` of the 2DA `resref`, (0 if it isn't a number)
+function ZJSprite_Private_Get2DA(resref, column, row)
+	local array = ZJSprite_Private_Tables[resref]
+	if array == nil then
+		array = EEex_Resource_Load2DA(resref)
+		ZJSprite_Private_Tables[resref] = array
+	end
+	return tonumber(array:getAtLabels(column, tostring(row))) or 0
+end
+
+-- The chance in percent that `skill` + clamp(d10 - 1 + `luck`, 0, 9) is above `difficulty`
+function ZJSprite_GetLockChance(skill, luck, difficulty)
+	if difficulty == 100 then return 0 end
+	local successes = 0
+	for roll = 0, 9 do
+		if skill + math.max(0, math.min(9, roll + luck)) > difficulty then
+			successes = successes + 1
+		end
+	end
+	return successes * 10
+end
+
+-- The skill forcing a lock is rolled with: BEND_BARS_LIFT_GATES of STRMOD.2DA, (row STR), plus that of STRMODEX.2DA,
+-- (row STREXTRA). `stats` are the sprite's active stats.
+function ZJSprite_GetForceSkill(stats)
+	return ZJSprite_Private_Get2DA("STRMOD", "BEND_BARS_LIFT_GATES", stats.m_nSTR)
+		+ ZJSprite_Private_Get2DA("STRMODEX", "BEND_BARS_LIFT_GATES", stats.m_nSTRExtra)
+end
+
+-- Whether the sprite has any chance to pick, (with Open Locks), or force a lock of `difficulty`
+function ZJSprite_CanOpenLock(sprite, difficulty)
+	local stats = sprite:getActiveStats()
+	local luck = stats.m_nLuck
+	if stats.m_nLockPicking > 0 and ZJSprite_GetLockChance(stats.m_nLockPicking, luck, difficulty) > 0 then return true end
+	return ZJSprite_GetLockChance(ZJSprite_GetForceSkill(stats), luck, difficulty) > 0
+end
+CGameSprite.zjCanOpenLock = ZJSprite_CanOpenLock
