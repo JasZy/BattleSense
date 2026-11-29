@@ -1402,24 +1402,134 @@ function ZJCreatureInfo_Private_GetStatusIconName(icon)
 	return name
 end
 
+-- The name of the item or spell `resref` that a lasting condition comes from, or false if it isn't worth naming:
+-- ["<source type>:<resref>"] = name / false
+ZJCreatureInfo_Private_EffectSourceNames = {}
+
+function ZJCreatureInfo_Private_ReadEffectSourceName(resref, sourceType)
+
+	local cacheKey = sourceType..":"..resref
+	local name = ZJCreatureInfo_Private_EffectSourceNames[cacheKey]
+	if name ~= nil then return name end
+
+	local fetch = function(strref)
+		if strref == nil or strref == -1 or strref == 0xFFFFFFFF then return "" end
+		return Infinity_FetchString(strref) or ""
+	end
+
+	local tryItem = function(toLookup)
+		local header = EEex_Resource_Demand(toLookup, "ITM")
+		if header == nil then return nil end
+		-- A creature's built-in conditions come from hidden items it can't drop, (BIT2 = droppable); naming those
+		-- would suggest it wears something
+		if EEex_BAnd(header.itemFlags, 0x4) == 0 then return "" end
+		local itemName = fetch(header.identifiedName)
+		if itemName == "" then itemName = fetch(header.genericName) end
+		return itemName
+	end
+
+	local trySpell = function(toLookup)
+		local header = EEex_Resource_Demand(toLookup, "SPL")
+		if header == nil then return nil end
+		return fetch(header.genericName)
+	end
+
+	-- 2 = item
+	if sourceType == 2 then
+		name = tryItem(resref) or trySpell(resref)
+	else
+		name = trySpell(resref) or tryItem(resref)
+	end
+
+	-- A sub-spell often has no name of its own, its parent spell has the same resref without the letters at the end
+	if name == nil or name == "" then
+		local parentResref = resref:match("^(.-%d)%a+$")
+		if parentResref ~= nil then
+			local parentName = trySpell(parentResref)
+			if parentName ~= nil and parentName ~= "" then name = parentName end
+		end
+	end
+
+	if name == nil or name == "" then name = false end
+	ZJCreatureInfo_Private_EffectSourceNames[cacheKey] = name
+	return name
+end
+
 -- Returns the names of the spells affecting `sprite`, sorted, with the same spells the Effect Menu module of EEex lists:
 -- no item effects, no permanent spells, no spells without an icon. Spells that give stoneskins or mirror images are left
 -- out, their count is shown on its own. Unlike the Effect Menu, a drunk potion is listed too, by its name.
 --
 -- A condition from something that isn't listed, (a creature's or weapon's on-hit effect, a hidden spell), is listed by
 -- the name of its portrait icon instead, (op142, "Confused", "Feebleminded"), as the character record shows it.
+--
+-- After the spells come the lasting conditions: the portrait icons of permanent effects and of equipped items,
+-- (an innate ability, a ring's "Free Action"), each with what gives it, "Free Action: Ring of Free Action".
 function ZJCreatureInfo_Private_GetSpellEffectNames(sprite)
 
 	local names = {}
 	local seenResrefs = {}
 	local skipResrefs = {}
-	local expiries = {}   -- [resref] = latest game time one of the spell's timed effects expires at
-	local icons = {}      -- [icon] = { resref = the source, expiry = game time it expires at, or false if it has no end }
+	local expiries = {}     -- [resref] = latest game time one of the spell's timed effects expires at
+	local icons = {}        -- [icon] = { resref = the source, expiry = game time it expires at, or false if it has no end }
+	local lastingIcons = {} -- Array of { icon, resref, sourceType }
+
+	-- What gives each resistance, (see ZJCreatureInfo_Private_ResistanceOpcodes):
+	--   [opcode] = Array of { resref, sourceType, amount }, one per source, amount nil if one of its effects doesn't
+	--              add to the resistance, (sets it, or changes it by a percentage)
+	local resistanceSources = {}
+	local potionResrefs = {} -- [resref] = true, the drunk potions
+
+	local collectResistance = function(effect)
+		local opcode = effect.m_effectId
+		if ZJCreatureInfo_Private_ResistanceOpcodes[opcode] == nil then return end
+		-- 1 = a one-time effect, its change is already in the creature's base value
+		if effect.m_durationType == 1 then return end
+		local resref = effect.m_sourceRes:get()
+		local sources = resistanceSources[opcode]
+		if sources == nil then
+			sources = {}
+			resistanceSources[opcode] = sources
+		end
+		local source = nil
+		for _, known in ipairs(sources) do
+			if known.resref == resref then source = known end
+		end
+		if source == nil then
+			source = { ["resref"] = resref, ["sourceType"] = effect.m_sourceType, ["amount"] = 0 }
+			table.insert(sources, source)
+		end
+		-- Parameter 2 = how parameter 1 changes the resistance, 0 = adds to it
+		if effect.m_dWFlags == 0 and source.amount ~= nil then
+			source.amount = source.amount + effect.m_effectAmount
+		else
+			source.amount = nil
+		end
+	end
+
+	-- 142 = display portrait icon
+	local collectLasting = function(effect)
+		if effect.m_effectId == 142 then
+			table.insert(lastingIcons, {
+				["icon"]       = effect.m_dWFlags,
+				["resref"]     = effect.m_sourceRes:get(),
+				["sourceType"] = effect.m_sourceType,
+			})
+		end
+	end
+
+	EEex_Utility_IterateCPtrList(sprite.m_equipedEffectList, function(effect)
+		collectLasting(effect)
+		collectResistance(effect)
+	end)
 
 	EEex_Utility_IterateCPtrList(sprite.m_timedEffectList, function(effect)
 
-		-- 142 = display portrait icon, 9 = permanent
-		if effect.m_effectId == 142 and effect.m_durationType ~= 9 then
+		collectResistance(effect)
+
+		-- 9 = permanent
+		if effect.m_durationType == 9 then
+			collectLasting(effect)
+		elseif effect.m_effectId == 142 then
 			local icon = effect.m_dWFlags
 			local expiry = effect.m_durationType == 0x1000 and effect.m_duration or false
 			local known = icons[icon]
@@ -1437,6 +1547,7 @@ function ZJCreatureInfo_Private_GetSpellEffectNames(sprite)
 		-- weapon does on a hit, which is listed by its portrait icon below.
 		local isItem = effect.m_sourceType == 2
 		if isItem and not ZJCreatureInfo_Private_IsPotion(resref) then return end
+		if isItem then potionResrefs[resref] = true end
 
 		-- 218 = stoneskin, 119 = mirror image
 		local effectId = effect.m_effectId
@@ -1472,25 +1583,51 @@ function ZJCreatureInfo_Private_GetSpellEffectNames(sprite)
 		seenResrefs[resref] = name
 	end)
 
-	-- [name] = latest expiry of the spells with that name, or false if one of them has no end
-	local nameExpiries = {}
+	-- One line per name. A spell and a lasting condition with the same name, (Protection From Fire cast on a character
+	-- wearing a Mage Robe of Fire Resistance), share a line.
+	--   [name] = {
+	--     expiry      => Latest expiry of what has that name, false if one of them has no end, nil if only lasting
+	--     sources     => Names of the items / spells of the lasting conditions, (seenSources: [source name] = true)
+	--     lastingOnly => Only a lasting condition has the name, (these are listed after the others)
+	--   }
+	local lines = {}
+	local lineNames = {}
+
+	local addLine = function(name, lasting)
+		local line = lines[name]
+		if line == nil then
+			line = { ["sources"] = {}, ["seenSources"] = {}, ["lastingOnly"] = true }
+			lines[name] = line
+			table.insert(lineNames, name)
+		end
+		if not lasting then line.lastingOnly = false end
+		return line
+	end
+
+	local addExpiry = function(line, expiry)
+		if line.expiry == nil or (line.expiry ~= false and (expiry == false or expiry > line.expiry)) then
+			line.expiry = expiry
+		end
+	end
 
 	for resref, name in pairs(seenResrefs) do
-		if name and not skipResrefs[resref] then
-
+		-- A potion is only listed while one of its effects still has time left: what is left of it after that, (a
+		-- cure's permanent leftovers, Potion of Freedom), does nothing that lasts
+		local spentPotion = potionResrefs[resref] and expiries[resref] == nil
+		if name and not skipResrefs[resref] and not spentPotion then
 			-- A spell with a timed effect lasts as long as that effect: its "until dispelled" effects are often only
 			-- visuals that go with it, (Invisibility's glow). Only a spell with nothing timed has no end.
 			local expiry = expiries[resref]
 			if expiry == nil then expiry = false end
-
-			local known = nameExpiries[name]
-			if known == nil then
-				table.insert(names, name)
-				nameExpiries[name] = expiry
-			elseif known ~= false and (expiry == false or expiry > known) then
-				nameExpiries[name] = expiry
-			end
+			addExpiry(addLine(name, false), expiry)
 		end
+	end
+
+	-- A condition that is only known by its portrait icon is only listed while the portrait shows that icon: an
+	-- effect can be in the lists without doing anything, (an item effect for another class / race)
+	local shownIcons = ZJCreatureInfo_Private_GetShownPortraitIcons(sprite)
+	local isShown = function(icon)
+		return shownIcons == nil or shownIcons[icon] == true
 	end
 
 	-- The conditions whose source isn't listed above, (a sub-spell counts as its parent spell, SPPR203D as SPPR203)
@@ -1498,32 +1635,191 @@ function ZJCreatureInfo_Private_GetSpellEffectNames(sprite)
 		return resref ~= nil and seenResrefs[resref] and not skipResrefs[resref]
 	end
 	for icon, entry in pairs(icons) do
-		if not isListed(entry.resref) and not isListed(entry.resref:match("^(.-%d)%a+$")) then
+		if isShown(icon) and not isListed(entry.resref) and not isListed(entry.resref:match("^(.-%d)%a+$")) then
 			local name = ZJCreatureInfo_Private_GetStatusIconName(icon)
 			if name then
-				local known = nameExpiries[name]
-				if known == nil then
-					table.insert(names, name)
-					nameExpiries[name] = entry.expiry
-				elseif known ~= false and (entry.expiry == false or entry.expiry > known) then
-					nameExpiries[name] = entry.expiry
+				addExpiry(addLine(name, false), entry.expiry)
+			end
+		end
+	end
+
+	-- The lasting conditions, by portrait icon name, with the names of their sources. A permanent icon of a spell that
+	-- is listed above belongs to that spell.
+	for _, entry in ipairs(lastingIcons) do
+		local resref = entry.resref
+		if isShown(entry.icon) and not isListed(resref) and not isListed(resref:match("^(.-%d)%a+$")) then
+			local name = ZJCreatureInfo_Private_GetStatusIconName(entry.icon)
+			if name then
+				local line = addLine(name, true)
+				local sourceName = resref ~= "" and ZJCreatureInfo_Private_ReadEffectSourceName(resref, entry.sourceType)
+				if sourceName and not line.seenSources[sourceName] then
+					line.seenSources[sourceName] = true
+					table.insert(line.sources, sourceName)
 				end
 			end
 		end
 	end
 
-	table.sort(names)
+	-- The spells and conditions with a duration first, then the lasting ones, each alphabetically
+	table.sort(lineNames, function(a, b)
+		local lastingA, lastingB = lines[a].lastingOnly, lines[b].lastingOnly
+		if lastingA ~= lastingB then return not lastingA end
+		return a < b
+	end)
 
 	local now = EngineGlobals.g_pBaldurChitin.m_pObjectGame.m_worldTime.m_gameTime
 
-	for i, name in ipairs(names) do
-		local expiry = nameExpiries[name]
-		if expiry then
-			names[i] = name.." "..ZJCreatureInfo_Private_FormatRemaining(expiry - now)
+	for _, name in ipairs(lineNames) do
+		local line = lines[name]
+		local remaining = line.expiry and " "..ZJCreatureInfo_Private_FormatRemaining(line.expiry - now) or ""
+		local text
+		if #line.sources == 0 then
+			text = name..remaining
+		elseif line.lastingOnly then
+			text = name..": "..table.concat(line.sources, ", ")
+		else
+			-- A spell that shares its name with a lasting condition, (Protection From Fire cast on a character with
+			-- Batalista's Passport): the spell is one of the sources, with its duration,
+			-- "Protection From Fire: spell (0,9), Batalista's Passport"
+			text = name..": "..uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_EffectSpell"]..remaining..", "
+				..table.concat(line.sources, ", ")
+		end
+		table.insert(names, text)
+	end
+
+	-- Then a line per resistance that a spell or item changes: the creature's total, and what each gives. These lines
+	-- get the element's icon in front, (lineIcons: [index in names] = frame in ZJCREELM.BAM, or false if it has none).
+	local lineIcons = {}
+	local ok, resistanceLines = pcall(ZJCreatureInfo_Private_GetResistanceLines, sprite:getActiveStats(), resistanceSources)
+	if ok then
+		for _, entry in ipairs(resistanceLines) do
+			table.insert(names, entry.text)
+			lineIcons[#names] = entry.icon
 		end
 	end
 
-	return names
+	return names, lineIcons
+end
+
+-- The highest a resistance can be, (the engine keeps it in a signed byte)
+ZJCreatureInfo_Private_MaxResistance = 127
+
+-- The resistances that get a line in the effect list: [opcode] = { stat field, string key, order, icon }. The icon is
+-- the frame in ZJCREELM.BAM, (false: it has none). Magic fire / magic cold aren't listed, they go with fire / cold.
+ZJCreatureInfo_Private_ResistanceOpcodes = {
+	[30]  = { "m_nResistFire",        "Fire",        1,  0     },
+	[28]  = { "m_nResistCold",        "Cold",        2,  1     },
+	[29]  = { "m_nResistElectricity", "Electricity", 3,  2     },
+	[27]  = { "m_nResistAcid",        "Acid",        4,  3     },
+	[173] = { "m_nResistPoison",      "Poison",      5,  false },
+	[86]  = { "m_nResistSlashing",    "Slashing",    6,  false },
+	[87]  = { "m_nResistCrushing",    "Crushing",    7,  false },
+	[88]  = { "m_nResistPiercing",    "Piercing",    8,  false },
+	[89]  = { "m_nResistMissile",     "Missile",     9,  false },
+	[166] = { "m_nResistMagic",       "Magic",       10, 4     },
+}
+
+-- The menu has this many icon items for the resistance lines, (the resistances with an icon)
+ZJCreatureInfo_Private_MaxEffectIcons = 5
+
+-- A line per resistance the creature has, in the order of ZJCreatureInfo_Private_ResistanceOpcodes, as { text, icon }:
+-- "Fire 90%: Resist Fire and Cold 50%, Batalista's Passport 40%", and the element's icon. `sources` is resistanceSources of
+-- ZJCreatureInfo_Private_GetSpellEffectNames(). What the named sources don't account for, (the creature's own
+-- resistance, a source without a name), is "other"; without any named source the line is only the total, "Magic
+-- resistance 60%". A resistance with a total of 0% isn't listed.
+function ZJCreatureInfo_Private_GetResistanceLines(stats, sources)
+
+	-- Every resistance the creature has, also its own, (a drow's magic resistance), not only what effects change
+	local opcodes = {}
+	for opcode in pairs(ZJCreatureInfo_Private_ResistanceOpcodes) do
+		table.insert(opcodes, opcode)
+	end
+	table.sort(opcodes, function(a, b)
+		return ZJCreatureInfo_Private_ResistanceOpcodes[a][3] < ZJCreatureInfo_Private_ResistanceOpcodes[b][3]
+	end)
+
+	local lines = {}
+
+	for _, opcode in ipairs(opcodes) do
+		local info = ZJCreatureInfo_Private_ResistanceOpcodes[opcode]
+		local total = stats[info[1]]
+		if type(total) == "number" and total ~= 0 then
+
+			local parts = {}
+			local seenNames = {}   -- [source name] = its part in `parts`
+			local accounted = 0
+
+			for _, source in ipairs(sources[opcode] or {}) do
+				local name = source.resref ~= "" and ZJCreatureInfo_Private_ReadEffectSourceName(source.resref, source.sourceType)
+				if name then
+					local part = seenNames[name]
+					if part == nil then
+						part = { ["name"] = name, ["amount"] = 0 }
+						seenNames[name] = part
+						table.insert(parts, part)
+					end
+					if source.amount ~= nil and part.amount ~= nil then
+						part.amount = part.amount + source.amount
+						accounted = accounted + source.amount
+					else
+						part.amount = nil
+						accounted = nil
+					end
+				end
+			end
+
+			local texts = {}
+			for _, part in ipairs(parts) do
+				if part.amount == nil then
+					table.insert(texts, part.name)
+				elseif part.amount ~= 0 then
+					table.insert(texts, string.format("%s %d%%", part.name, part.amount))
+				end
+			end
+			-- The engine keeps a resistance in a signed byte: above 127 the rest is lost, which isn't "other"
+			local capped = total >= ZJCreatureInfo_Private_MaxResistance and (accounted == nil or accounted > total)
+			-- Without a named source the total speaks for itself: "Magic resistance 60%", not "...: other 60%"
+			if #parts > 0 and accounted ~= nil and total ~= accounted and not capped then
+				table.insert(texts, string.format("%s %d%%", uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ResistanceOther"], total - accounted))
+			end
+
+			local label = string.format("%s %d%%", uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_"..info[2]], total)
+			if capped then
+				label = label.." "..uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ResistanceMax"]
+			end
+			table.insert(lines, {
+				["text"] = #texts > 0 and label..": "..table.concat(texts, ", ") or label,
+				["icon"] = info[4],
+			})
+		end
+	end
+
+	return lines
+end
+
+-- The portrait icons the creature shows, [icon] = true, or nil if they can't be read, (then every icon counts as shown).
+-- A creature that shows no icons at all is also nil: the engine may not keep the list for every creature.
+function ZJCreatureInfo_Private_GetShownPortraitIcons(sprite)
+	local ok, shown = pcall(function()
+		local icons = {}
+		local any = false
+		-- A CPtrList of pointers to the shown icons, each starting with the icon's number
+		EEex_Utility_IterateCPtrList(sprite.m_portraitIcons, function(data)
+			local icon = nil
+			if type(data) == "number" then
+				icon = EEex_Read32(data)
+			else
+				local okPtr, ptr = pcall(EEex_UDToPtr, data)
+				if okPtr and ptr ~= nil and ptr ~= 0 then icon = EEex_Read32(ptr) end
+			end
+			if type(icon) == "number" then
+				icons[icon] = true
+				any = true
+			end
+		end)
+		return any and icons or nil
+	end)
+	return ok and shown or nil
 end
 
 -- Formats the game ticks an effect still lasts as "(<turns>,<rounds>)". 15 ticks are a second, a round is 6 seconds
@@ -1707,11 +2003,13 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 
 	-- The spells affecting the target are listed below the right panel's header, (see "Lay out spell effects")
 	local spellEffectNames = {}
+	local spellEffectIcons = {} -- [line index] = frame in ZJCREELM.BAM / false, the resistance lines
 
 	if ZJCreatureInfo_Private_ShowSpellEffects:get() ~= 0 then
-		local ok, names = pcall(ZJCreatureInfo_Private_GetSpellEffectNames, targetSprite)
+		local ok, names, lineIcons = pcall(ZJCreatureInfo_Private_GetSpellEffectNames, targetSprite)
 		if ok then
 			spellEffectNames = names
+			spellEffectIcons = lineIcons or {}
 		end
 	end
 
@@ -2545,10 +2843,29 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	local spellEffectsText = ""
 	local spellEffectsW = 0
 	local spellEffectsH = 0
+	local spellEffectsLineH = 0
+	local spellEffectIconSlots = {} -- Array of { frame, line index }, the icons in front of the resistance lines
 
 	if #spellEffectNames > 0 then
 
-		local lines = spellEffectNames
+		-- The resistance lines start with spaces where their element's icon goes, (a line without an icon too, so they
+		-- line up)
+		local lines = {}
+		local indent = nil
+		for i, lineText in ipairs(spellEffectNames) do
+			local icon = spellEffectIcons[i]
+			if icon ~= nil then
+				if indent == nil then
+					local spaceW = math.max(1, measure("X X") - measure("XX"))
+					indent = string.rep(" ", math.ceil((handIconSize + 3) / spaceW))
+				end
+				lineText = indent..lineText
+				if icon ~= false and #spellEffectIconSlots < ZJCreatureInfo_Private_MaxEffectIcons then
+					table.insert(spellEffectIconSlots, { icon, i })
+				end
+			end
+			lines[i] = lineText
+		end
 
 		for _, lineText in ipairs(lines) do
 			spellEffectsW = math.max(spellEffectsW, (measure(lineText)))
@@ -2561,8 +2878,14 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		local _, textH = EEex_Menu_GetTextWidthHeight(spellEffectsText, styles["normal"].font, fontPoint,
 			styles["normal"].useFontZoom, spellEffectsW)
 		spellEffectsH = textH
+		spellEffectsLineH = textH / #lines
 
 		builds[2].panelW = math.max(builds[2].panelW, spellEffectsW)
+	end
+
+	ZJCreatureInfo_Private_Menu_EffectIcons = {}
+	for slot, entry in ipairs(spellEffectIconSlots) do
+		ZJCreatureInfo_Private_Menu_EffectIcons[slot] = entry[1]
 	end
 
 	ZJCreatureInfo_Private_Menu_SpellEffects = spellEffectsText
@@ -2647,6 +2970,11 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 
 		if panelIndex == 2 then
 			Infinity_SetArea("ZJCreatureInfo_Menu_SpellEffects", panelX, spellEffectsY, spellEffectsW, spellEffectsH)
+			-- The element icons, in the room the resistance lines leave in front, centered on their line
+			for slot, entry in ipairs(spellEffectIconSlots) do
+				local iconY = spellEffectsY + (entry[2] - 1) * spellEffectsLineH + (spellEffectsLineH - handIconSize) / 2
+				Infinity_SetArea("ZJCreatureInfo_Menu_EffectIcon"..slot, panelX, math.floor(iconY), handIconSize, handIconSize)
+			end
 		end
 
 		Infinity_SetArea(panel.listName, panelX, infoListY, build.infoListW, infoListH)
@@ -2911,6 +3239,7 @@ end
 
 ZJCreatureInfo_Private_Menu_SpellEffects          = ""    -- The spells affecting the target, one or more lines
 ZJCreatureInfo_Private_Menu_SpellEffectsUD        = nil   -- uiItem
+ZJCreatureInfo_Private_Menu_EffectIcons           = {}    -- [slot] = frame in ZJCREELM.BAM, the icons of the resistance lines
 ZJCreatureInfo_Private_Menu_InfoList_SelectedRow  = 0
 ZJCreatureInfo_Private_Menu_InfoList_Table        = {}    -- Left panel:  The target's attacks on the listed sprites
 ZJCreatureInfo_Private_Menu_InfoList2_SelectedRow = 0

@@ -568,6 +568,57 @@ menu
 		text align left center
 	}
 
+	-- The element icons in front of the spell effects' resistance lines, (ZJCreatureInfo_Private_MaxEffectIcons)
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectIcon1"
+		enabled "ZJCreatureInfo_Private_Menu_EffectIcons[1] ~= nil"
+		area 0 0 -1 -1
+		bam "ZJCREELM"
+		frame lua "ZJCreatureInfo_Private_Menu_EffectIcons[1] or 0"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectIcon2"
+		enabled "ZJCreatureInfo_Private_Menu_EffectIcons[2] ~= nil"
+		area 0 0 -1 -1
+		bam "ZJCREELM"
+		frame lua "ZJCreatureInfo_Private_Menu_EffectIcons[2] or 0"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectIcon3"
+		enabled "ZJCreatureInfo_Private_Menu_EffectIcons[3] ~= nil"
+		area 0 0 -1 -1
+		bam "ZJCREELM"
+		frame lua "ZJCreatureInfo_Private_Menu_EffectIcons[3] or 0"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectIcon4"
+		enabled "ZJCreatureInfo_Private_Menu_EffectIcons[4] ~= nil"
+		area 0 0 -1 -1
+		bam "ZJCREELM"
+		frame lua "ZJCreatureInfo_Private_Menu_EffectIcons[4] or 0"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectIcon5"
+		enabled "ZJCreatureInfo_Private_Menu_EffectIcons[5] ~= nil"
+		area 0 0 -1 -1
+		bam "ZJCREELM"
+		frame lua "ZJCreatureInfo_Private_Menu_EffectIcons[5] or 0"
+		scaleToClip
+	}
+
 	-- Separator between the panels
 	label
 	{

@@ -251,6 +251,10 @@ Lists the spells affecting the creature under the cursor in the right panel's he
 A condition from something else, (a creature's or weapon's attack, a hidden spell), is listed by the name of its portrait icon, as the character record shows it, e.g. "Confused".
 
 These are the spells EEex's Effect Menu module shows: spells from items, permanent spells and spells without an icon are left out. A sub-spell without a name of its own, like the one Chant casts on every creature around, is listed under its parent spell's name.
+
+After the spells come the lasting conditions, the portrait icons of equipped items and permanent effects, (innate abilities), each with the items and abilities that give it, e.g. "Free Action: Ring of Free Action". A condition is only listed while the creature's portrait shows its icon. A spell and a lasting condition with the same name share a line, with the spell as one of its sources: "Protection From Fire: spell (0,9), Batalista's Passport".
+
+Last comes a line for every resistance the creature has: the total, with its element's icon, and what each spell and item gives, e.g. "Fire 90%: Resist Fire and Cold 50%, Batalista's Passport 40%". What they don't account for, (the creature's own resistance, how they stack), is "other". A resistance can't go above 127%, it then shows "(max)".
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_TabTitle"] = "Battle Sense: Spell Info"
@@ -392,6 +396,23 @@ uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_ProtectedFromSpell"] = "Protected
 uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_Excludes"]           = "Unaffected: the spell excludes %s"
 
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Immune"] = "Immune"
+
+-- The resistance lines of the effect list, "Fire 90%: Resist Fire and Cold 50%, Batalista's Passport 40%"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Fire"]        = "Fire"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Cold"]        = "Cold"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Electricity"] = "Electricity"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Acid"]        = "Acid"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Poison"]      = "Poison"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Slashing"]    = "Slashing"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Crushing"]    = "Crushing"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Piercing"]    = "Piercing"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Missile"]     = "Missile"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Magic"]       = "Magic resistance"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ResistanceOther"]        = "other"
+
+-- A spell listed with the items that give a condition of the same name, "Protection From Fire: spell (0,9), Batalista's Passport"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_EffectSpell"] = "spell"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ResistanceMax"]          = "(max)" -- The game can't go above 127%
 
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Distance"]      = "%d (range %d)"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_DistanceSight"] = "%d (range %d, sight %d)"

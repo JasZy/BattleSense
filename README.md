@@ -23,6 +23,7 @@ Hover over an enemy or a neutral creature to open a popup with, for every select
 - The chance to hit, as a percentage or as the minimum d20 roll
 - Damage per hit, with the target's resistances applied, and extra on-hit damage
 - The target's stoneskins and mirror images, and the spells affecting it
+- Its lasting conditions from items and innate abilities, with where they come from: `Free Action: Ring of Free Action`
 - Whether the target is immune to the weapon
 - Timer bars for the attack round, spell casting, contingencies and modal actions
 
