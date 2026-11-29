@@ -265,15 +265,16 @@ function ZJProficiencyInfo_Private_GetSpecializationRow(points)
 end
 
 -- Returns what `points` in the proficiency `id` give a character of `class` at `level`, as a list of
--- { label, value, format }, where format is "signed" or "attacks". Values of 0 are left out, unless `keepZeros`.
+-- { label, value, format, lowerIsBetter, compareValue }, where format is "signed", "attacks" or "text", (compareValue is
+-- the number a "text" value is compared by). Values of 0 are left out, unless `keepZeros`.
 function ZJProficiencyInfo_Private_GetStats(id, points, class, level, keepZeros)
 
 	local T = ZJProficiencyInfo_Private_T
 	local stats = {}
 
-	local add = function(key, value, format)
+	local add = function(key, value, format, lowerIsBetter)
 		if value == 0 and not keepZeros then return end
-		table.insert(stats, { ["label"] = T("Stat_"..key), ["value"] = value, ["format"] = format or "signed" })
+		table.insert(stats, { ["label"] = T("Stat_"..key), ["value"] = value, ["format"] = format or "signed", ["lowerIsBetter"] = lowerIsBetter })
 	end
 
 	local style = ZJProficiencyInfo_Private_Styles[id]
@@ -292,17 +293,23 @@ function ZJProficiencyInfo_Private_GetStats(id, points, class, level, keepZeros)
 		-- AC_MISSILE comes on top of AC_BASE against missiles, (e.g. -2 and +2: -2 in melee, nothing against missiles)
 		local armorClass = get("AC_BASE")
 		local armorClassMissile = armorClass + get("AC_MISSILE")
+		-- Compared by both values added up, in melee and against missiles, (the same when they are one value)
 		if armorClassMissile == armorClass then
-			add("ArmorClass", armorClass)
+			add("ArmorClass", armorClass, nil, true)
+			if stats[#stats] ~= nil and stats[#stats].label == T("Stat_ArmorClass") then
+				stats[#stats].compareValue = armorClass * 2
+			end
 		else
 			table.insert(stats, {
-				["label"]  = T("Stat_ArmorClass"),
-				["value"]  = string.format("%+d, "..T("AgainstMissiles"), armorClass, armorClassMissile),
-				["format"] = "text",
+				["label"]         = T("Stat_ArmorClass"),
+				["value"]         = string.format("%+d, "..T("AgainstMissiles"), armorClass, armorClassMissile),
+				["format"]        = "text",
+				["lowerIsBetter"] = true,
+				["compareValue"]  = armorClass + armorClassMissile,
 			})
 		end
 
-		add("SpeedFactor",       get("SPEED"))
+		add("SpeedFactor",       get("SPEED"), nil, true)
 		add("CriticalRange",     get("CRITICALROLL"))
 
 	else
@@ -317,7 +324,7 @@ function ZJProficiencyInfo_Private_GetStats(id, points, class, level, keepZeros)
 
 		add("ToHit",       hit)
 		add("Damage",      damage)
-		add("SpeedFactor", speed)
+		add("SpeedFactor", speed, nil, true)
 
 		-- WSPATCK.2DA also holds the extra attacks warriors get from their level, only what the points add is listed
 		local attacks = ZJProficiencyInfo_Private_GetExtraAttacks(points, level)
@@ -341,21 +348,22 @@ ZJProficiencyInfo_Private_MaxWeaponPoints = 5
 ZJProficiencyInfo_Private_MaxStylePoints  = 3
 
 -- What one point more, (`step` 1), or less, (`step` -1), in the proficiency `id` would change: a heading, ("Next point:"
--- or "One point less:"), and the values that change, ("Damage bonus +2 -> +3"), or "No change". Nil past the most points
--- the tables go up to, or below 0.
+-- or "One point less:"), and the values that change, ("Damage bonus +2 -> +3", the new value in the "Better Color" /
+-- "Worse Color"), or "No change". Nil past the most points the tables go up to, or below 0.
 function ZJProficiencyInfo_Private_GetPointChangeLines(id, points, class, level, step)
 
 	local T = ZJProficiencyInfo_Private_T
 	local format = ZJProficiencyInfo_Private_FormatValue
+	local compare = function(stat) return stat.compareValue or stat.value end
 
 	local maxPoints = ZJProficiencyInfo_Private_Styles[id] and ZJProficiencyInfo_Private_MaxStylePoints
 		or ZJProficiencyInfo_Private_MaxWeaponPoints
 	local otherPoints = points + step
 	if otherPoints > maxPoints or otherPoints < 0 then return nil end
 
-	local currentValues = {} -- [label] = the value now, as shown
+	local currentStats = {} -- [label] = the stat now
 	for _, stat in ipairs(ZJProficiencyInfo_Private_GetStats(id, points, class, level, true)) do
-		currentValues[stat.label] = format(stat.value, stat.format)
+		currentStats[stat.label] = stat
 	end
 
 	local heading = step > 0 and T("NextPoint") or T("PreviousPoint")
@@ -363,11 +371,15 @@ function ZJProficiencyInfo_Private_GetPointChangeLines(id, points, class, level,
 
 	for _, stat in ipairs(ZJProficiencyInfo_Private_GetStats(id, otherPoints, class, level, true)) do
 		local otherValue = format(stat.value, stat.format)
-		local currentValue = currentValues[stat.label]
-		if currentValue == nil then
+		local current = currentStats[stat.label]
+		if current == nil then
 			table.insert(lines, stat.label.." "..otherValue)
-		elseif currentValue ~= otherValue then
-			table.insert(lines, stat.label.." "..currentValue.." -> "..otherValue)
+		else
+			local currentValue = format(current.value, current.format)
+			if currentValue ~= otherValue then
+				local change = compare(stat) - compare(current)
+				table.insert(lines, stat.label.." "..currentValue.." -> "..ZJBarColors_ColorChange(otherValue, change, stat.lowerIsBetter))
+			end
 		end
 	end
 
@@ -417,8 +429,8 @@ function ZJProficiencyInfo_Private_GetText(row)
 	local showNextPoint = ZJProficiencyInfo_Private_ShowNextPoint:get() ~= 0
 	local showPreviousPoint = ZJProficiencyInfo_Private_ShowPreviousPoint:get() ~= 0
 		and ZJProficiencyInfo_Private_IsMinusClickable(row, rowEntry)
-	local key = string.format("%d|%d|%s|%s|%s|%s", id, points, tostring(class), tostring(level), tostring(showNextPoint),
-		tostring(showPreviousPoint))
+	local key = string.format("%d|%d|%s|%s|%s|%s|%d|%d", id, points, tostring(class), tostring(level), tostring(showNextPoint),
+		tostring(showPreviousPoint), ZJBarColors_BetterColor:get(), ZJBarColors_WorseColor:get())
 	if key == ZJProficiencyInfo_Private_PopupKey then return ZJProficiencyInfo_Private_PopupText end
 
 	local T = ZJProficiencyInfo_Private_T

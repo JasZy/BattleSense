@@ -100,10 +100,6 @@ ZJItemInfo_Private_ShowOnQuickItems = EEex_Options_Register("ZJItemInfo_ShowOnQu
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Item Info Module: Show On Quick Items" }),
 }))
 
--- The colors of a value that is better / worse than that of the item it replaces, (one of the bar colors, ZJBarCol.lua)
-ZJItemInfo_Private_BetterColor = ZJBarColors_RegisterColorOption("ZJItemInfo_BetterColor", "Item Info Module: Better Color", 4) -- Green
-ZJItemInfo_Private_WorseColor  = ZJBarColors_RegisterColorOption("ZJItemInfo_WorseColor",  "Item Info Module: Worse Color",  1) -- Red
-
 EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_ItemInfo_TabTitle", function() return {
 	{
 		EEex_Options_DisplayEntry.new({
@@ -171,18 +167,6 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_ItemInfo_TabTitle", funct
 			["description"] = "ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowOnQuickItems_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
-		EEex_Options_DisplayEntry.new({
-			["optionID"]    = "ZJItemInfo_BetterColor",
-			["label"]       = "ZJBattleSense_Options_TRANSLATION_ItemInfo_BetterColor",
-			["description"] = "ZJBattleSense_Options_TRANSLATION_ItemInfo_BetterColor_Description",
-			["widget"]      = ZJBarColors_ColorWidget.new(),
-		}),
-		EEex_Options_DisplayEntry.new({
-			["optionID"]    = "ZJItemInfo_WorseColor",
-			["label"]       = "ZJBattleSense_Options_TRANSLATION_ItemInfo_WorseColor",
-			["description"] = "ZJBattleSense_Options_TRANSLATION_ItemInfo_WorseColor_Description",
-			["widget"]      = ZJBarColors_ColorWidget.new(),
-		}),
 	},
 } end)
 
@@ -203,13 +187,13 @@ ZJItemInfo_Private_TitleColorStr  = "^0xFF64D7FF"
 ZJItemInfo_Private_DimColorStr    = "^0xFFA0A0A0"
 ZJItemInfo_Private_ColorEndStr    = "^-"
 
--- The text color codes of the "Better Color" / "Worse Color" options
+-- The text color codes of the "Better Color" / "Worse Color" options, (shared by every module, ZJBarCol.lua)
 function ZJItemInfo_Private_BetterColorStr()
-	return ZJBarColors_TextColorStr(ZJItemInfo_Private_BetterColor:get())
+	return ZJBarColors_BetterColorStr()
 end
 
 function ZJItemInfo_Private_WorseColorStr()
-	return ZJBarColors_TextColorStr(ZJItemInfo_Private_WorseColor:get())
+	return ZJBarColors_WorseColorStr()
 end
 
 -------------
@@ -610,9 +594,7 @@ end
 
 -- Returns `value` in the color that says whether it is better or worse than `oldValue`
 function ZJItemInfo_Private_ColorChange(text, change, lowerIsBetter)
-	if change == 0 then return text end
-	local better = (change < 0) == (lowerIsBetter == true)
-	return (better and ZJItemInfo_Private_BetterColorStr() or ZJItemInfo_Private_WorseColorStr())..text..ZJItemInfo_Private_ColorEndStr
+	return ZJBarColors_ColorChange(text, change, lowerIsBetter)
 end
 
 function ZJItemInfo_Private_FormatChangeLine(label, oldValue, newValue, lowerIsBetter, suffix)

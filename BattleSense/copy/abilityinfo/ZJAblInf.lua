@@ -206,16 +206,17 @@ end
 -----------
 
 -- Returns what `ability` at `score`, (`extra` = exceptional strength), gives a character of `class`, as a list of
--- { label, value, format }, where format is "signed", "plain", "percent", "signedPercent" or "spells". Every value is the
--- modifier the score adds, (what it adds to depends on weapons, armor and level).
-function ZJAbilityInfo_Private_GetStats(ability, score, extra, class)
+-- { label, value, format, lowerIsBetter }, where format is "signed", "plain", "percent", "signedPercent" or "spells".
+-- Every value is the modifier the score adds, (what it adds to depends on weapons, armor and level). A value that is
+-- only listed when it isn't the usual one is always listed if `keepAll`.
+function ZJAbilityInfo_Private_GetStats(ability, score, extra, class, keepAll)
 
 	local T = ZJAbilityInfo_Private_T
 	local get = ZJAbilityInfo_Private_Get
 	local stats = {}
 
-	local add = function(key, value, format)
-		table.insert(stats, { ["label"] = T("Stat_"..key), ["value"] = value, ["format"] = format })
+	local add = function(key, value, format, lowerIsBetter)
+		table.insert(stats, { ["label"] = T("Stat_"..key), ["value"] = value, ["format"] = format, ["lowerIsBetter"] = lowerIsBetter })
 	end
 
 	if ability == "STR" then
@@ -231,7 +232,7 @@ function ZJAbilityInfo_Private_GetStats(ability, score, extra, class)
 
 	elseif ability == "DEX" then
 
-		add("ArmorClass", get("DEXMOD", "AC", score),      "signed")
+		add("ArmorClass", get("DEXMOD", "AC", score),      "signed", true)
 		add("Missile",    get("DEXMOD", "MISSILE", score), "signed")
 
 		for _, skill in ipairs(ZJAbilityInfo_Private_ThiefSkillsByClass[class] or {}) do
@@ -246,7 +247,7 @@ function ZJAbilityInfo_Private_GetStats(ability, score, extra, class)
 
 		-- Only differs from 1 at very high scores
 		local minimumRoll = get("HPCONBON", "MIN_ROLL", score)
-		if minimumRoll > 1 then
+		if minimumRoll > 1 or keepAll then
 			add("MinimumRoll", minimumRoll, "plain")
 		end
 
@@ -272,7 +273,7 @@ function ZJAbilityInfo_Private_GetStats(ability, score, extra, class)
 	elseif ability == "CHR" then
 
 		-- CHRMODST.2DA has a single row, "1", with a column for every score
-		add("StorePrices", get("CHRMODST", tostring(score), 1), "signedPercent")
+		add("StorePrices", get("CHRMODST", tostring(score), 1), "signedPercent", true)
 	end
 
 	return stats
@@ -313,31 +314,46 @@ end
 ZJAbilityInfo_Private_MinScore = 1
 ZJAbilityInfo_Private_MaxScore = 25
 
+-- A stat's value as a number to compare, (bonus priest spells: all levels added up)
+function ZJAbilityInfo_Private_CompareValue(value)
+	if type(value) ~= "table" then return value end
+	local total = 0
+	for _, count in ipairs(value) do
+		total = total + count
+	end
+	return total
+end
+
 -- What one point more, (`step` 1), or less, (`step` -1), in `ability` would change: a heading, ("At 17:"), and the values
--- that change, ("Damage bonus +0 -> +1"), or "No change". A score of 18 with exceptional strength goes to 19 or 17.
--- Nil past the highest or lowest score.
+-- that change, ("Damage bonus +0 -> +1", the new value in the "Better Color" / "Worse Color"), or "No change". A score of
+-- 18 with exceptional strength goes to 19 or 17. Nil past the highest or lowest score.
 function ZJAbilityInfo_Private_GetScoreChangeLines(ability, score, extra, class, step)
 
 	local T = ZJAbilityInfo_Private_T
 	local format = ZJAbilityInfo_Private_FormatValue
+	local compare = ZJAbilityInfo_Private_CompareValue
 
 	local otherScore = score + step
 	if otherScore > ZJAbilityInfo_Private_MaxScore or otherScore < ZJAbilityInfo_Private_MinScore then return nil end
 
-	local currentValues = {} -- [label] = the value now, as shown
-	for _, stat in ipairs(ZJAbilityInfo_Private_GetStats(ability, score, extra, class)) do
-		currentValues[stat.label] = format(stat.value, stat.format)
+	local currentStats = {} -- [label] = the stat now
+	for _, stat in ipairs(ZJAbilityInfo_Private_GetStats(ability, score, extra, class, true)) do
+		currentStats[stat.label] = stat
 	end
 
 	local lines = { ZJAbilityInfo_Private_TitleColorStr..string.format(T("NextScore"), tostring(otherScore))..ZJAbilityInfo_Private_ColorEndStr }
 
-	for _, stat in ipairs(ZJAbilityInfo_Private_GetStats(ability, otherScore, 0, class)) do
+	for _, stat in ipairs(ZJAbilityInfo_Private_GetStats(ability, otherScore, 0, class, true)) do
 		local otherValue = format(stat.value, stat.format)
-		local currentValue = currentValues[stat.label]
-		if currentValue == nil then
+		local current = currentStats[stat.label]
+		if current == nil then
 			table.insert(lines, stat.label.." "..otherValue)
-		elseif currentValue ~= otherValue then
-			table.insert(lines, stat.label.." "..currentValue.." -> "..otherValue)
+		else
+			local currentValue = format(current.value, current.format)
+			if currentValue ~= otherValue then
+				local change = compare(stat.value) - compare(current.value)
+				table.insert(lines, stat.label.." "..currentValue.." -> "..ZJBarColors_ColorChange(otherValue, change, stat.lowerIsBetter))
+			end
 		end
 	end
 
@@ -367,8 +383,8 @@ function ZJAbilityInfo_Private_GetText(row)
 	-- The popup is updated every frame, only build its text again when something changed
 	local showNextScore = ZJAbilityInfo_Private_ShowNextScore:get() ~= 0
 	local showPreviousScore = ZJAbilityInfo_Private_ShowPreviousScore:get() ~= 0
-	local key = string.format("%d|%s|%s|%s|%s", row, tostring(class), tostring(rowEntry.roll), tostring(showNextScore),
-		tostring(showPreviousScore))
+	local key = string.format("%d|%s|%s|%s|%s|%d|%d", row, tostring(class), tostring(rowEntry.roll), tostring(showNextScore),
+		tostring(showPreviousScore), ZJBarColors_BetterColor:get(), ZJBarColors_WorseColor:get())
 	if key == ZJAbilityInfo_Private_PopupKey then return ZJAbilityInfo_Private_PopupText end
 
 	local text = nil

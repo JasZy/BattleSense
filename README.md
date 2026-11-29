@@ -82,7 +82,7 @@ On the abilities screen of character creation, hover an ability to open a popup 
 - Wisdom: bonus priest spells, (priests, paladins and rangers), and lore
 - Charisma: store prices
 
-For example `Strength 16` with `To-hit bonus +0`, `Damage bonus +1`, `Weight allowance 150`, `Bend bars / lift gates 16%`. The popup follows the score as you reroll it or change it with the + / - buttons.
+For example `Strength 16` with `To-hit bonus +0`, `Damage bonus +1`, `Weight allowance 150`, `Bend bars / lift gates 16%`. The popup follows the score as you reroll it or change it with the + / - buttons. Below that it lists what one point less and one point more would change, (each can be turned off): `Damage bonus +1 -> +2`, the new value green when it is better, red when it is worse.
 
 ### Proficiency Info
 
@@ -91,7 +91,7 @@ On the proficiencies screen, (character creation and level up), hover a weapon p
 - A weapon: to-hit and damage bonus, speed factor, and the extra attacks per round the points add at the character's level, (with no points: the class's to-hit penalty for using it)
 - A fighting style: main hand / off-hand to-hit and damage, armor class, speed factor and critical hit range
 
-For example `Large Sword: 2 points` with `To-hit bonus +1`, `Damage bonus +2`, `Extra attacks per round +1/2`. The popup follows the points as you change them. The values come from the game's tables, so mods that change proficiencies or fighting styles are followed.
+For example `Large Sword: 2 points` with `To-hit bonus +1`, `Damage bonus +2`, `Extra attacks per round +1/2`. The popup follows the points as you change them, and lists what one point less and one point more would change, the new value green when it is better, red when it is worse. The values come from the game's tables, so mods that change proficiencies or fighting styles are followed.
 
 ### Container Colors
 
@@ -119,7 +119,7 @@ For example `Lock difficulty 50 (pick and force)` with `Imoen: pick 40% (45 + d1
 2. Extract this mod so that the `BattleSense` folder and `setup-BattleSense.exe` sit in your game folder.
 3. Run `setup-BattleSense.exe` and pick the components you want.
 
-The settings of each component are in the game under Options > EEex Options. The "Battle Sense Modules" tab holds the key that opens the popups, and switches each installed component on or off, and the tabs named "Battle Sense: ..." hold each component's other settings. A component that is switched off isn't loaded the next time the game starts; switching it back on then takes a restart.
+The settings of each component are in the game under Options > EEex Options. The "Battle Sense Modules" tab holds the key that opens the popups, the "Better Color" and "Worse Color" every component uses for what is better or worse, (green and red by default), and switches each installed component on or off, and the tabs named "Battle Sense: ..." hold each component's other settings. A component that is switched off isn't loaded the next time the game starts; switching it back on then takes a restart.
 
 ## Good to know
 

@@ -31,6 +31,31 @@ Off: the popup opens while the "Popup Key" is held.
 On: the popup opens whenever the cursor is over something it describes, and holding the "Popup Key" hides it.
 ]]
 
+------------
+-- Colors --
+------------
+
+-- The colors of what is better / worse, shared by every module, in the "Battle Sense Modules" tab, (ZJBarCol.lua)
+uiStrings["ZJBattleSense_Options_TRANSLATION_BetterColor"] = "Better Color"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_BetterColor_Description"] = [[
+The color of what is better, in every Battle Sense module. Click to pick the next color.
+
+Item Info: a value that is better than that of the item it replaces, or than before drinking a potion, and enough lore to identify an item.
+Ability Info and Proficiency Info: a value that goes up with one point more or less.
+Creature Info and Spell Info: a resistance that adds damage, and a saving throw that can't be made.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_WorseColor"] = "Worse Color"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_WorseColor_Description"] = [[
+The color of what is worse, in every Battle Sense module. Click to pick the next color.
+
+Item Info: a value that is worse than that of the item it replaces, or than before drinking a potion, "can't be used", and too little lore to identify an item.
+Ability Info and Proficiency Info: a value that goes down with one point more or less.
+Creature Info and Spell Info: a resistance that takes damage away, magic resistance, a saving throw that is always made, why a spell won't work, and how far to walk.
+]]
+
 uiStrings["ZJBattleSense_TRANSLATION_OpenOn_LeftCtrl"]      = "Left Ctrl"
 uiStrings["ZJBattleSense_TRANSLATION_OpenOn_LeftAlt"]       = "Left Alt"
 uiStrings["ZJBattleSense_TRANSLATION_OpenOn_LeftShift"]     = "Left Shift"
@@ -100,12 +125,12 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_HitDisplayType_Roll"] 
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_HitDisplayType_Percentage"] = "Percentage"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ResistanceColor"] = "Resistance Color"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ResistanceColor"] = "Show Resistances"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ResistanceColor_Description"] = [[
-The color of the creature's resistance behind the damage, e.g. "-50%", where it takes damage away. Click to pick the next color, "Off" hides the resistances: the damage is shown as if the creature had none.
+Shows the creature's resistance behind the damage: "-50%" where it takes damage away, in the "Worse Color", "+25%" where it adds damage, (a negative resistance), in the "Better Color". Both colors are in the "Battle Sense Modules" tab.
 
-A resistance that adds damage, (a negative resistance, e.g. "+25%"), is always green.
+Off: the damage is shown as if the creature had no resistances.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ImmunityColor"] = "Immunity Color"
@@ -624,18 +649,6 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowOnQuickItems_Descripti
 Opens a popup when hovering a quick item on the action bar that is used on its owner, (a potion): what drinking it does to the selected character, its hit points, stats, and the effects it gains.
 
 Items aimed at a creature, (a wand, a thrown potion), are described by Spell Info once a target is under the cursor.
-]]
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_BetterColor"] = "Better Color"
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_BetterColor_Description"] = [[
-The color of a value that is better than that of the item it replaces, or than before drinking a potion. Click to pick the next color.
-]]
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_WorseColor"] = "Worse Color"
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_WorseColor_Description"] = [[
-The color of a value that is worse than that of the item it replaces, or than before drinking a potion, and of "can't be used". Click to pick the next color.
 ]]
 
 uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_Unidentified"]        = "Not identified"

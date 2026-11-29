@@ -1,6 +1,6 @@
 --[[
 +--------------------------------------------------------------------------------------------------+
-| ZJBarCol - The colors of the timer bars, shared by the Timer and Creature Info modules           |
+| ZJBarCol - The colors of the timer bars, and the "Better" / "Worse" colors of every module       |
 +--------------------------------------------------------------------------------------------------+
 |   Every bar type, (cast, contingency, modal, attack), has one option: Off, or one of the colors  |
 |   below. It applies to the bars beside the portraits and to the ones in the creature info popup. |
@@ -216,6 +216,56 @@ function ZJBarColors_TextColorStr(value, scale)
 	if color == nil then return "" end
 	scale = scale or 1
 	return string.format("^0xFF%02X%02X%02X", math.floor(color.b * scale), math.floor(color.g * scale), math.floor(color.r * scale))
+end
+
+-------------------------
+-- Better / worse text --
+-------------------------
+
+-- The colors of a value that is better / worse for the party, shared by every module, (in the "Battle Sense Modules"
+-- tab): a stat that goes up or down, a resistance that adds or takes away damage, a roll that can't fail, ... Item Info
+-- had these two options for itself, its settings are where they start.
+local registerBetterWorseOption = function(name, default)
+	local oldValue = tonumber(Infinity_GetINIString("Battle Sense", "Item Info Module: "..name.." Color", ""))
+	if oldValue == nil or ZJBarColors_Colors[oldValue] == nil then oldValue = default end
+	return ZJBarColors_RegisterColorOption("ZJBattleSense_"..name.."Color", name.." Color", oldValue)
+end
+
+ZJBarColors_BetterColor = registerBetterWorseOption("Better", 4) -- Green
+ZJBarColors_WorseColor  = registerBetterWorseOption("Worse",  1) -- Red
+
+-- The text color codes of the "Better Color" / "Worse Color" options, (half as bright if `dim`)
+function ZJBarColors_BetterColorStr(dim)
+	return ZJBarColors_TextColorStr(ZJBarColors_BetterColor:get(), dim and 0.5 or 1)
+end
+
+function ZJBarColors_WorseColorStr(dim)
+	return ZJBarColors_TextColorStr(ZJBarColors_WorseColor:get(), dim and 0.5 or 1)
+end
+
+-- `text` in the color that says whether `change` is better or worse, (unchanged if `change` is 0)
+function ZJBarColors_ColorChange(text, change, lowerIsBetter)
+	if change == 0 then return text end
+	local better = (change < 0) == (lowerIsBetter == true)
+	return (better and ZJBarColors_BetterColorStr() or ZJBarColors_WorseColorStr())..text.."^-"
+end
+
+-- The "Better Color" and "Worse Color" entries of the "Battle Sense Modules" tab
+function ZJBarColors_BetterWorseDisplayEntries()
+	return {
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJBattleSense_BetterColor",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_BetterColor",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_BetterColor_Description",
+			["widget"]      = ZJBarColors_ColorWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJBattleSense_WorseColor",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_WorseColor",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_WorseColor_Description",
+			["widget"]      = ZJBarColors_ColorWidget.new(),
+		}),
+	}
 end
 
 -- An options menu entry for the color of `barName`. The same option can be in more than one tab, each with its own

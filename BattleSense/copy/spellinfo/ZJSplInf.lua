@@ -201,8 +201,6 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_SpellInfo_TabTitle", func
 -- Constants --
 ---------------
 
-ZJSpellInfo_Private_RedColorStr   = "^0xFF2B4BFF"
-ZJSpellInfo_Private_GreenColorStr = "^0xFF40E040"
 ZJSpellInfo_Private_GreyColorStr  = "^0xFFA0A0A0"
 
 -- Effect target types that land on the creature that was clicked, (not on the caster or the caster's party)
@@ -608,7 +606,8 @@ end
 function ZJSpellInfo_Private_Describe(target, effects)
 
 	local lines = {}
-	local red, green, grey = ZJSpellInfo_Private_RedColorStr, ZJSpellInfo_Private_GreenColorStr, ZJSpellInfo_Private_GreyColorStr
+	-- Worse / better for the caster, (the "Worse Color" / "Better Color" options, ZJBarCol.lua)
+	local red, green, grey = ZJBarColors_WorseColorStr(), ZJBarColors_BetterColorStr(), ZJSpellInfo_Private_GreyColorStr
 	local stats = target:getActiveStats()
 
 	-- Keep only the effects that land on a creature of the target's level. Some spells have one version of an effect
@@ -896,7 +895,7 @@ function ZJSpellInfo_Private_DescribeDistance(caster, targetX, targetY, range)
 	end
 
 	if distance <= reach then return distanceStr end
-	return string.format("%s %s%s^-", distanceStr, ZJSpellInfo_Private_RedColorStr,
+	return string.format("%s %s%s^-", distanceStr, ZJBarColors_WorseColorStr(),
 		string.format(ZJSpellInfo_Private_T("OutOfRange"), distance - reach))
 end
 

@@ -37,18 +37,23 @@ ZJCreatureInfo_Private_HitDisplayType = EEex_Options_Register("ZJCreatureInfo_Hi
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Hit Display Type" }),
 }))
 
--- The colors of the resistance and immunity labels, one of the bar colors, (ZJBarCol.lua), option value 0 is Off: the
--- damage is shown as if the target had no resistance / immunity
-local registerLabelColorOption = function(name, default)
-	return EEex_Options_Register("ZJCreatureInfo_"..name.."Color", EEex_Options_Option.new({
-		["default"]  = default,
-		["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = #ZJBarColors_Colors }),
-		["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: "..name.." Color" }),
-	}))
-end
+-- The color of the immunity label, one of the bar colors, (ZJBarCol.lua), option value 0 is Off: the damage is shown as
+-- if the target had no immunity
+ZJCreatureInfo_Private_ImmunityColor = EEex_Options_Register("ZJCreatureInfo_ImmunityColor", EEex_Options_Option.new({
+	["default"]  = 7, -- Purple
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = #ZJBarColors_Colors }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Immunity Color" }),
+}))
 
-ZJCreatureInfo_Private_ResistanceColor = registerLabelColorOption("Resistance", 1) -- Red
-ZJCreatureInfo_Private_ImmunityColor   = registerLabelColorOption("Immunity",   7) -- Purple
+-- Whether the resistances are shown, in the "Better Color" / "Worse Color", (ZJBarCol.lua). Off: the damage is shown as
+-- if the target had no resistances. It used to pick the color of the resistances, (0 was Off), so it is still stored
+-- there: any color counts as on.
+ZJCreatureInfo_Private_ResistanceColor = EEex_Options_Register("ZJCreatureInfo_ResistanceColor", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Resistance Color" }),
+}))
 
 -- The colors of the weapon / spell / item icons, (ZJCREDMG.BAM, one of the bar colors): what the target does to the
 -- party, and what the party does to the target
@@ -176,7 +181,7 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CreatureInfo_TabTitle", f
 			["optionID"]    = "ZJCreatureInfo_ResistanceColor",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ResistanceColor",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ResistanceColor_Description",
-			["widget"]      = ZJBarColors_CycleWidget.new(),
+			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
 			["optionID"]    = "ZJCreatureInfo_ImmunityColor",
@@ -466,7 +471,7 @@ function ZJCreatureInfo_Private_GetAttackReach(sprite, targetSprite)
 end
 
 -- Returns the text of the distance column for `sprite` attacking `targetSprite`, e.g. "14 (range 3) walk 11", or ""
-function ZJCreatureInfo_Private_GetAttackReachText(sprite, targetSprite, dimColorStr, redColorStr)
+function ZJCreatureInfo_Private_GetAttackReachText(sprite, targetSprite, dimColorStr, walkColorStr)
 
 	local ok, distance, reach, sight = pcall(ZJCreatureInfo_Private_GetAttackReach, sprite, targetSprite)
 	if not ok or distance == nil then return "" end
@@ -481,7 +486,7 @@ function ZJCreatureInfo_Private_GetAttackReachText(sprite, targetSprite, dimColo
 
 	text = dimColorStr..text
 	if distance > reach then
-		text = string.format("%s %s%s", text, redColorStr,
+		text = string.format("%s %s%s", text, walkColorStr,
 			string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Walk"], distance - reach))
 	end
 	return text
@@ -520,7 +525,7 @@ function ZJCreatureInfo_Private_GetWeaponHitChance(sourceSprite, targetSprite, l
 
 	-- The target's resistance to the weapon's damage type reduces what a hit does, (or increases it, if it is negative).
 	-- If the target is immune to the weapon, a hit does nothing at all, the resistance makes no difference then and
-	-- "Immune" is shown in its place. With the "Resistance Color" option Off, the resistance isn't shown.
+	-- "Immune" is shown in its place. With the "Show Resistances" option off, the resistance isn't shown.
 	local okResistance, resistance = pcall(ZJCreatureInfo_Private_GetDamageResistance, targetSprite, damageType)
 	if isImmune then
 		damageStr = string.format("%s %s", damageStr, uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Immune"])
@@ -581,7 +586,7 @@ function ZJCreatureInfo_Private_GetHandDisplay(damageType, extras, targetSprite)
 		["extraIcons"] = {},
 	}
 
-	-- With the "Resistance Color" option Off, the resistances aren't shown
+	-- With the "Show Resistances" option off, the resistances aren't shown
 	local targetStats = targetSprite and ZJCreatureInfo_Private_ResistanceColor:get() ~= 0 and targetSprite:getActiveStats() or nil
 	local textParts = {}
 
@@ -619,7 +624,8 @@ function ZJCreatureInfo_Private_GetHandDisplay(damageType, extras, targetSprite)
 	return display
 end
 
--- A resistance that takes damage away is shown in red, one that adds damage, (a negative resistance), in green.
+-- A resistance that takes damage away is shown in the "Worse Color", one that adds damage, (a negative resistance), in the
+-- "Better Color".
 -- The colors depend on the row the text ends up in, (a greyed out row has darker colors), so the text is marked
 -- here and colored by ZJCreatureInfo_Private_ColorResistance().
 ZJCreatureInfo_Private_ResistanceLessStart = "\1"
@@ -1562,7 +1568,6 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 
 	local fontPoint                     = ZJCreatureInfo_Private_FontPoint:get()
 	local hitDisplayType                = ZJCreatureInfo_Private_HitDisplayType:get()
-	local resistanceColor               = ZJCreatureInfo_Private_ResistanceColor:get()
 	local immunityColor                 = ZJCreatureInfo_Private_ImmunityColor:get()
 	local showRowTimers                 = ZJCreatureInfo_Private_ShowRowTimers:get() ~= 0
 	local showDistance                  = ZJCreatureInfo_Private_ShowDistance:get() ~= 0
@@ -1826,17 +1831,17 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	-- the target isn't attacking / casting at, on the right, the rows of the creatures that aren't attacking / casting
 	-- at the target. A creature that is being attacked without fighting back is white on the left and grey on the right.
 	local dimColorStr       = "^0xFF808080"
-	local greenColorStr     = "^0xFF40E040" -- The resistances that add damage
-	local dimGreenColorStr  = "^0xFF207020"
-	local redColorStr       = "^0xFF2B4BFF" -- How far a creature has to walk before it can attack, (as Spell Info's)
-	local dimRedColorStr    = "^0xFF162680"
+	-- The "Better Color" / "Worse Color" options, (ZJBarCol.lua): the resistances that add / take away damage, and how
+	-- far a creature has to walk before it can attack, (worse, as Spell Info's)
+	local betterColorStr    = ZJBarColors_BetterColorStr(false)
+	local dimBetterColorStr = ZJBarColors_BetterColorStr(true)
+	local worseColorStr     = ZJBarColors_WorseColorStr(false)
+	local dimWorseColorStr  = ZJBarColors_WorseColorStr(true)
 
-	-- The "Immunity Color" and "Resistance Color" options, (the resistances that take damage away). When Off, there is
-	-- nothing to color: ZJCreatureInfo_Private_GetWeaponHitChance() leaves the immunity / resistances out.
+	-- The "Immunity Color" option. When Off, there is nothing to color: ZJCreatureInfo_Private_GetWeaponHitChance()
+	-- leaves the immunity out, (as it leaves the resistances out with "Show Resistances" off).
 	local immuneColorStr       = ZJCreatureInfo_Private_LabelColorStr(immunityColor, false)
 	local dimImmuneColorStr    = ZJCreatureInfo_Private_LabelColorStr(immunityColor, true)
-	local resistColorStr       = ZJCreatureInfo_Private_LabelColorStr(resistanceColor, false)
-	local dimResistColorStr    = ZJCreatureInfo_Private_LabelColorStr(resistanceColor, true)
 
 	local dimRowsLeft  = {} -- [index in selectedSprites] = true
 	local dimRowsRight = {} -- [index in selectedSprites] = true
@@ -1924,7 +1929,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		end
 
 		weaponDamageStr = ZJCreatureInfo_Private_ColorResistance(weaponDamageStr,
-			dim and dimResistColorStr or resistColorStr, dim and dimGreenColorStr or greenColorStr, colorStr)
+			dim and dimWorseColorStr or worseColorStr, dim and dimBetterColorStr or betterColorStr, colorStr)
 
 		return rollStr..hitDamageGapStr..weaponDamageStr, rollStr, colorStr..weaponDamageStr, false
 	end
@@ -2137,7 +2142,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 
 					for _, handDisplay in pairs({ rightHandDisplay, leftHandDisplay }) do
 						handDisplay.extraText = ZJCreatureInfo_Private_ColorResistance(handDisplay.extraText,
-							dim and dimResistColorStr or resistColorStr, dim and dimGreenColorStr or greenColorStr, dim and dimColorStr or "")
+							dim and dimWorseColorStr or worseColorStr, dim and dimBetterColorStr or betterColorStr, dim and dimColorStr or "")
 					end
 				end
 
@@ -2163,7 +2168,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 				-- The right panel ends with how far the creature is from the target, and how far it can attack it from
 				if showDistance and not reverse and not compact then
 					local reachString = ZJCreatureInfo_Private_GetAttackReachText(attackerSprite, defenderSprite,
-						dim and dimColorStr or "", dim and dimRedColorStr or redColorStr)
+						dim and dimColorStr or "", dim and dimWorseColorStr or worseColorStr)
 					entry[reachEntryIndex] = reachString
 					if reachString ~= "" then
 						build.reachW = math.max(build.reachW, (measure(reachString)))
