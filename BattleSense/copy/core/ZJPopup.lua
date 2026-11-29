@@ -72,7 +72,7 @@ function ZJPopup_RegisterKey()
 		["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = ZJPopup_OpenOnSection, ["key"] = ZJPopup_KeyStorageKey }),
 	}))
 	ZJPopup_Private_Automatic = EEex_Options_Register(ZJPopup_AutomaticOptionID, EEex_Options_Option.new({
-		["default"]  = 0,
+		["default"]  = 1, -- On: a new player sees what the popups do without knowing about the key
 		["type"]     = EEex_Options_ToggleType.new(),
 		["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
 		["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = ZJPopup_OpenOnSection, ["key"] = ZJPopup_AutomaticStorageKey }),

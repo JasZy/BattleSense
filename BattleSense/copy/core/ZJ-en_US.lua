@@ -28,7 +28,7 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_PopupAutomatic"] = "Show popups aut
 uiStrings["ZJBattleSense_Options_TRANSLATION_PopupAutomatic_Description"] = [[
 Off: the popup opens while the "Popup Key" is held.
 
-On: the popup opens whenever the cursor is over something it describes, and holding the "Popup Key" hides it.
+On, (the default): the popup opens whenever the cursor is over something it describes, and holding the "Popup Key" hides it.
 ]]
 
 ------------
