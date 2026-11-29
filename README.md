@@ -110,6 +110,8 @@ Hover a locked container or door to open a popup with its lock difficulty, and e
 - Pick the lock, (characters with Open Locks)
 - Force it, (from their strength's Bend Bars / Lift Gates)
 
+A chance of 0% is red, any other chance green, (the shared "Bad Color" and "Good Color").
+
 A trap that has been found, on a container, door or the floor, adds its difficulty and the chance to disarm it, (characters with Remove Traps). Traps that haven't been found are never mentioned.
 
 For example `Lock difficulty 50 (pick and force)` with `Imoen: pick 40% (45 + d10), force 0% (15 + d10)`. Each chance is followed by the character's skill, so you can see how far off they are. The chances follow the game's own rule: a try succeeds if the skill plus a d10 roll, (0 to 9, raised by Luck), is above the difficulty, and a difficulty of 100 never gives way. Picking and forcing use the same lock difficulty.

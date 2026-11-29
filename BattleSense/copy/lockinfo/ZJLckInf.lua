@@ -66,7 +66,6 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_LockInfo_TabTitle", funct
 
 ZJLockInfo_Private_Enabled = true
 
-ZJLockInfo_Private_GrayColorStr = "^0xFFA0A0A0"
 
 function ZJLockInfo_Private_T(key)
 	return getUiString("ZJBattleSense_TRANSLATION_LockInfo_"..key)
@@ -118,14 +117,14 @@ end
 ZJLockInfo_Private_Chance     = ZJSprite_GetLockChance
 ZJLockInfo_Private_ForceSkill = ZJSprite_GetForceSkill
 
--- "pick 60% (45 + d10)", the chance of `skill` against `difficulty`, with the roll it makes, (gray if it is 0%)
+-- "pick 60% (45 + d10)", the chance of `skill` against `difficulty`, with the roll it makes, (Good / Bad Color)
 function ZJLockInfo_Private_FormatChance(key, skill, luck, difficulty)
 	local chance = ZJLockInfo_Private_Chance(skill, luck, difficulty)
 	local roll = luck ~= 0 and string.format(ZJLockInfo_Private_T("RollLuck"), skill, luck)
 		or string.format(ZJLockInfo_Private_T("Roll"), skill)
 	local text = string.format(ZJLockInfo_Private_T(key), chance).." "..roll
-	if chance == 0 then return ZJLockInfo_Private_GrayColorStr..text.."^-" end
-	return text
+	-- No chance in the "Bad Color", any chance in the "Good Color", (ZJBarCol.lua)
+	return (chance == 0 and ZJBarColors_WorseColorStr() or ZJBarColors_BetterColorStr())..text.."^-"
 end
 
 -- The selected characters, (in selection order)

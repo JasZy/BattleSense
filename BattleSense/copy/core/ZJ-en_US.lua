@@ -918,6 +918,8 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_Enable_Description"] = [[
 The popup of a hovered locked container or door shows its lock difficulty, and each selected character's chance to pick the lock, (characters with Open Locks), and to force it, (from their strength's Bend Bars / Lift Gates). A trap that has been found, on a container, door or the floor, adds its difficulty and the chance to disarm it, (characters with Remove Traps). Traps that haven't been found are never mentioned.
 
 Each try succeeds if the skill plus a d10 roll, (0 to 9, raised by Luck), is above the difficulty. A difficulty of 100 can never be picked, forced or disarmed.
+
+A chance of 0% is in the "Bad Color", any other chance in the "Good Color", (both in the "Battle Sense Modules" tab).
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_FontPoint"] = "Font Point"
