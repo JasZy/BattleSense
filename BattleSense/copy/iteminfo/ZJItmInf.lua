@@ -58,6 +58,13 @@ ZJItemInfo_Private_ShowWeaponStats = EEex_Options_Register("ZJItemInfo_ShowWeapo
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Item Info Module: Show Weapon Stats" }),
 }))
 
+ZJItemInfo_Private_ShowLoreNeeded = EEex_Options_Register("ZJItemInfo_ShowLoreNeeded", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Item Info Module: Show Lore Needed" }),
+}))
+
 ZJItemInfo_Private_ShowInStores = EEex_Options_Register("ZJItemInfo_ShowInStores", EEex_Options_Option.new({
 	["default"]  = 1,
 	["type"]     = EEex_Options_ToggleType.new(),
@@ -127,6 +134,12 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_ItemInfo_TabTitle", funct
 					["widget"]      = EEex_Options_ToggleWidget.new(),
 				}),
 			},
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJItemInfo_ShowLoreNeeded",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowLoreNeeded",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowLoreNeeded_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
 			["optionID"]    = "ZJItemInfo_ShowInStores",
@@ -2652,6 +2665,54 @@ function ZJItemInfo_Private_GetSelfUse(resref, sprite)
 	}
 end
 
+-- The party member with the most lore, and that lore, or nil when the party can't be read
+function ZJItemInfo_Private_GetBestPartyLore()
+
+	local bestSprite, bestLore = nil, nil
+
+	for portraitIndex = 0, 5 do
+		local sprite = EEex_Sprite_GetInPortrait(portraitIndex)
+		if EEex_GameObject_IsSprite(sprite) then
+			local ok, lore = pcall(function() return sprite:getActiveStats().m_nLore end)
+			if ok and type(lore) == "number" and (bestLore == nil or lore > bestLore) then
+				bestSprite, bestLore = sprite, lore
+			end
+		end
+	end
+
+	return bestSprite, bestLore
+end
+
+-- The line under "Not identified" with the lore needed to identify the item, colored by whether the party has it, or nil
+function ZJItemInfo_Private_GetLoreNeededLine(info)
+
+	if ZJItemInfo_Private_ShowLoreNeeded:get() == 0 then return nil end
+
+	local loreNeeded = info.lore
+	if type(loreNeeded) ~= "number" or loreNeeded <= 0 then return nil end
+
+	local bestSprite, bestLore = ZJItemInfo_Private_GetBestPartyLore()
+	if bestSprite == nil then
+		return string.format(ZJItemInfo_Private_T("LoreNeeded"), loreNeeded)
+	end
+
+	local okName, spriteName = pcall(function() return bestSprite:getName() end)
+	local colorStr = bestLore >= loreNeeded and ZJItemInfo_Private_BetterColorStr() or ZJItemInfo_Private_WorseColorStr()
+
+	return colorStr..string.format(ZJItemInfo_Private_T("LoreNeededPartyBest"), loreNeeded,
+		okName and spriteName or "", bestLore)..ZJItemInfo_Private_ColorEndStr
+end
+
+-- "Not identified", and the lore needed to identify the item
+function ZJItemInfo_Private_GetUnidentifiedText(info)
+	local text = ZJItemInfo_Private_DimColorStr..ZJItemInfo_Private_T("Unidentified")..ZJItemInfo_Private_ColorEndStr
+	local ok, loreLine = pcall(ZJItemInfo_Private_GetLoreNeededLine, info)
+	if ok and loreLine ~= nil then
+		text = text.."\n"..loreLine
+	end
+	return text
+end
+
 -- The popup of a quick item that is used on the character itself, (a potion)
 function ZJItemInfo_Private_BuildUseText(hovered)
 
@@ -2662,7 +2723,7 @@ function ZJItemInfo_Private_BuildUseText(hovered)
 
 	-- What an unidentified item does isn't known to the party yet
 	if not identified then
-		table.insert(parts, ZJItemInfo_Private_DimColorStr..ZJItemInfo_Private_T("Unidentified")..ZJItemInfo_Private_ColorEndStr)
+		table.insert(parts, ZJItemInfo_Private_GetUnidentifiedText(info))
 		return table.concat(parts, "\n\n")
 	end
 
@@ -2703,7 +2764,7 @@ function ZJItemInfo_Private_BuildText(hovered, sprite)
 	local parts = { ZJItemInfo_Private_TitleColorStr..name..ZJItemInfo_Private_ColorEndStr }
 
 	if not identified then
-		table.insert(parts, ZJItemInfo_Private_DimColorStr..ZJItemInfo_Private_T("Unidentified")..ZJItemInfo_Private_ColorEndStr)
+		table.insert(parts, ZJItemInfo_Private_GetUnidentifiedText(info))
 	end
 
 	local okDescription, description = pcall(ZJItemInfo_Private_GetItemDescription, info, identified)

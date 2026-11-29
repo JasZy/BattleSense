@@ -586,6 +586,12 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowWeaponStats_Descriptio
 For a weapon, also lists how its damage and speed factor compare with the weapon in hand. These, and the THAC0, include the character's strength bonus, (melee weapons, and ranged weapons that add it, like slings and thrown weapons), what the character's proficiency in the weapon adds, (or the penalty for not being proficient), and what its weapon style adds, (two-handed, sword and shield, single weapon or two weapons). The damage also includes the character's damage bonus. When the style changes, the armor class includes the style's armor class bonus.
 ]]
 
+uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowLoreNeeded"] = "Show Lore Needed"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowLoreNeeded_Description"] = [[
+For an item that isn't identified, displays the lore needed to identify it, and the party member with the most lore. The line is in the "Better Color" when that party member has enough lore, otherwise in the "Worse Color".
+]]
+
 uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowInStores"] = "Show In Stores"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowInStores_Description"] = [[
@@ -633,6 +639,8 @@ The color of a value that is worse than that of the item it replaces, or than be
 ]]
 
 uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_Unidentified"]        = "Not identified"
+uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_LoreNeeded"]          = "Lore to identify: %d"
+uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_LoreNeededPartyBest"] = "Lore to identify: %d (%s has %d)"
 uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_IfEquipped"]          = "If %s equips this:"
 uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_IfEquippedReplacing"] = "If %s equips this instead of %s:"
 uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_NotUsable"]           = "Not usable by %s"

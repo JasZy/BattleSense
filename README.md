@@ -57,7 +57,7 @@ Hover the cursor over an item in a store, in an opened container, in the quick l
 - The properties of the item, (the "STATISTICS" part of its description)
 - How the stats of the selected character, (on the inventory screen, the character it shows), would change if they equipped it in place of what they have equipped now: `Armor Class: 6 -> 4 (-2)`, and the armor class against each kind of attack the armors change: `Armor Class vs. crushing: 4 -> 3 (-1)`
 
-The stat changes are added up from what the items say they do while equipped. If the character can't use the item, the popup says "Not usable" instead. An item that isn't identified has no stat changes listed.
+The stat changes are added up from what the items say they do while equipped. If the character can't use the item, the popup says "Not usable" instead. An item that isn't identified has no stat changes listed. Instead it shows the lore needed to identify it, and the party member with the most lore: `Lore to identify: 45 (Imoen has 38)`, green when that is enough, red when not, (can be turned off).
 
 For a potion, (or any item used on its owner), the popup shows what drinking it does to the selected character. This also works when you hover it in a quick item slot on the action bar: `Hit Points: 12/30 -> 21/30 (+9)`, `Strength: 16 -> 19 (+3)`, the effects it gains, (haste, immunities, ...), and how long they last.
 
