@@ -373,3 +373,138 @@ function ZJSprite_CanOpenLock(sprite, difficulty)
 	return ZJSprite_GetLockChance(ZJSprite_GetForceSkill(stats), luck, difficulty) > 0
 end
 CGameSprite.zjCanOpenLock = ZJSprite_CanOpenLock
+
+--------------
+-- Thieving --
+--------------
+
+
+-- The rules, (tested on the 2.6 engine, see "A Guide to Thieving Abilities" on the Beamdog forums). Used by Thieving
+-- Info and Combat Log.
+
+-- ACTION.IDS: PickPockets(O:Target*)
+ZJSprite_PickPocketsAction = 25
+
+-- CLASS.IDS values of the classes that defend with their full Pick Pockets: thief, bard and the multiclass thieves
+ZJSprite_Private_ThiefClasses = {
+	[4] = true, [5] = true, [9] = true, [10] = true, [13] = true, [15] = true,
+}
+
+-- The Pick Pockets value `target` defends with: a thief / bard its full skill, any other creature the value of its
+-- creature file
+function ZJSprite_GetPickPocketDefense(target)
+	local ok, class = pcall(function() return target.m_typeAI.m_Class end)
+	if ok and ZJSprite_Private_ThiefClasses[class] then
+		return target:getActiveStats().m_nPickPocket
+	end
+	local okBase, base = pcall(function() return target.m_baseStats.m_pickPocketBase end)
+	return okBase and type(base) == "number" and base or target:getActiveStats().m_nPickPocket
+end
+
+-- The chance in percent that `thief` picks the pocket of `target`: d100 < thief's skill - target's, a roll of 100
+-- always fails, Luck doesn't count, a target with 255 can't be robbed. Also returns both skills.
+function ZJSprite_GetPickPocketChance(thief, target)
+	local skill = thief:getActiveStats().m_nPickPocket
+	local defense = ZJSprite_GetPickPocketDefense(target)
+	if defense == 255 then return 0, skill, defense end
+	return math.max(0, math.min(99, skill - defense - 1)), skill, defense
+end
+
+-- The chance in percent that `thief` steals from a store with the stealing difficulty `difficulty`: d100 <= Pick
+-- Pockets - difficulty, Luck doesn't count, a difficulty of exactly 100 always fails. Also returns the skill.
+function ZJSprite_GetStoreStealChance(thief, difficulty)
+	local skill = thief:getActiveStats().m_nPickPocket
+	if difficulty == 100 then return 0, skill end
+	return math.max(0, math.min(100, skill - difficulty)), skill
+end
+
+-- The open store's stealing difficulty, or nil
+function ZJSprite_GetStoreStealDifficulty()
+	local ok, difficulty = pcall(function() return EngineGlobals.g_pBaldurChitin.m_pEngineStore.m_pStore.m_header.m_nStealDifficulty end)
+	return ok and type(difficulty) == "number" and difficulty or nil
+end
+
+-- The character the store screen trades for, (its selected portrait), or nil
+function ZJSprite_GetStoreCharacter()
+	local ok, portraitIndex = pcall(function() return EngineGlobals.g_pBaldurChitin.m_pEngineStore.m_nSelectedCharacter end)
+	if ok and type(portraitIndex) == "number" and portraitIndex >= 0 and portraitIndex <= 5 then
+		local sprite = EEex_Sprite_GetInPortrait(portraitIndex)
+		if EEex_GameObject_IsSprite(sprite) then return sprite end
+	end
+	local sprite = EEex_Sprite_GetSelected()
+	return EEex_GameObject_IsSprite(sprite) and sprite or nil
+end
+
+-- The chance in percent that d100 - 1, (0 to 99), lowered by `luck` and kept within 0 to 99, is below `threshold`. With
+-- `topFails`, a roll that ends up at 99 always fails, (the "roll of 100").
+function ZJSprite_GetRollChance(threshold, luck, topFails)
+	local successes = 0
+	for roll = 0, 99 do
+		local result = math.max(0, math.min(99, roll - luck))
+		if result < threshold and not (topFails and result == 99) then
+			successes = successes + 1
+		end
+	end
+	return successes
+end
+
+-- The chance in percent that `sprite` sets a snare: d100 - 1 - Luck < Set Traps, 0 always fails, 100 or more always
+-- succeeds. Also returns the skill.
+function ZJSprite_GetSnareChance(sprite)
+	local stats = sprite:getActiveStats()
+	local skill = stats.m_nSetTraps
+	if skill <= 0 then return 0, skill end
+	if skill >= 100 then return 100, skill end
+	return ZJSprite_GetRollChance(skill, stats.m_nLuck, false), skill
+end
+
+-- Whether an enemy in view keeps `sprite` from hiding and setting snares: the engine greys out its Stealth button then
+function ZJSprite_IsEnemyInView(sprite)
+	local okGrey, greyOut = pcall(function() return sprite.m_nStealthGreyOut end)
+	return okGrey and type(greyOut) == "number" and greyOut ~= 0
+end
+
+-- The opcode that sets a snare
+ZJSprite_Private_SetSnareOpcode = 252
+ZJSprite_Private_SnareCache = {} -- [resref] = whether the spell sets a snare
+
+-- Whether the spell `resref` sets a snare, (one of its abilities has the Set Snare opcode)
+function ZJSprite_IsSnareSpell(resref)
+	local known = ZJSprite_Private_SnareCache[resref]
+	if known ~= nil then return known end
+
+	local isSnare = false
+	local header = EEex_Resource_Demand(resref, "SPL")
+	if header ~= nil then
+		local address = EEex_UDToPtr(header)
+		local abilityOffset = EEex_ReadU32(address + 0x64)
+		local abilityCount = EEex_ReadU16(address + 0x68)
+		local effectsOffset = EEex_ReadU32(address + 0x6A)
+		for ability = 0, abilityCount - 1 do
+			local abilityAddress = address + abilityOffset + 0x28 * ability
+			local count = EEex_ReadU16(abilityAddress + 0x1E)
+			local first = EEex_ReadU16(abilityAddress + 0x20)
+			for effect = first, first + count - 1 do
+				if EEex_ReadU16(address + effectsOffset + 0x30 * effect) == ZJSprite_Private_SetSnareOpcode then
+					isSnare = true
+				end
+			end
+		end
+	end
+
+	ZJSprite_Private_SnareCache[resref] = isSnare
+	return isSnare
+end
+
+-- The resref of the spell in `action`, (a spell action names it, or gives its SPELL.IDS number), or nil
+function ZJSprite_GetActionSpell(action)
+	if not ZJSprite_Private_SpellActions[action.m_actionID] then return nil end
+	local resref = action.m_string1.m_pchData:get()
+	if resref == nil or resref == "" then
+		local spellID = action.m_specificID
+		local prefix = ZJSprite_Private_SpellIDPrefixes[math.floor(spellID / 1000)]
+		if prefix == nil then return nil end
+		resref = string.format("%s%03d", prefix, spellID % 1000)
+	end
+	return resref:upper()
+end

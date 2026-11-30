@@ -1,0 +1,466 @@
+--[[
++--------------------------------------------------------------------------------------------------+
+| ZJThievingInfo - The chances of the thieving skills, before they are used                       |
++--------------------------------------------------------------------------------------------------+
+|   While the "Popup Key" allows it, the popup shows:                                              |
+|                                                                                                  |
+|     * Pick Pockets: hovering a creature with the thieving cursor, each selected character's      |
+|       chance to steal from it, and the slots its skill reaches                                    |
+|     * Set Snare: while a snare waits for its spot, the caster's chance to set it                 |
+|     * Hide in Shadows: hovering the Stealth button, the chance in the dark and in daylight       |
+|     * Find Traps: hovering the Find Traps button, the traps the skill finds                      |
+|     * Steal: hovering a store's Steal button, the chance to steal from the store                 |
+|                                                                                                  |
+|   The rules, (tested on the 2.6 engine, see "A Guide to Thieving Abilities" on the Beamdog       |
+|   forums, partly checked in the engine by Bubb):                                                 |
+|                                                                                                  |
+|     * Pick Pockets: d100 < thief's skill - target's skill, a roll of 100 always fails, Luck      |
+|       doesn't count. A target with 255 can't be robbed. A thief / bard target uses its full      |
+|       skill, any other creature the value of its creature file. The thief's skill alone decides   |
+|       which slots it can take from, (SKILL column of SLTSTEAL.2DA).                               |
+|     * Hide in Shadows: d100 - 1 - Luck < (Move Silently + Hide in Shadows) / 2 / light, where    |
+|       light is 1 in the dark up to 2 in bright daylight. A roll of 100 always fails, unless      |
+|       Luck lowers it. Hiding always fails while an enemy is in view.                              |
+|     * Set Snare: d100 - 1 - Luck < Set Traps. Set Traps 0 always fails, 100 or more always       |
+|       succeeds. A failed basic snare hurts the trapper when a second d100 rolls above 75.        |
+|       Setting one always fails while an enemy is in view.                                         |
+|     * Find Traps: no roll, a trap is found when Find Traps is at least its detection difficulty, |
+|       (100 is never found).                                                                      |
++--------------------------------------------------------------------------------------------------+
+--]]
+
+-- The popup this module adds its panel to, (shared by every module with a popup)
+Infinity_DoFile("ZJPopup")
+
+-------------
+-- Options --
+-------------
+
+-- The module's on / off switch, in the "Battle Sense Modules" tab
+EEex_Options_Register("ZJThievingInfo_Enable", ZJPopup_NewSwitch("Thieving Info", {
+	["onChange"] = function(self, oldValue) ZJThievingInfo_SetEnabled(self:get() ~= 0) end,
+}))
+
+ZJThievingInfo_Private_FontPoint = EEex_Options_Register("ZJThievingInfo_FontPoint", EEex_Options_Option.new({
+	["default"]  = 11,
+	["type"]     = EEex_Options_EditType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 1, ["max"] = 99 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Thieving Info Module: Font Point" }),
+}))
+
+EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_ThievingInfo_TabTitle", function() return {
+	{
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJThievingInfo_FontPoint",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_ThievingInfo_FontPoint",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_ThievingInfo_FontPoint_Description",
+			["widget"]      = EEex_Options_EditWidget.new({
+				["maxCharacters"] = 2,
+				["number"]        = true,
+			}),
+		}),
+	},
+} end)
+
+-----------
+-- State --
+-----------
+
+ZJThievingInfo_Private_Enabled = true
+
+function ZJThievingInfo_Private_T(key)
+	return getUiString("ZJBattleSense_TRANSLATION_ThievingInfo_"..key)
+end
+
+-- `text` in the "Good Color" if `good`, else in the "Bad Color", (ZJBarCol.lua)
+function ZJThievingInfo_Private_Color(text, good)
+	return (good and ZJBarColors_BetterColorStr() or ZJBarColors_WorseColorStr())..text.."^-"
+end
+
+-- A chance in percent, 0% in the "Bad Color", any other chance in the "Good Color"
+function ZJThievingInfo_Private_FormatChance(chance)
+	return ZJThievingInfo_Private_Color(string.format("%d%%", chance), chance > 0)
+end
+
+-- The selected characters, (in selection order)
+function ZJThievingInfo_Private_GetCharacters()
+	local characters = {}
+	EEex_Sprite_IterateSelected(function(sprite)
+		table.insert(characters, sprite)
+	end)
+	return characters
+end
+
+-- The rules are shared with Combat Log, (ZJSprite.lua)
+ZJThievingInfo_Private_IsEnemyInView = ZJSprite_IsEnemyInView
+ZJThievingInfo_Private_RollChance    = ZJSprite_GetRollChance
+
+------------------
+-- Pick Pockets --
+------------------
+
+-- The slots a thief can take from, by the rows of SLTSTEAL.2DA: the lowest SKILL of the rows is what the group needs
+ZJThievingInfo_Private_SlotGroups = {
+	{ ["key"] = "SlotsBackpack",   ["rows"] = { "INV1" } },
+	{ ["key"] = "SlotsQuickItems", ["rows"] = { "MISC1", "AMMO1" } },
+	{ ["key"] = "SlotsRings",      ["rows"] = { "RING_LEFT", "RING_RIGHT" } },
+	{ ["key"] = "SlotsWorn",       ["rows"] = { "AMULET", "BELT", "CLOAK", "GAUNTLETS" } },
+	{ ["key"] = "SlotsWeapons",    ["rows"] = { "WEAPON1" } },
+}
+
+ZJThievingInfo_Private_SlotSkills = nil -- [group index] = the skill it needs, or false if it can't be stolen from
+
+function ZJThievingInfo_Private_GetSlotSkills()
+	local skills = ZJThievingInfo_Private_SlotSkills
+	if skills ~= nil then return skills end
+	skills = {}
+	local ok, array = pcall(EEex_Resource_Load2DA, "SLTSTEAL")
+	for index, group in ipairs(ZJThievingInfo_Private_SlotGroups) do
+		local lowest = nil
+		for _, row in ipairs(group.rows) do
+			local value = ok and tonumber(array:getAtLabels("SKILL", row)) or nil
+			-- 0 is a slot that can't be stolen from
+			if value ~= nil and value > 0 and (lowest == nil or value < lowest) then
+				lowest = value
+			end
+		end
+		skills[index] = lowest or false
+	end
+	ZJThievingInfo_Private_SlotSkills = skills
+	return skills
+end
+
+-- The slots `skill` can take from, "backpack, quick items, rings", or nil if none
+function ZJThievingInfo_Private_DescribeSlots(skill)
+	local names = {}
+	for index, needed in ipairs(ZJThievingInfo_Private_GetSlotSkills()) do
+		if needed and skill >= needed then
+			table.insert(names, ZJThievingInfo_Private_T(ZJThievingInfo_Private_SlotGroups[index].key))
+		end
+	end
+	return #names > 0 and table.concat(names, ", ") or nil
+end
+
+-- Whether a failure turns the target hostile, (TURN_HOSTILE of PPBEHAVE.2DA)
+function ZJThievingInfo_Private_FailureTurnsHostile()
+	local ok, hostile = pcall(function() return EngineGlobals.g_pBaldurChitin.m_pObjectGame.m_ruleTables.m_bPPHostile end)
+	if not ok then return true end
+	return hostile ~= 0 and hostile ~= false
+end
+
+function ZJThievingInfo_Private_DescribePickPockets(target)
+
+	local lines = { string.format(ZJThievingInfo_Private_T("PickPocketsOn"), target:getName()) }
+	local targetSkill = ZJSprite_GetPickPocketDefense(target)
+
+	if targetSkill == 255 then
+		table.insert(lines, ZJThievingInfo_Private_Color(string.format(ZJThievingInfo_Private_T("PickPocketsImpossible"), target:getName()), false))
+		return table.concat(lines, "\n")
+	end
+
+	local anyThief = false
+	for _, sprite in ipairs(ZJThievingInfo_Private_GetCharacters()) do
+		local chance, skill = ZJSprite_GetPickPocketChance(sprite, target)
+		if skill > 0 then
+			anyThief = true
+			local roll = targetSkill ~= 0 and string.format(ZJThievingInfo_Private_T("PickPocketsRollTarget"), skill, targetSkill)
+				or string.format(ZJThievingInfo_Private_T("PickPocketsRoll"), skill)
+			local line = string.format("%s: %s %s", sprite:getName(), ZJThievingInfo_Private_FormatChance(chance), roll)
+			local slots = ZJThievingInfo_Private_DescribeSlots(skill)
+			if slots ~= nil then
+				line = line..", "..string.format(ZJThievingInfo_Private_T("PickPocketsSlots"), slots)
+			end
+			table.insert(lines, line)
+		end
+	end
+	if not anyThief then return nil end
+
+	if ZJThievingInfo_Private_FailureTurnsHostile() then
+		table.insert(lines, string.format(ZJThievingInfo_Private_T("PickPocketsHostile"), target:getName()))
+	end
+
+	return table.concat(lines, "\n")
+end
+
+-- Whether the thieving cursor, (pick pockets / open locks / disarm), waits for a target
+function ZJThievingInfo_Private_IsThieving()
+	local state = EngineGlobals.g_pBaldurChitin.m_pObjectGame.m_nState
+	if state ~= 1 and state ~= 2 then return false end
+	return EEex_Actionbar_GetArray().m_nSelectedButton == EEex_Actionbar_ButtonType.THIEVING
+end
+
+---------------
+-- Set Snare --
+---------------
+
+-- The basic snare, the only one a failure can hurt the trapper with, (a special snare never does)
+ZJThievingInfo_Private_BasicSnares = { ["SPCL412"] = true }
+
+ZJThievingInfo_Private_IsSnareSpell = ZJSprite_IsSnareSpell
+
+-- The snare the first selected character waits to set, (its resref), or nil
+function ZJThievingInfo_Private_GetAimedSnare(caster)
+	local state = EngineGlobals.g_pBaldurChitin.m_pObjectGame.m_nState
+	if state ~= 1 and state ~= 2 then return nil end
+	if EEex_Actionbar_GetArray().m_nSelectedButton == EEex_Actionbar_ButtonType.THIEVING then return nil end
+	local resref = caster.m_currentUseButton.m_abilityId.m_res:get():upper()
+	if resref == "" or not ZJThievingInfo_Private_IsSnareSpell(resref) then return nil end
+	return resref
+end
+
+function ZJThievingInfo_Private_DescribeSnare(caster, resref)
+
+	local chance, skill = ZJSprite_GetSnareChance(caster)
+	local luck = caster:getActiveStats().m_nLuck
+
+	local roll = luck ~= 0 and string.format(ZJThievingInfo_Private_T("SetTrapsRollLuck"), skill, luck)
+		or string.format(ZJThievingInfo_Private_T("SetTrapsRoll"), skill)
+	local lines = { string.format("%s: %s %s", caster:getName(), ZJThievingInfo_Private_FormatChance(chance), roll) }
+
+	if ZJThievingInfo_Private_IsEnemyInView(caster) then
+		table.insert(lines, ZJThievingInfo_Private_Color(ZJThievingInfo_Private_T("SnareEnemyInView"), false))
+	elseif chance < 100 and ZJThievingInfo_Private_BasicSnares[resref] then
+		table.insert(lines, string.format(ZJThievingInfo_Private_T("SnareHurts"), caster:getName()))
+	end
+
+	return table.concat(lines, "\n")
+end
+
+---------------------------------
+-- Hide in Shadows, Find Traps --
+---------------------------------
+
+ZJThievingInfo_Private_ActionbarMenuName = "WORLD_ACTIONBAR"
+ZJThievingInfo_Private_ActionbarButtons = nil -- Array of { item, index }, the buttons of the action bar
+
+-- The buttons of the action bar, (the ones with an "actionBar <index>"), see Spell Info's version
+function ZJThievingInfo_Private_GetActionbarButtons()
+	local buttons = ZJThievingInfo_Private_ActionbarButtons
+	if buttons ~= nil then return buttons end
+	buttons = {}
+	local menu = EEex_Menu_Find(ZJThievingInfo_Private_ActionbarMenuName)
+	if menu ~= nil then
+		local item = menu.items
+		while item do
+			local actionBar = item.button.actionBar
+			if actionBar then
+				local ok, index = pcall(EEex_Menu_GetItemVariant, actionBar)
+				if ok and type(index) == "number" then
+					table.insert(buttons, { ["item"] = item, ["index"] = index })
+				end
+			end
+			item = item.next
+		end
+	end
+	ZJThievingInfo_Private_ActionbarButtons = buttons
+	return buttons
+end
+
+-- The button type, (EEex_Actionbar_ButtonType), of the action bar button under the cursor, or nil
+function ZJThievingInfo_Private_GetHoveredButtonType()
+	if not Infinity_IsMenuOnStack(ZJThievingInfo_Private_ActionbarMenuName) then return nil end
+	for _, button in ipairs(ZJThievingInfo_Private_GetActionbarButtons()) do
+		local x, y, w, h = button.item:getArea()
+		if EEex_Menu_IsCursorWithinRect(x, y, w, h) then
+			return EEex_Actionbar_GetArray().m_buttonTypes:get(button.index)
+		end
+	end
+	return nil
+end
+
+-- The light divides the skill by 1 in the dark up to 2 in bright daylight
+ZJThievingInfo_Private_DarkDivider = 1
+ZJThievingInfo_Private_DaylightDivider = 2
+
+function ZJThievingInfo_Private_DescribeHide(sprite)
+
+	local stats = sprite:getActiveStats()
+	local moveSilently = stats.m_nMoveSilently
+	local hideInShadows = stats.m_nHideInShadows
+	local luck = stats.m_nLuck
+	local combined = moveSilently + hideInShadows
+
+	local chanceAt = function(divider)
+		local threshold = math.floor(combined / (2 * divider))
+		return ZJThievingInfo_Private_RollChance(threshold, luck, true)
+	end
+
+	local lines = {
+		string.format(ZJThievingInfo_Private_T("Hide"), sprite:getName(),
+			ZJThievingInfo_Private_FormatChance(chanceAt(ZJThievingInfo_Private_DarkDivider)),
+			ZJThievingInfo_Private_FormatChance(chanceAt(ZJThievingInfo_Private_DaylightDivider))),
+		luck ~= 0 and string.format(ZJThievingInfo_Private_T("HideRollLuck"), moveSilently, hideInShadows, luck)
+			or string.format(ZJThievingInfo_Private_T("HideRoll"), moveSilently, hideInShadows),
+	}
+
+	if ZJThievingInfo_Private_IsEnemyInView(sprite) then
+		table.insert(lines, ZJThievingInfo_Private_Color(ZJThievingInfo_Private_T("HideEnemyInView"), false))
+	end
+
+	return table.concat(lines, "\n")
+end
+
+function ZJThievingInfo_Private_DescribeFindTraps(sprite)
+	local skill = sprite:getActiveStats().m_nTraps
+	if skill <= 0 then return nil end
+	return string.format(ZJThievingInfo_Private_T("FindTraps"), sprite:getName(), skill, math.min(skill, 99))
+end
+
+-----------
+-- Steal --
+-----------
+
+-- Stealing from a store, (the "Steal" button of its Buy and Sell panel): d100 <= Pick Pockets - the store's stealing
+-- difficulty, Luck doesn't count. A difficulty of exactly 100 always fails. A failure turns the owner hostile.
+
+ZJThievingInfo_Private_StoreMenuName = "STORE_BUYSELL"
+ZJThievingInfo_Private_StealButtonText = "STEAL_BUTTON"
+ZJThievingInfo_Private_StealButton = nil -- The Steal button's item, false if the menu has none, nil until looked up
+
+-- Whether the store screen is the active one
+function ZJThievingInfo_Private_IsStoreOpen()
+	local chitin = EngineGlobals.g_pBaldurChitin
+	local activeEngine = chitin.pActiveEngine
+	local storeEngine = chitin.m_pEngineStore
+	return activeEngine ~= nil and storeEngine ~= nil and EEex_UDToPtr(activeEngine) == EEex_UDToPtr(storeEngine)
+end
+
+-- The text of a menu item, (its text variant, which the engine keeps translated, or a function giving it), or nil
+function ZJThievingInfo_Private_GetItemText(item)
+	local ok, text = pcall(function() return EEex_Menu_GetItemVariant(item.text.text) end)
+	if not ok then return nil end
+	if type(text) == "function" then
+		local okCall, result = pcall(text)
+		text = okCall and result or nil
+	end
+	return type(text) == "string" and text or nil
+end
+
+-- The Steal button of the store's Buy and Sell panel, (the button with the text of STEAL_BUTTON), or nil
+function ZJThievingInfo_Private_GetStealButton()
+	local button = ZJThievingInfo_Private_StealButton
+	if button ~= nil then return button end
+	local key = ZJThievingInfo_Private_StealButtonText
+	local translated = getUiString(key)
+	local menu = EEex_Menu_Find(ZJThievingInfo_Private_StoreMenuName)
+	local item = menu ~= nil and menu.items or nil
+	while item do
+		local text = ZJThievingInfo_Private_GetItemText(item)
+		if text ~= nil and (text == key or text == translated) then
+			-- Found once, kept until the UI is reloaded
+			ZJThievingInfo_Private_StealButton = item
+			return item
+		end
+		item = item.next
+	end
+	return nil
+end
+
+-- Whether the cursor is over the store's Steal button, while it is shown
+function ZJThievingInfo_Private_IsOverStealButton()
+	if not ZJThievingInfo_Private_IsStoreOpen() then return false end
+	if not Infinity_IsMenuOnStack(ZJThievingInfo_Private_StoreMenuName) then return false end
+	local ok, shown = pcall(function() return (not storeScreen:IsContainer()) and storeScreen:IsStealEnabled() end)
+	if not ok or not shown then return false end
+	local button = ZJThievingInfo_Private_GetStealButton()
+	if button == nil then return false end
+	local x, y, w, h = button:getArea()
+	return EEex_Menu_IsCursorWithinRect(x, y, w, h)
+end
+
+function ZJThievingInfo_Private_DescribeSteal()
+
+	local difficulty = ZJSprite_GetStoreStealDifficulty()
+	if difficulty == nil then return nil end
+
+	local sprite = ZJSprite_GetStoreCharacter()
+	if sprite == nil then return nil end
+
+	if difficulty == 100 then
+		return ZJThievingInfo_Private_Color(ZJThievingInfo_Private_T("StealImpossible"), false)
+	end
+
+	local chance, skill = ZJSprite_GetStoreStealChance(sprite, difficulty)
+
+	return table.concat({
+		string.format(ZJThievingInfo_Private_T("Steal"), difficulty),
+		string.format("%s: %s %s", sprite:getName(), ZJThievingInfo_Private_FormatChance(chance),
+			string.format(ZJThievingInfo_Private_T("PickPocketsRollTarget"), skill, difficulty)),
+		ZJThievingInfo_Private_T("StealHostile"),
+	}, "\n")
+end
+
+----------
+-- Text --
+----------
+
+-- The text of the panel for what is under the cursor, or nil if this module has nothing to say about it
+function ZJThievingInfo_Private_GetText()
+
+	if not ZJThievingInfo_Private_Enabled then return nil end
+
+	-- Over the Steal button of a store
+	if ZJThievingInfo_Private_IsOverStealButton() then
+		return ZJThievingInfo_Private_DescribeSteal()
+	end
+
+	if e:GetActiveEngine() ~= worldScreen then return nil end
+
+	-- Over the Stealth or Find Traps button
+	local buttonType = ZJThievingInfo_Private_GetHoveredButtonType()
+	if buttonType ~= nil then
+		local sprite = EEex_Sprite_GetSelected()
+		if not EEex_GameObject_IsSprite(sprite) then return nil end
+		if buttonType == EEex_Actionbar_ButtonType.STEALTH then
+			return ZJThievingInfo_Private_DescribeHide(sprite)
+		elseif buttonType == EEex_Actionbar_ButtonType.FIND_TRAPS then
+			return ZJThievingInfo_Private_DescribeFindTraps(sprite)
+		end
+		return nil
+	end
+
+	-- A creature with the thieving cursor
+	if ZJThievingInfo_Private_IsThieving() then
+		local target = EEex_GameObject_GetUnderCursor()
+		if not EEex_GameObject_IsSprite(target) then return nil end
+		return ZJThievingInfo_Private_DescribePickPockets(target)
+	end
+
+	-- A snare waiting for its spot
+	local caster = nil
+	EEex_Sprite_IterateSelected(function(sprite)
+		if caster == nil then caster = sprite end
+	end)
+	if caster == nil then return nil end
+	local snare = ZJThievingInfo_Private_GetAimedSnare(caster)
+	if snare ~= nil then
+		return ZJThievingInfo_Private_DescribeSnare(caster, snare)
+	end
+
+	return nil
+end
+
+-- @bubb_doc { ZJThievingInfo_SetEnabled }
+-- @summary: Temporarily turns the panel on / off. To persist this, change the ``ZJThievingInfo_Enable`` option instead.
+function ZJThievingInfo_SetEnabled(enabled)
+	ZJThievingInfo_Private_Enabled = enabled
+end
+
+
+-- The action bar's menu is reloaded with the UI
+EEex_Menu_AddAfterMainFileReloadedListener(function()
+	ZJThievingInfo_Private_ActionbarButtons = nil
+	ZJThievingInfo_Private_StealButton = nil
+end)
+
+-----------
+-- Panel --
+-----------
+
+-- Before Spell Info: a snare is aimed like a spell, and the thieving cursor would otherwise show the last spell used
+ZJPopup_AddPanel({
+	["name"]         = "Thieving Info",
+	["priority"]     = 8,
+	["getText"]      = ZJThievingInfo_Private_GetText,
+	["getFontPoint"] = function() return ZJThievingInfo_Private_FontPoint:get() end,
+})

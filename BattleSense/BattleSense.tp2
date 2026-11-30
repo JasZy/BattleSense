@@ -154,3 +154,15 @@ REQUIRE_PREDICATE MOD_IS_INSTALLED ~EEex.tp2~ 1 @1001 // Battle Sense requires E
 	LAF ZJ_BATTLESENSE_INSTALL_CORE END
 	COPY ~BattleSense/copy/lockinfo~ ~override~
 	LAF ZJ_BATTLESENSE_ENABLE_MODULE STR_VAR module = ~ZJLckInf~ END
+
+/////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Thieving Info: The chances to pick pockets, set snares and hide, and the traps Find Traps finds     //
+/////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+BEGIN @100 LABEL ~ZJ-BattleSense-Thieving-Info~ DESIGNATED 100
+REQUIRE_PREDICATE GAME_IS ~bgee bg2ee eet iwdee~ @1000 // Game not supported.
+REQUIRE_PREDICATE MOD_IS_INSTALLED ~EEex.tp2~ 1 @1001 // Battle Sense requires EEex to be installed first.
+
+	LAF ZJ_BATTLESENSE_INSTALL_CORE END
+	COPY ~BattleSense/copy/thievinginfo~ ~override~
+	LAF ZJ_BATTLESENSE_ENABLE_MODULE STR_VAR module = ~ZJThfInf~ END

@@ -938,3 +938,64 @@ uiStrings["ZJBattleSense_TRANSLATION_LockInfo_Disarm"]         = "disarm %d%%"
 -- The roll after a chance: the character's skill, plus a d10, (0 to 9), and Luck if it isn't 0
 uiStrings["ZJBattleSense_TRANSLATION_LockInfo_Roll"]           = "(%d + d10)"
 uiStrings["ZJBattleSense_TRANSLATION_LockInfo_RollLuck"]       = "(%d + d10 %+d Luck)"
+
+-------------------
+-- Thieving Info --
+-------------------
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_TabTitle"] = "Battle Sense: Thieving Info"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_Enable"] = "Enable Thieving Info Module"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_Enable_Description"] = [[
+Shows the chances of the thieving skills before they are used:
+
+Pick Pockets: hovering a creature with the thieving cursor shows each selected character's chance to steal from it, (a d100 below the thief's Pick Pockets minus the creature's), and the slots their skill reaches.
+
+Set Snare: while a snare waits for its spot, the chance to set it, (a d100 below Set Traps, lowered by Luck).
+
+Hide in Shadows: hovering the Stealth button shows the chance to hide in the dark and in bright daylight, (a d100 below the average of Move Silently and Hide in Shadows, halved in daylight).
+
+Find Traps: hovering the Find Traps button shows the traps the skill finds, (no roll: a trap is found when the skill is at least its difficulty).
+
+Steal: hovering a store's Steal button shows the chance to steal from it, (a d100 at or below Pick Pockets minus the store's difficulty).
+
+Hiding and setting snares always fail while an enemy is in view.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_FontPoint"] = "Font Point"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_FontPoint_Description"] = [[
+The size of the text in the thieving popup.
+]]
+
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_PickPocketsOn"]         = "Pick Pockets on %s"
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_PickPocketsImpossible"] = "%s can't be robbed"
+-- The skills after the chance: the thief's Pick Pockets, and the creature's if it has any
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_PickPocketsRoll"]       = "(%d)"
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_PickPocketsRollTarget"] = "(%d - %d)"
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_PickPocketsSlots"]      = "reaches %s"
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_PickPocketsHostile"]    = "A failure turns %s hostile"
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_SlotsBackpack"]         = "backpack"
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_SlotsQuickItems"]       = "quick items"
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_SlotsRings"]            = "rings"
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_SlotsWorn"]             = "amulet, belt, cloak, gloves"
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_SlotsWeapons"]          = "weapons"
+
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_SetTrapsRoll"]          = "(Set Traps %d)"
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_SetTrapsRollLuck"]      = "(Set Traps %d, %+d Luck)"
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_SnareHurts"]            = "A failure can hurt %s"
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_SnareEnemyInView"]      = "An enemy is in view: it will fail"
+
+-- Name, the chance in the dark, the chance in bright daylight
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_Hide"]                  = "%s hides: %s in the dark, %s in daylight"
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_HideRoll"]              = "(Move Silently %d + Hide in Shadows %d) / 2"
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_HideRollLuck"]          = "(Move Silently %d + Hide in Shadows %d) / 2, %+d Luck"
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_HideEnemyInView"]       = "An enemy is in view: hiding fails"
+
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_Steal"]                 = "Steal: store difficulty %d"
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_StealImpossible"]       = "Store difficulty 100: can't be robbed"
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_StealHostile"]          = "A failure turns the owner hostile"
+
+-- Name, the skill, the highest difficulty it finds
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_FindTraps"]             = "%s: Find Traps %d, finds traps of difficulty %d or less"

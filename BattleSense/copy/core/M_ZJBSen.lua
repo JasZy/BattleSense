@@ -31,11 +31,12 @@ ZJBattleSense_Modules = {
 	["ZJLckInf"] = false,
 	["ZJPrfInf"] = false,
 	["ZJSplInf"] = false,
+	["ZJThfInf"] = false,
 	["ZJTimer"]  = false,
 }
 
 -- The order the modules are started in
-ZJBattleSense_Private_ModuleOrder = { "ZJAblInf", "ZJCmbLog", "ZJCntCol", "ZJCreInf","ZJItmInf", "ZJLckInf", "ZJPrfInf", "ZJSplInf", "ZJTimer" }
+ZJBattleSense_Private_ModuleOrder = { "ZJAblInf", "ZJCmbLog", "ZJCntCol", "ZJCreInf","ZJItmInf", "ZJLckInf", "ZJPrfInf", "ZJSplInf", "ZJThfInf", "ZJTimer" }
 
 -- Four of the modules are extended versions of a module that ships with EEex, (the Combat Log one only with the EEex
 -- fork Battle Sense started in). Running both versions at once would draw / print everything twice, so the EEex
@@ -203,6 +204,7 @@ ZJBattleSense_Private_ModuleToggles = {
 	["ZJLckInf"] = { ["optionID"] = "ZJLockInfo_Enable",        ["key"] = "Lock Info",        ["name"] = "LockInfo",        ["openOn"] = "Lock Info Module: Open On"        },
 	["ZJPrfInf"] = { ["optionID"] = "ZJProficiencyInfo_Enable", ["key"] = "Proficiency Info", ["name"] = "ProficiencyInfo", ["openOn"] = "Proficiency Info Module: Open On" },
 	["ZJSplInf"] = { ["optionID"] = "ZJSpellInfo_Enable",       ["key"] = "Spell Info",       ["name"] = "SpellInfo",       ["openOn"] = "Spell Info Module: Open On"       },
+	["ZJThfInf"] = { ["optionID"] = "ZJThievingInfo_Enable",    ["key"] = "Thieving Info",    ["name"] = "ThievingInfo"                                                     },
 	["ZJTimer"]  = { ["optionID"] = "ZJTimer_Enable",           ["key"] = "Timer",            ["name"] = "Timer"                                                            },
 }
 

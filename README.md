@@ -116,6 +116,18 @@ A trap that has been found, on a container, door or the floor, adds its difficul
 
 For example `Lock difficulty 50 (pick and force)` with `Imoen: pick 40% (45 + d10), force 0% (15 + d10)`. Each chance is followed by the character's skill, so you can see how far off they are. The chances follow the game's own rule: a try succeeds if the skill plus a d10 roll, (0 to 9, raised by Luck), is above the difficulty, and a difficulty of 100 never gives way. Picking and forcing use the same lock difficulty.
 
+### Thieving Info
+
+Shows the chances of the thieving skills before you use them:
+
+- **Pick Pockets:** hover a creature with the thieving cursor to see each selected character's chance to steal from it, and the slots their skill reaches: `Imoen: 54% (75 - 20), reaches backpack, quick items, rings`. The chance is a d100 below the thief's Pick Pockets minus the creature's, (a roll of 100 always fails, Luck doesn't count). Below it, whether a failure turns the creature hostile.
+- **Set Snare:** while a snare waits for its spot, the chance to set it, (a d100 below Set Traps, lowered by Luck), and that a failed basic snare can hurt the trapper.
+- **Hide in Shadows:** hover the Stealth button to see the chance to hide in the dark and in bright daylight: the average of Move Silently and Hide in Shadows against a d100, halved in daylight.
+- **Find Traps:** hover the Find Traps button to see the traps the skill finds. There is no roll: a trap is found when the skill is at least its difficulty. Traps that haven't been found are never mentioned.
+- **Steal:** hover a store's Steal button to see the chance to steal from it: `Imoen: 35% (75 - 40)`, a d100 at or below Pick Pockets minus the store's stealing difficulty. A store with difficulty 100 can't be robbed, and a failure turns the owner hostile.
+
+Hiding and setting snares always fail while an enemy is in view; the popup says so when that is the case. The rules come from the community's tests of the 2.6 engine, ("A Guide to Thieving Abilities" on the Beamdog forums).
+
 ## Installation
 
 1. Install EEex.
