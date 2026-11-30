@@ -1688,7 +1688,8 @@ function ZJCreatureInfo_Private_GetSpellEffectNames(sprite)
 	end
 
 	-- Then a line per resistance that a spell or item changes: the creature's total, and what each gives. These lines
-	-- get the element's icon in front, (lineIcons: [index in names] = frame in ZJCREELM.BAM, or false if it has none).
+	-- get the element's or weapon's icon in front, (lineIcons: [index in names] = the icon of
+	-- ZJCreatureInfo_Private_GetResistanceLines()).
 	local lineIcons = {}
 	local ok, resistanceLines = pcall(ZJCreatureInfo_Private_GetResistanceLines, sprite:getActiveStats(), resistanceSources)
 	if ok then
@@ -1704,26 +1705,31 @@ end
 -- The highest a resistance can be, (the engine keeps it in a signed byte)
 ZJCreatureInfo_Private_MaxResistance = 127
 
--- The resistances that get a line in the effect list: [opcode] = { stat field, string key, order, icon }. The icon is
--- the frame in ZJCREELM.BAM, (false: it has none). Magic fire / magic cold aren't listed, they go with fire / cold.
+-- The resistances that get a line in the effect list: [opcode] = { stat field, string key, order, icon, weapon icon }.
+-- The icon is the frame in ZJCREELM.BAM, (false: it has none), the weapon icon that of the physical damage types, (an
+-- icon of ZJCreatureInfo_Private_DamageTypeIcons, false: it has none). Magic fire / magic cold aren't listed, they go
+-- with fire / cold.
 ZJCreatureInfo_Private_ResistanceOpcodes = {
-	[30]  = { "m_nResistFire",        "Fire",        1,  0     },
-	[28]  = { "m_nResistCold",        "Cold",        2,  1     },
-	[29]  = { "m_nResistElectricity", "Electricity", 3,  2     },
-	[27]  = { "m_nResistAcid",        "Acid",        4,  3     },
-	[173] = { "m_nResistPoison",      "Poison",      5,  false },
-	[86]  = { "m_nResistSlashing",    "Slashing",    6,  false },
-	[87]  = { "m_nResistCrushing",    "Crushing",    7,  false },
-	[88]  = { "m_nResistPiercing",    "Piercing",    8,  false },
-	[89]  = { "m_nResistMissile",     "Missile",     9,  false },
-	[166] = { "m_nResistMagic",       "Magic",       10, 4     },
+	[30]  = { "m_nResistFire",        "Fire",        1,  0,     false },
+	[28]  = { "m_nResistCold",        "Cold",        2,  1,     false },
+	[29]  = { "m_nResistElectricity", "Electricity", 3,  2,     false },
+	[27]  = { "m_nResistAcid",        "Acid",        4,  3,     false },
+	[173] = { "m_nResistPoison",      "Poison",      5,  false, false },
+	[86]  = { "m_nResistSlashing",    "Slashing",    6,  false, 0     },
+	[87]  = { "m_nResistCrushing",    "Crushing",    7,  false, 1     },
+	[88]  = { "m_nResistPiercing",    "Piercing",    8,  false, 2     },
+	[89]  = { "m_nResistMissile",     "Missile",     9,  false, 3     },
+	[166] = { "m_nResistMagic",       "Magic",       10, 4,     false },
 }
 
--- The menu has this many icon items for the resistance lines, (the resistances with an icon)
+-- The menu has this many icon items for the resistance lines, (the resistances with an element icon), and this many for
+-- the ones with a weapon icon
 ZJCreatureInfo_Private_MaxEffectIcons = 5
+ZJCreatureInfo_Private_MaxEffectWeaponIcons = 4
 
 -- A line per resistance the creature has, in the order of ZJCreatureInfo_Private_ResistanceOpcodes, as { text, icon }:
--- "Fire 90%: Resist Fire and Cold 50%, Batalista's Passport 40%", and the element's icon. `sources` is resistanceSources of
+-- "Fire 90%: Resist Fire and Cold 50%, Batalista's Passport 40%", and the element's icon, (the frame in ZJCREELM.BAM),
+-- or for a physical damage type its weapon icon, ({ ["weapon"] = icon }), or false. `sources` is resistanceSources of
 -- ZJCreatureInfo_Private_GetSpellEffectNames(). What the named sources don't account for, (the creature's own
 -- resistance, a source without a name), is "other"; without any named source the line is only the total, "Magic
 -- resistance 60%". A resistance with a total of 0% isn't listed.
@@ -1789,7 +1795,7 @@ function ZJCreatureInfo_Private_GetResistanceLines(stats, sources)
 			end
 			table.insert(lines, {
 				["text"] = #texts > 0 and label..": "..table.concat(texts, ", ") or label,
-				["icon"] = info[4],
+				["icon"] = info[5] ~= false and { ["weapon"] = info[5] } or info[4],
 			})
 		end
 	end
@@ -2844,7 +2850,8 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	local spellEffectsW = 0
 	local spellEffectsH = 0
 	local spellEffectsLineH = 0
-	local spellEffectIconSlots = {} -- Array of { frame, line index }, the icons in front of the resistance lines
+	local spellEffectIconSlots = {}       -- Array of { frame, line index }, the element icons in front of the resistance lines
+	local spellEffectWeaponIconSlots = {} -- Array of { icon, line index }, the weapon icons in front of the resistance lines
 
 	if #spellEffectNames > 0 then
 
@@ -2860,8 +2867,10 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 					indent = string.rep(" ", math.ceil((handIconSize + 3) / spaceW))
 				end
 				lineText = indent..lineText
-				if icon ~= false and #spellEffectIconSlots < ZJCreatureInfo_Private_MaxEffectIcons then
+				if type(icon) == "number" and #spellEffectIconSlots < ZJCreatureInfo_Private_MaxEffectIcons then
 					table.insert(spellEffectIconSlots, { icon, i })
+				elseif type(icon) == "table" and #spellEffectWeaponIconSlots < ZJCreatureInfo_Private_MaxEffectWeaponIcons then
+					table.insert(spellEffectWeaponIconSlots, { icon.weapon, i })
 				end
 			end
 			lines[i] = lineText
@@ -2886,6 +2895,10 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	ZJCreatureInfo_Private_Menu_EffectIcons = {}
 	for slot, entry in ipairs(spellEffectIconSlots) do
 		ZJCreatureInfo_Private_Menu_EffectIcons[slot] = entry[1]
+	end
+	ZJCreatureInfo_Private_Menu_EffectWeaponIcons = {}
+	for slot, entry in ipairs(spellEffectWeaponIconSlots) do
+		ZJCreatureInfo_Private_Menu_EffectWeaponIcons[slot] = entry[1]
 	end
 
 	ZJCreatureInfo_Private_Menu_SpellEffects = spellEffectsText
@@ -2974,6 +2987,14 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 			for slot, entry in ipairs(spellEffectIconSlots) do
 				local iconY = spellEffectsY + (entry[2] - 1) * spellEffectsLineH + (spellEffectsLineH - handIconSize) / 2
 				Infinity_SetArea("ZJCreatureInfo_Menu_EffectIcon"..slot, panelX, math.floor(iconY), handIconSize, handIconSize)
+			end
+			-- The weapon icons the same way, one label per color and the highlights, (see ZJCreatureInfo_Private_IconFrame())
+			for slot, entry in ipairs(spellEffectWeaponIconSlots) do
+				local iconY = spellEffectsY + (entry[2] - 1) * spellEffectsLineH + (spellEffectsLineH - handIconSize) / 2
+				for color = 1, #ZJBarColors_Colors + 1 do
+					local suffix = color <= #ZJBarColors_Colors and color or "H"
+					Infinity_SetArea("ZJCreatureInfo_Menu_EffectWeaponIcon"..slot.."_"..suffix, panelX, math.floor(iconY), handIconSize, handIconSize)
+				end
 			end
 		end
 
@@ -3240,6 +3261,7 @@ end
 ZJCreatureInfo_Private_Menu_SpellEffects          = ""    -- The spells affecting the target, one or more lines
 ZJCreatureInfo_Private_Menu_SpellEffectsUD        = nil   -- uiItem
 ZJCreatureInfo_Private_Menu_EffectIcons           = {}    -- [slot] = frame in ZJCREELM.BAM, the icons of the resistance lines
+ZJCreatureInfo_Private_Menu_EffectWeaponIcons     = {}    -- [slot] = icon in ZJCREDMG.BAM, the weapon icons of the resistance lines
 ZJCreatureInfo_Private_Menu_InfoList_SelectedRow  = 0
 ZJCreatureInfo_Private_Menu_InfoList_Table        = {}    -- Left panel:  The target's attacks on the listed sprites
 ZJCreatureInfo_Private_Menu_InfoList2_SelectedRow = 0
@@ -3292,6 +3314,11 @@ end
 -- party, (`reverse`), are in the "Good Color", the party's attacks on the target in the "Bad Color", (ZJBarCol.lua)
 function ZJCreatureInfo_Private_IconColor(reverse)
 	return (reverse and ZJBarColors_BetterColor or ZJBarColors_WorseColor):get()
+end
+
+-- The color of the party's attacks, for the weapon icons of the resistance lines: a resistance works against them
+function ZJCreatureInfo_Private_Menu_EffectWeaponIconColor()
+	return ZJCreatureInfo_Private_IconColor(false)
 end
 
 -- The color of the target's attacks, for the icons in the right panel's header
