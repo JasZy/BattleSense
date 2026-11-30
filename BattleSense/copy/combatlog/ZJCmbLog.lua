@@ -713,12 +713,25 @@ function ZJCombatLog_Private_Screen(effect, sprite)
 
 	-- Spells are made of many effects, and area spells reapply every round; only look once in a while
 	local opcode = effect.m_effectId
+	-- op318 / op324 are the spell's own exclusions, a spell can have several, (Power Word, Sleep: one per SPLPROT row)
+	local isExclusion = opcode == 318 or opcode == 324
+	local checkKey = string.format("check|%d|%s|%d", spriteID, sourceResref, opcode)
+	if isExclusion then checkKey = string.format("%s|%d", checkKey, effect.m_dWFlags) end
 	local now = ZJCombatLog_Private_GameTime()
-	if ZJCombatLog_Private_WasRecent(string.format("check|%d|%s|%d", spriteID, sourceResref, opcode), now) then return end
+	if ZJCombatLog_Private_WasRecent(checkKey, now) then return end
 
 	if not ZJCombatLog_Private_InvolvesParty(sprite, sourceID) then return end
 
-	local reason, blockerResref, blockerSourceType = ZJCombatLog_Private_FindBlocker(sprite, effect, opcode, sourceResref)
+	local reason, blockerResref, blockerSourceType
+	if isExclusion then
+		-- The target is immune to the spell when it matches the SPLPROT.2DA row, (worked out by the Spell Info module)
+		if type(ZJSpellInfo_Private_CheckSplprot) ~= "function" then return end
+		local ok, matches, rowLabel = pcall(ZJSpellInfo_Private_CheckSplprot, sprite, effect.m_dWFlags, effect.m_effectAmount)
+		if not ok or not matches then return end
+		reason = string.format("the spell excludes %s", rowLabel or "it")
+	else
+		reason, blockerResref, blockerSourceType = ZJCombatLog_Private_FindBlocker(sprite, effect, opcode, sourceResref)
+	end
 	if reason == nil then return end
 
 	local label = ZJCombatLog_Private_GetSourceName(sourceResref, effect.m_sourceType)

@@ -516,7 +516,10 @@ function ZJSpellInfo_Private_CheckSplprot(sprite, row, value)
 	if compare == nil then return nil end
 
 	local spriteValue
-	if stat < 0x100 then
+	if stat == 0 then
+		-- Stat 0 isn't a STATS.IDS stat: SPLPROT uses it for current hit points, (Power Word, Sleep: "CURRENTHP>=n")
+		spriteValue = sprite.m_baseStats.m_hitPoints
+	elseif stat < 0x100 then
 		spriteValue = sprite:getStat(stat)
 	else
 		local getter = ZJSpellInfo_Private_SplprotSpecialStats[stat]
@@ -526,6 +529,8 @@ function ZJSpellInfo_Private_CheckSplprot(sprite, row, value)
 
 	local label = EEex_Resource_Get2DARowLabel(array, row) or ""
 	label = label:gsub("^%d+_", ""):gsub("_", " "):lower()
+	-- A row that takes its value from the effect names it "n", ("currenthp>=n" -> "currenthp>=20")
+	label = label:gsub("([<>=])n$", "%1"..tostring(value))
 
 	return compare(spriteValue, value), label
 end
