@@ -258,10 +258,10 @@ menu
 
 	label
 	{
-		name "ZJCreatureInfo_Menu_TargetAttack1Extra"
+		name "ZJCreatureInfo_Menu_TargetAttack1Extra1"
 		area -1 -1 -1 -1
 		text style "normal"
-		text lua "ZJCreatureInfo_Private_Menu_TargetAttack[1].extra"
+		text lua "ZJCreatureInfo_Private_Menu_TargetAttack[1].extras[1]"
 		text color 255 255 255 255
 	}
 
@@ -283,6 +283,25 @@ menu
 		bam "ZJCREELM"
 		frame lua "ZJCreatureInfo_Private_Menu_TargetAttack[1].extraIcons[2] or 0"
 		scaleToClip
+	}
+
+	-- The parts of the extra damage behind the element icons
+	label
+	{
+		name "ZJCreatureInfo_Menu_TargetAttack1Extra2"
+		area -1 -1 -1 -1
+		text style "normal"
+		text lua "ZJCreatureInfo_Private_Menu_TargetAttack[1].extras[2]"
+		text color 255 255 255 255
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_TargetAttack1Extra3"
+		area -1 -1 -1 -1
+		text style "normal"
+		text lua "ZJCreatureInfo_Private_Menu_TargetAttack[1].extras[3]"
+		text color 255 255 255 255
 	}
 
 	label
@@ -510,10 +529,10 @@ menu
 
 	label
 	{
-		name "ZJCreatureInfo_Menu_TargetAttack2Extra"
+		name "ZJCreatureInfo_Menu_TargetAttack2Extra1"
 		area -1 -1 -1 -1
 		text style "normal"
-		text lua "ZJCreatureInfo_Private_Menu_TargetAttack[2].extra"
+		text lua "ZJCreatureInfo_Private_Menu_TargetAttack[2].extras[1]"
 		text color 255 255 255 255
 	}
 
@@ -535,6 +554,25 @@ menu
 		bam "ZJCREELM"
 		frame lua "ZJCreatureInfo_Private_Menu_TargetAttack[2].extraIcons[2] or 0"
 		scaleToClip
+	}
+
+	-- The parts of the extra damage behind the element icons
+	label
+	{
+		name "ZJCreatureInfo_Menu_TargetAttack2Extra2"
+		area -1 -1 -1 -1
+		text style "normal"
+		text lua "ZJCreatureInfo_Private_Menu_TargetAttack[2].extras[2]"
+		text color 255 255 255 255
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_TargetAttack2Extra3"
+		area -1 -1 -1 -1
+		text style "normal"
+		text lua "ZJCreatureInfo_Private_Menu_TargetAttack[2].extras[3]"
+		text color 255 255 255 255
 	}
 
 	-- Between the two hands
@@ -1429,7 +1467,7 @@ menu
 			{
 				area -1 0 -1 -1
 				text style "normal"
-				text lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraText(ZJCreatureInfo_Private_Menu_InfoList_Table, rowNumber, 8)"
+				text lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraText(ZJCreatureInfo_Private_Menu_InfoList_Table, rowNumber, 8, 1)"
 				text color 255 255 255 255
 				text align left center
 			}
@@ -1450,6 +1488,25 @@ menu
 				bam "ZJCREELM"
 				frame lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraIcon(ZJCreatureInfo_Private_Menu_InfoList_Table, rowNumber, 8, 2) or 0"
 				scaleToClip
+			}
+
+			-- The parts of the extra damage behind the element icons
+			label
+			{
+				area -1 0 -1 -1
+				text style "normal"
+				text lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraText(ZJCreatureInfo_Private_Menu_InfoList_Table, rowNumber, 8, 2)"
+				text color 255 255 255 255
+				text align left center
+			}
+
+			label
+			{
+				area -1 0 -1 -1
+				text style "normal"
+				text lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraText(ZJCreatureInfo_Private_Menu_InfoList_Table, rowNumber, 8, 3)"
+				text color 255 255 255 255
+				text align left center
 			}
 		}
 
@@ -1704,7 +1761,7 @@ menu
 			{
 				area -1 0 -1 -1
 				text style "normal"
-				text lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraText(ZJCreatureInfo_Private_Menu_InfoList_Table, rowNumber, 9)"
+				text lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraText(ZJCreatureInfo_Private_Menu_InfoList_Table, rowNumber, 9, 1)"
 				text color 255 255 255 255
 				text align left center
 			}
@@ -1725,6 +1782,25 @@ menu
 				bam "ZJCREELM"
 				frame lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraIcon(ZJCreatureInfo_Private_Menu_InfoList_Table, rowNumber, 9, 2) or 0"
 				scaleToClip
+			}
+
+			-- The parts of the extra damage behind the element icons
+			label
+			{
+				area -1 0 -1 -1
+				text style "normal"
+				text lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraText(ZJCreatureInfo_Private_Menu_InfoList_Table, rowNumber, 9, 2)"
+				text color 255 255 255 255
+				text align left center
+			}
+
+			label
+			{
+				area -1 0 -1 -1
+				text style "normal"
+				text lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraText(ZJCreatureInfo_Private_Menu_InfoList_Table, rowNumber, 9, 3)"
+				text color 255 255 255 255
+				text align left center
 			}
 		}
 
@@ -2017,7 +2093,7 @@ menu
 			{
 				area -1 0 -1 -1
 				text style "normal"
-				text lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraText(ZJCreatureInfo_Private_Menu_InfoList2_Table, rowNumber, 8)"
+				text lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraText(ZJCreatureInfo_Private_Menu_InfoList2_Table, rowNumber, 8, 1)"
 				text color 255 255 255 255
 				text align left center
 			}
@@ -2038,6 +2114,25 @@ menu
 				bam "ZJCREELM"
 				frame lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraIcon(ZJCreatureInfo_Private_Menu_InfoList2_Table, rowNumber, 8, 2) or 0"
 				scaleToClip
+			}
+
+			-- The parts of the extra damage behind the element icons
+			label
+			{
+				area -1 0 -1 -1
+				text style "normal"
+				text lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraText(ZJCreatureInfo_Private_Menu_InfoList2_Table, rowNumber, 8, 2)"
+				text color 255 255 255 255
+				text align left center
+			}
+
+			label
+			{
+				area -1 0 -1 -1
+				text style "normal"
+				text lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraText(ZJCreatureInfo_Private_Menu_InfoList2_Table, rowNumber, 8, 3)"
+				text color 255 255 255 255
+				text align left center
 			}
 		}
 
@@ -2292,7 +2387,7 @@ menu
 			{
 				area -1 0 -1 -1
 				text style "normal"
-				text lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraText(ZJCreatureInfo_Private_Menu_InfoList2_Table, rowNumber, 9)"
+				text lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraText(ZJCreatureInfo_Private_Menu_InfoList2_Table, rowNumber, 9, 1)"
 				text color 255 255 255 255
 				text align left center
 			}
@@ -2313,6 +2408,25 @@ menu
 				bam "ZJCREELM"
 				frame lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraIcon(ZJCreatureInfo_Private_Menu_InfoList2_Table, rowNumber, 9, 2) or 0"
 				scaleToClip
+			}
+
+			-- The parts of the extra damage behind the element icons
+			label
+			{
+				area -1 0 -1 -1
+				text style "normal"
+				text lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraText(ZJCreatureInfo_Private_Menu_InfoList2_Table, rowNumber, 9, 2)"
+				text color 255 255 255 255
+				text align left center
+			}
+
+			label
+			{
+				area -1 0 -1 -1
+				text style "normal"
+				text lua "ZJCreatureInfo_Private_Menu_InfoList_ExtraText(ZJCreatureInfo_Private_Menu_InfoList2_Table, rowNumber, 9, 3)"
+				text color 255 255 255 255
+				text align left center
 			}
 		}
 

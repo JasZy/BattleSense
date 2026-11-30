@@ -557,24 +557,32 @@ ZJCreatureInfo_Private_MaxHandIcons = 2 -- The menu has this many damage type ic
 -- Returns what is shown behind a weapon's damage:
 --
 --   typeIcons  => Array of the icons of its damage type(s), (see ZJCreatureInfo_Private_DamageTypeIcons)
---   extraText  => The extra damage it applies on a hit, e.g. "+1D6 -50% +poison", ("" if there is none)
+--   extraTexts => The extra damage it applies on a hit, in three parts around the element icons: the first part, the
+--                 first icon, the second part, the second icon, the third part. "+1D6 [cold] -50% +poison" is
+--                 { "+1D6", "-50% +poison", "" }, ("" for a part that is empty)
 --   extraIcons => Array of the icons of the elements of that extra damage, (see ZJCreatureInfo_Private_EffectDamageTypeIcons)
 --
--- If `targetSprite` is given, its resistance to an element is shown behind the amount of that element, as its
+-- If `targetSprite` is given, its resistance to an element is shown behind the icon of that element, as its
 -- resistance to the weapon's damage type is behind the weapon's damage: "-50%" does half, "+25%" does a quarter more.
 function ZJCreatureInfo_Private_GetHandDisplay(damageType, extras, targetSprite)
 
 	local display = {
 		["typeIcons"]  = ZJCreatureInfo_Private_DamageTypeIcons[damageType] or {},
-		["extraText"]  = "",
+		["extraTexts"] = ZJCreatureInfo_Private_NoExtraTexts(),
 		["extraIcons"] = {},
 	}
 
 	-- With the "Show Resistances" option off, the resistances aren't shown
 	local targetStats = targetSprite and ZJCreatureInfo_Private_ResistanceColor:get() ~= 0 and targetSprite:getActiveStats() or nil
-	local textParts = {}
 
-	-- The extra damage that has an icon comes first, so the amounts are in the order of the icons
+	-- The part that text is added to: each icon starts the next one
+	local part = 1
+	local addText = function(text)
+		local current = display.extraTexts[part]
+		display.extraTexts[part] = current == "" and text or current.." "..text
+	end
+
+	-- The extra damage that has an icon comes first, each amount in front of its icon and the resistance behind it
 	for pass = 1, 2 do
 		for _, extra in ipairs(extras) do
 
@@ -583,19 +591,18 @@ function ZJCreatureInfo_Private_GetHandDisplay(damageType, extras, targetSprite)
 
 			if pass == 1 and useIcon then
 
-				local text = "+"..extra.amount
+				addText("+"..extra.amount)
+				table.insert(display.extraIcons, iconInfo[1])
+				part = part + 1
 
 				local resistance = targetStats and math.min(targetStats[iconInfo[2]], 100) or 0
 				if resistance ~= 0 then
-					text = string.format("%s %s", text, ZJCreatureInfo_Private_FormatResistance(resistance))
+					addText(ZJCreatureInfo_Private_FormatResistance(resistance))
 				end
-
-				table.insert(display.extraIcons, iconInfo[1])
-				table.insert(textParts, text)
 				extra.shown = true
 
 			elseif pass == 2 and not extra.shown then
-				table.insert(textParts, "+"..(extra.amount ~= "" and extra.amount.." " or "")..extra.typeName)
+				addText("+"..(extra.amount ~= "" and extra.amount.." " or "")..extra.typeName)
 			end
 		end
 	end
@@ -604,8 +611,19 @@ function ZJCreatureInfo_Private_GetHandDisplay(damageType, extras, targetSprite)
 		extra.shown = nil
 	end
 
-	display.extraText = table.concat(textParts, " ")
 	return display
+end
+
+-- The number of parts of the extra damage, (see ZJCreatureInfo_Private_GetHandDisplay())
+ZJCreatureInfo_Private_ExtraTextParts = ZJCreatureInfo_Private_MaxHandIcons + 1
+
+-- The extra damage of a hand without any
+function ZJCreatureInfo_Private_NoExtraTexts()
+	local texts = {}
+	for part = 1, ZJCreatureInfo_Private_ExtraTextParts do
+		texts[part] = ""
+	end
+	return texts
 end
 
 -- A resistance that takes damage away is shown in the "Bad Color", one that adds damage, (a negative resistance), in the
@@ -2023,8 +2041,9 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	-- It is in the left panel's header, below the target's name: the spell it is casting / the item it is using, or
 	-- else, for each hand, its weapon damage, the icons of the damage type(s) and the extra damage.
 	--
-	-- `targetAttackHands` => Array of { text, icons, extra, extraIcons, textX, textW, iconsX, extraX, extraW, extraIconsX },
-	--                        the x's from the start of the left panel's header
+	-- `targetAttackHands` => Array of { text, icons, extras, extraIcons, textX, textW, iconsX, extraXs, extraWs,
+	--                        extraIconXs }, the x's from the start of the left panel's header, (extras / extraXs / extraWs
+	--                        per part of the extra damage, extraIconXs per icon)
 	-- `targetAttackW`     => The width of all of it
 	local targetAttackHands = {}
 	local targetAttackSeparatorStr = " / "
@@ -2034,7 +2053,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	if targetIsCasting then
 		local actionName = ZJCreatureInfo_Private_GetActionName(targetSprite)
 		if actionName ~= nil then
-			table.insert(targetAttackHands, { ["text"] = actionName, ["icons"] = {}, ["extra"] = "", ["extraIcons"] = {} })
+			table.insert(targetAttackHands, { ["text"] = actionName, ["icons"] = {}, ["extras"] = ZJCreatureInfo_Private_NoExtraTexts(), ["extraIcons"] = {} })
 		end
 	else
 		local equipment = targetSprite.m_equipment
@@ -2053,7 +2072,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 			table.insert(targetAttackHands, {
 				["text"]       = damageStr,
 				["icons"]      = okDisplay and handDisplay.typeIcons or {},
-				["extra"]      = okDisplay and handDisplay.extraText or "",
+				["extras"]     = okDisplay and handDisplay.extraTexts or ZJCreatureInfo_Private_NoExtraTexts(),
 				["extraIcons"] = okDisplay and handDisplay.extraIcons or {},
 			})
 		end
@@ -2081,16 +2100,21 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 			targetAttackW = hand.iconsX + #hand.icons * handIconSize
 		end
 
-		hand.extraX = targetAttackW + spaceW
-		hand.extraW = 0
-		if hand.extra ~= "" then
-			hand.extraW = measure(hand.extra)
-			targetAttackW = hand.extraX + hand.extraW
-		end
-
-		hand.extraIconsX = targetAttackW + handIconGapW
-		if #hand.extraIcons > 0 then
-			targetAttackW = hand.extraIconsX + #hand.extraIcons * handIconSize
+		-- The parts of the extra damage with the element icons between them, "+1D6 [cold] -50%"
+		hand.extraXs, hand.extraWs, hand.extraIconXs = {}, {}, {}
+		for part = 1, ZJCreatureInfo_Private_ExtraTextParts do
+			hand.extraXs[part] = targetAttackW + (part == 1 and spaceW or handIconGapW)
+			hand.extraWs[part] = 0
+			if hand.extras[part] ~= "" then
+				hand.extraWs[part] = measure(hand.extras[part])
+				targetAttackW = hand.extraXs[part] + hand.extraWs[part]
+			end
+			if part <= ZJCreatureInfo_Private_MaxHandIcons then
+				hand.extraIconXs[part] = targetAttackW + handIconGapW
+				if hand.extraIcons[part] ~= nil then
+					targetAttackW = hand.extraIconXs[part] + handIconSize
+				end
+			end
 		end
 	end
 
@@ -2254,9 +2278,13 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		build.damageWidths = { [mainHandColumnIndex] = 0, [offHandColumnIndex] = 0 }
 
 		-- Around the roll and the damage: the most icons in front of the roll, (damage types / spell / item), the widest
-		-- extra damage, the most extra damage icons
+		-- part of the extra damage, (per part), the most extra damage icons
 		build.typeIconCounts  = { [mainHandColumnIndex] = 0, [offHandColumnIndex] = 0 }
-		build.extraWidths     = { [mainHandColumnIndex] = 0, [offHandColumnIndex] = 0 }
+		build.extraWidths     = { [mainHandColumnIndex] = {}, [offHandColumnIndex] = {} }
+		for part = 1, ZJCreatureInfo_Private_ExtraTextParts do
+			build.extraWidths[mainHandColumnIndex][part] = 0
+			build.extraWidths[offHandColumnIndex][part] = 0
+		end
 		build.extraIconCounts = { [mainHandColumnIndex] = 0, [offHandColumnIndex] = 0 }
 
 		-- The widest text that isn't a roll, (a spell / item name, "Immune"): it starts where the rolls
@@ -2275,8 +2303,11 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 			if handDisplay ~= nil then
 				build.typeIconCounts[columnIndex] = math.max(build.typeIconCounts[columnIndex], #handDisplay.typeIcons)
 				build.extraIconCounts[columnIndex] = math.max(build.extraIconCounts[columnIndex], #handDisplay.extraIcons)
-				if handDisplay.extraText ~= "" then
-					build.extraWidths[columnIndex] = math.max(build.extraWidths[columnIndex], (measure(handDisplay.extraText)))
+				local widths = build.extraWidths[columnIndex]
+				for part, text in ipairs(handDisplay.extraTexts) do
+					if text ~= "" then
+						widths[part] = math.max(widths[part], (measure(text)))
+					end
 				end
 			end
 		end
@@ -2286,8 +2317,12 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 			if handDisplay == nil then return end
 			handDisplay.reverse = reverse
 			handDisplay.dim = dim
-			if dim and handDisplay.extraText ~= "" then
-				handDisplay.extraText = dimColorStr..handDisplay.extraText
+			if dim then
+				for part, text in ipairs(handDisplay.extraTexts) do
+					if text ~= "" then
+						handDisplay.extraTexts[part] = dimColorStr..text
+					end
+				end
 			end
 			entry[handDisplayEntryIndexes[columnIndex]] = handDisplay
 		end
@@ -2394,7 +2429,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 						-- With the spell / item icon in front of it
 						rightHandDisplay = {
 							["typeIcons"]  = { attackerActionIcon == 3 and 7 or 6 },
-							["extraText"]  = "",
+							["extraTexts"] = ZJCreatureInfo_Private_NoExtraTexts(),
 							["extraIcons"] = {},
 						}
 					end
@@ -2422,15 +2457,17 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 
 					-- An immune target isn't hurt by the extra damage of a hit either
 					if rightHandIneffective and rightHandDisplay ~= nil then
-						rightHandDisplay.extraText, rightHandDisplay.extraIcons = "", {}
+						rightHandDisplay.extraTexts, rightHandDisplay.extraIcons = ZJCreatureInfo_Private_NoExtraTexts(), {}
 					end
 					if leftHandIneffective and leftHandDisplay ~= nil then
-						leftHandDisplay.extraText, leftHandDisplay.extraIcons = "", {}
+						leftHandDisplay.extraTexts, leftHandDisplay.extraIcons = ZJCreatureInfo_Private_NoExtraTexts(), {}
 					end
 
 					for _, handDisplay in pairs({ rightHandDisplay, leftHandDisplay }) do
-						handDisplay.extraText = ZJCreatureInfo_Private_ColorResistance(handDisplay.extraText,
-							dim and dimWorseColorStr or worseColorStr, dim and dimBetterColorStr or betterColorStr, dim and dimColorStr or "")
+						for part, text in ipairs(handDisplay.extraTexts) do
+							handDisplay.extraTexts[part] = ZJCreatureInfo_Private_ColorResistance(text,
+								dim and dimWorseColorStr or worseColorStr, dim and dimBetterColorStr or betterColorStr, dim and dimColorStr or "")
+						end
 					end
 				end
 
@@ -2519,14 +2556,19 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 				x = offsets.damage + build.damageWidths[columnIndex]
 			end
 
-			offsets.extraText = x + hitDamageGapW
-			if build.extraWidths[columnIndex] > 0 then
-				x = offsets.extraText + build.extraWidths[columnIndex]
-			end
-
-			offsets.extraIcons = x + handIconGapW
-			if build.extraIconCounts[columnIndex] > 0 then
-				x = offsets.extraIcons + build.extraIconCounts[columnIndex] * handIconSize
+			-- The parts of the extra damage with the element icons between them, "+1D6 [cold] -50%"
+			offsets.extraTexts, offsets.extraIcons = {}, {}
+			for part = 1, ZJCreatureInfo_Private_ExtraTextParts do
+				offsets.extraTexts[part] = x + (part == 1 and hitDamageGapW or handIconGapW)
+				if build.extraWidths[columnIndex][part] > 0 then
+					x = offsets.extraTexts[part] + build.extraWidths[columnIndex][part]
+				end
+				if part <= ZJCreatureInfo_Private_MaxHandIcons then
+					offsets.extraIcons[part] = x + handIconGapW
+					if build.extraIconCounts[columnIndex] >= part then
+						x = offsets.extraIcons[part] + handIconSize
+					end
+				end
 			end
 
 			build.handOffsets[columnIndex] = offsets
@@ -2753,18 +2795,27 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 				end
 			end
 
+			-- The extra damage: its first part, the element icons, then the other parts, (the order of the menu's items)
 			item = item.next
 			item.text.point = fontPoint
-			item.area.x = offsets.extraText
+			item.area.x = offsets.extraTexts[1]
 			item.area.y = 0
 			item.area.h = textRowHeight
 
 			for slot = 1, ZJCreatureInfo_Private_MaxHandIcons do
 				item = item.next
-				item.area.x = offsets.extraIcons + (slot - 1) * handIconSize
+				item.area.x = offsets.extraIcons[slot]
 				item.area.y = iconY
 				item.area.w = handIconSize
 				item.area.h = handIconSize
+			end
+
+			for part = 2, ZJCreatureInfo_Private_ExtraTextParts do
+				item = item.next
+				item.text.point = fontPoint
+				item.area.x = offsets.extraTexts[part]
+				item.area.y = 0
+				item.area.h = textRowHeight
 			end
 
 			return item
@@ -2955,19 +3006,21 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 
 				handState.text  = hand and hand.text or ""
 				handState.icons = hand and hand.icons or {}
-				handState.extra = hand and hand.extra or ""
+				handState.extras = hand and hand.extras or ZJCreatureInfo_Private_NoExtraTexts()
 				handState.extraIcons = hand and hand.extraIcons or {}
 
 				if hand ~= nil then
 					Infinity_SetArea(itemPrefix.."Text", panelX + hand.textX, line2Y, hand.textW, maxHeaderLabelH)
-					Infinity_SetArea(itemPrefix.."Extra", panelX + hand.extraX, line2Y, hand.extraW, maxHeaderLabelH)
+					for part = 1, ZJCreatureInfo_Private_ExtraTextParts do
+						Infinity_SetArea(itemPrefix.."Extra"..part, panelX + hand.extraXs[part], line2Y, hand.extraWs[part], maxHeaderLabelH)
+					end
 					for slot = 1, ZJCreatureInfo_Private_MaxHandIcons do
 						-- One label per color and the highlights, (see ZJCreatureInfo_Private_IconFrame())
 						for color = 1, #ZJBarColors_Colors + 1 do
 							local suffix = color <= #ZJBarColors_Colors and color or "H"
 							Infinity_SetArea(itemPrefix.."Icon"..slot.."_"..suffix, panelX + hand.iconsX + (slot - 1) * handIconSize, iconY, handIconSize, handIconSize)
 						end
-						Infinity_SetArea(itemPrefix.."ExtraIcon"..slot, panelX + hand.extraIconsX + (slot - 1) * handIconSize, iconY, handIconSize, handIconSize)
+						Infinity_SetArea(itemPrefix.."ExtraIcon"..slot, panelX + hand.extraIconXs[slot], iconY, handIconSize, handIconSize)
 					end
 				end
 			end
@@ -3277,8 +3330,8 @@ ZJCreatureInfo_Private_Menu_TargetNameUD          = nil   -- uiItem
 -- the damage type(s), (see ZJCreatureInfo_Private_DamageTypeIcons), the extra damage, and the icons of the elements
 -- of that extra damage, (frames in ZJCREELM.BAM)
 ZJCreatureInfo_Private_Menu_TargetAttack = {
-	{ ["text"] = "", ["icons"] = {}, ["extra"] = "", ["extraIcons"] = {} },
-	{ ["text"] = "", ["icons"] = {}, ["extra"] = "", ["extraIcons"] = {} },
+	{ ["text"] = "", ["icons"] = {}, ["extras"] = ZJCreatureInfo_Private_NoExtraTexts(), ["extraIcons"] = {} },
+	{ ["text"] = "", ["icons"] = {}, ["extras"] = ZJCreatureInfo_Private_NoExtraTexts(), ["extraIcons"] = {} },
 }
 ZJCreatureInfo_Private_Menu_TargetAttackSeparator = ""    -- Between the two hands
 ZJCreatureInfo_Private_Menu_TargetAttackTextUDs   = {}    -- Array of uiItem, the text items of the above
@@ -3358,11 +3411,11 @@ function ZJCreatureInfo_Private_Menu_InfoList_TypeIconOpacity(infoListTable, row
 	return (handDisplay and handDisplay.dim) and 128 or 255
 end
 
--- The extra damage behind the damage of a hand
-function ZJCreatureInfo_Private_Menu_InfoList_ExtraText(infoListTable, rowNumber, handEntryIndex)
+-- Part `part` of the extra damage behind the damage of a hand, (see ZJCreatureInfo_Private_GetHandDisplay())
+function ZJCreatureInfo_Private_Menu_InfoList_ExtraText(infoListTable, rowNumber, handEntryIndex, part)
 	local entry = infoListTable[rowNumber]
 	local handDisplay = entry and entry[handEntryIndex]
-	return handDisplay and handDisplay.extraText or ""
+	return handDisplay and handDisplay.extraTexts[part] or ""
 end
 
 -- The frame in ZJCREELM.BAM of an extra damage icon behind the damage of a hand, nil if that slot isn't used
