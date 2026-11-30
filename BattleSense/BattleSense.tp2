@@ -132,7 +132,7 @@ REQUIRE_PREDICATE MOD_IS_INSTALLED ~EEex.tp2~ 1 @1001 // Battle Sense requires E
 	LAF ZJ_BATTLESENSE_ENABLE_MODULE STR_VAR module = ~ZJPrfInf~ END
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Container Colors: Outline locked containers red and empty containers gray                           //
+// Container Info: Outline locked containers red and empty containers gray                           //
 /////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 BEGIN @80 LABEL ~ZJ-BattleSense-Container-Colors~ DESIGNATED 80

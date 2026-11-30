@@ -113,7 +113,7 @@ end
 -- Chances --
 -------------
 
--- The rolls are shared with Container Colors, (ZJSprite.lua)
+-- The rolls are shared with Container Info, (ZJSprite.lua)
 ZJLockInfo_Private_Chance     = ZJSprite_GetLockChance
 ZJLockInfo_Private_ForceSkill = ZJSprite_GetForceSkill
 

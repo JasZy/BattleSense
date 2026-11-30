@@ -94,7 +94,7 @@ On the proficiencies screen, (character creation and level up), hover a weapon p
 
 For example `Large Sword: 2 points` with `To-hit bonus +1`, `Damage bonus +2`, `Extra attacks per round +1/2`. The popup follows the points as you change them, and lists what one point less and one point more would change, the new value green when it is better, red when it is worse. The values come from the game's tables, so mods that change proficiencies or fighting styles are followed.
 
-### Container Colors
+### Container Info
 
 Changes the color of a container's outline, (normally cyan), so you can see at a glance which ones are worth a visit:
 
@@ -126,7 +126,7 @@ The settings of each component are in the game under Options > EEex Options. The
 
 ## Good to know
 
-- **EEex's own modules are switched off.** When the Creature Info, Timer or Container Colors component is installed and the EEex module it replaces, (Attack Info, Timer or Empty Container), is enabled, Battle Sense turns the EEex one off, so that nothing is drawn twice. If you uninstall Battle Sense, turn EEex's module back on under Options > EEex Options > Modules.
+- **EEex's own modules are switched off.** When the Creature Info, Timer or Container Info component is installed and the EEex module it replaces, (Attack Info, Timer or Empty Container), is enabled, Battle Sense turns the EEex one off, so that nothing is drawn twice. If you uninstall Battle Sense, turn EEex's module back on under Options > EEex Options > Modules.
 - **Battle Sense has its own settings.** They are stored separately from EEex's; settings you changed for EEex's Attack Info or Timer module are not carried over.
 - **The Combat Log component changes save games.** To report why a spell did nothing, it adds a hidden effect to every creature, and that effect is saved with the creature. Keep the component installed for saves that were made with it.
 

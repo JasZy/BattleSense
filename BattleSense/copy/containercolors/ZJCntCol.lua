@@ -1,6 +1,6 @@
 --[[
 +--------------------------------------------------------------------------------------------------+
-| ZJContainerColors - Colors the outline of locked and empty containers                            |
+| ZJContainerColors - Container Info: colors the outline of locked and empty containers            |
 +--------------------------------------------------------------------------------------------------+
 |   The game outlines a container cyan when it is hovered, (or always, while the highlight key is  |
 |   held). This module changes that color:                                                         |

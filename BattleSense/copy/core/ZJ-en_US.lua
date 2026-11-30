@@ -46,7 +46,7 @@ Ability Info and Proficiency Info: a value that gets better with one point more 
 Creature Info: the icons of what the creature does to the party.
 Timer: the resisted part of a resistance ring.
 Creature Info and Spell Info: a resistance that adds damage, and a saving throw that can't be made.
-Container Colors: a locked container that a selected character has a chance to pick or force open.
+Container Info: a locked container that a selected character has a chance to pick or force open.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_WorseColor"] = "Bad Color"
@@ -59,7 +59,7 @@ Ability Info and Proficiency Info: a value that gets worse with one point more o
 Creature Info: the icons of the party's attacks on the creature.
 Timer: the rest of a resistance ring.
 Creature Info and Spell Info: a resistance that takes damage away, magic resistance, a saving throw that is always made, why a spell won't work, and how far to walk.
-Container Colors: a locked container, (with "Show Pickable / Forceable" on: one that no selected character can pick or force open).
+Container Info: a locked container, (with "Show Pickable / Forceable" on: one that no selected character can pick or force open).
 ]]
 
 uiStrings["ZJBattleSense_TRANSLATION_OpenOn_LeftCtrl"]      = "Left Ctrl"
@@ -863,16 +863,16 @@ uiStrings["ZJBattleSense_TRANSLATION_ProficiencyInfo_Stat_ArmorClass"]        = 
 uiStrings["ZJBattleSense_TRANSLATION_ProficiencyInfo_AgainstMissiles"]        = "(%s against missiles)"
 uiStrings["ZJBattleSense_TRANSLATION_ProficiencyInfo_Stat_CriticalRange"]     = "Critical hit range"
 
-----------------------
--- Container Colors --
-----------------------
+--------------------
+-- Container Info --
+--------------------
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_ContainerColors_TabTitle"] = "Battle Sense: Container Colors"
+uiStrings["ZJBattleSense_Options_TRANSLATION_ContainerColors_TabTitle"] = "Battle Sense: Container Info"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_ContainerColors_Enable"] = "Enable Container Colors Module"
+uiStrings["ZJBattleSense_Options_TRANSLATION_ContainerColors_Enable"] = "Enable Container Info Module"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ContainerColors_Enable_Description"] = [[
-Changes the color of a container's outline, (normally cyan): locked containers are outlined green when a selected character can pick or force the lock, red when not, and empty containers gray. A container that is both is colored as locked. The locked colors are the "Good Color" and "Bad Color" of the "Battle Sense Modules" tab, the empty color is in the "Battle Sense: Container Colors" tab.
+Changes the color of a container's outline, (normally cyan): locked containers are outlined green when a selected character can pick or force the lock, red when not, and empty containers gray. A container that is both is colored as locked. The locked colors are the "Good Color" and "Bad Color" of the "Battle Sense Modules" tab, the empty color is in the "Battle Sense: Container Info" tab.
 
 The green outline the game shows when a thieving, spell or item cursor can target the container is left alone.
 

@@ -332,7 +332,7 @@ CGameSprite.zjIsHalfAttackRealThisRound = ZJSprite_IsHalfAttackRealThisRound
 --
 --   skill + clamp(d10 - 1 + luck, 0, 9) > difficulty
 --
--- and a difficulty of exactly 100 always fails. Used by Lock Info and Container Colors.
+-- and a difficulty of exactly 100 always fails. Used by Lock Info and Container Info.
 
 ZJSprite_Private_Tables = {} -- [resref] = C2DArray, loaded the first time it is needed
 

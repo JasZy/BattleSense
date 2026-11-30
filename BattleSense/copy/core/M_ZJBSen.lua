@@ -43,7 +43,7 @@ ZJBattleSense_Private_ModuleOrder = { "ZJAblInf", "ZJCmbLog", "ZJCntCol", "ZJCre
 --
 --   "option" - The EEex option that enables its version. It is turned off, which EEex applies on the next launch.
 --   "tick"   - The function that drives EEex's version, (or that all of its output goes through). It is emptied,
---              which silences it until that next launch. Container Colors has none: it takes over the function of
+--              which silences it until that next launch. Container Info has none: it takes over the function of
 --              EEex's version itself, (see ZJCntCol.lua).
 --
 ZJBattleSense_Private_Replaces = {
