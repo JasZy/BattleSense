@@ -552,6 +552,14 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportIneffectiveWeapons_
 Reports why a weapon can't hurt a creature, e.g. "Minsc- Long Sword is ineffective against Werewolf: it requires a +1 weapon or better".
 ]]
 
+uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportThieving"] = "Report Thieving"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportThieving_Description"] = [[
+Reports how picking a pocket, stealing from a store and setting a snare went, with the chance it had, e.g. "Imoen- Stole Ring of Protection +1 from Guard (54% chance)", "Imoen- Failed to steal from the store (30% chance)" or "Imoen- Set Snare failed (75% chance)".
+
+An attempt the game refuses, (a hostile target, too heavy armor, an enemy in view, too many snares in the area), isn't reported: the game says why itself.
+]]
+
 uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_PartyOnly"] = "Party Only"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_PartyOnly_Description"] = [[

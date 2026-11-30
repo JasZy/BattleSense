@@ -50,6 +50,7 @@ Adds lines to the combat log that explain:
 - Failed saving throws: `Gnoll- Failed save vs. Spell against Sleep`
 - Why a spell did nothing: `Skeleton- Unaffected by Sleep: immune to sleep`
 - Why a weapon is ineffective: `Minsc- Long Sword is ineffective against Werewolf: it requires a +1 weapon or better`
+- How picking a pocket, stealing from a store or setting a snare went, with the chance it had: `Imoen- Stole Ring of Protection +1 from Guard (54% chance)`, `Imoen- Failed to steal from the store (30% chance)`, `Imoen- Set Snare failed (75% chance)`
 
 ### Item Info
 

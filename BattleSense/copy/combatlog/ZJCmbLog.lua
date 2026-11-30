@@ -67,6 +67,14 @@ ZJCombatLog_Private_ReportIneffectiveWeapons = EEex_Options_Register("ZJCombatLo
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Combat Log Module: Report Ineffective Weapons" }),
 }))
 
+-- Report how picking a pocket and setting a snare went, with the chance it had
+ZJCombatLog_Private_ReportThieving = EEex_Options_Register("ZJCombatLog_ReportThieving", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Combat Log Module: Report Thieving" }),
+}))
+
 -- Only print lines where the party is on one end of what happened
 ZJCombatLog_Private_PartyOnly = EEex_Options_Register("ZJCombatLog_PartyOnly", EEex_Options_Option.new({
 	["default"]  = 1,
@@ -108,6 +116,12 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CombatLog_TabTitle", func
 			["optionID"]    = "ZJCombatLog_ReportIneffectiveWeapons",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CombatLog_ReportIneffectiveWeapons",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CombatLog_ReportIneffectiveWeapons_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCombatLog_ReportThieving",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CombatLog_ReportThieving",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CombatLog_ReportThieving_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
@@ -842,6 +856,248 @@ function ZJCombatLog_Private_OnWeaponBlocked(sprite, targetSprite)
 	end
 end
 
+--------------
+-- Thieving --
+--------------
+
+-- Picking a pocket and setting a snare: when one starts, (EEex_Action_AddSpriteStartedActionListener), the thief's
+-- inventory and the length of the message log are noted. Once the action is over, (and the engine has had a moment to
+-- settle), the game's own feedback line in the log, (combatLog, the table of the message log), tells how it went. The
+-- feedback strings are found by their names in ENGINEST.2DA, so they are right in every game. The chances are worked out
+-- by ZJSprite.lua, as Thieving Info shows them.
+--
+--   Pick Pockets - "Imoen- Stole Ring of Protection +1 from Guard (54% chance)", (the item the thief's inventory
+--                  gained), or "Imoen- Failed to pick Guard's pocket (54% chance)"
+--   Set Snare    - "Imoen- Set Snare succeeded (75% chance)" or "Imoen- Set Snare failed (75% chance)"
+--
+-- An attempt the game refuses, (a hostile target, too heavy armor, an enemy in view, too many snares), gets no line: the
+-- game says why itself, and nothing was rolled.
+
+ZJCombatLog_Private_Thieving = {} -- [spriteID] = what the sprite is trying, see ZJCombatLog_Private_OnStartedAction()
+
+-- Game ticks to wait after the action is over before reading the outcome, (a second)
+ZJCombatLog_Private_ThievingSettleTicks = 15
+-- Inventory slots, (m_equipment.m_items)
+ZJCombatLog_Private_SlotCount = 39
+-- How many of the newest log lines are searched when the log was trimmed meanwhile
+ZJCombatLog_Private_LogSearchLines = 30
+
+-- The game's feedback lines, by their names in ENGINEST.2DA => the outcome they mean
+ZJCombatLog_Private_PickPocketsFeedback = {
+	["STRREF_FEEDBACK_PICKPOCKETSUCCEEDED"]    = "succeeded",
+	["STRREF_FEEDBACK_PICKPOCKETFAILED_SKILL"] = "failed",
+}
+ZJCombatLog_Private_SnareFeedback = {
+	["STRREF_FEEDBACK_SNARESUCCEEDED"] = "succeeded",
+	["STRREF_FEEDBACK_SNAREFAILED"]    = "failed",
+}
+
+ZJCombatLog_Private_EngineStrings = {} -- [ENGINEST.2DA name] = its text, "" if it has none
+
+-- The text of the engine string `name`, (ENGINEST.2DA)
+function ZJCombatLog_Private_GetEngineString(name)
+	local text = ZJCombatLog_Private_EngineStrings[name]
+	if text ~= nil then return text end
+	local ok, strref = pcall(function() return tonumber(EEex_Resource_Load2DA("ENGINEST"):getAtLabels("StrRef", name)) end)
+	text = ok and strref ~= nil and ZJCombatLog_Private_FetchString(strref) or ""
+	ZJCombatLog_Private_EngineStrings[name] = text
+	return text
+end
+
+-- The number of lines in the message log
+function ZJCombatLog_Private_GetLogLength()
+	return type(combatLog) == "table" and #combatLog or 0
+end
+
+-- The outcome of the newest feedback line of `feedback`, (see above), that the log got for `sprite` since it had
+-- `startLength` lines, or nil if there is none
+function ZJCombatLog_Private_FindFeedback(sprite, feedback, startLength)
+
+	if type(combatLog) ~= "table" then return nil end
+	local length = #combatLog
+	-- The log keeps a limited number of lines: if it was trimmed, search its newest lines
+	local first = startLength + 1
+	if length < startLength or length - startLength > ZJCombatLog_Private_LogSearchLines then
+		first = math.max(1, length - ZJCombatLog_Private_LogSearchLines + 1)
+	end
+
+	local name = sprite:getName()
+	for index = length, first, -1 do
+		local line = combatLog[index]
+		if type(line) == "string" and line:find(name, 1, true) then
+			for key, outcome in pairs(feedback) do
+				local text = ZJCombatLog_Private_GetEngineString(key)
+				if text ~= "" and line:find(text, 1, true) then
+					return outcome
+				end
+			end
+		end
+	end
+	return nil
+end
+
+-- The item and its count per slot of `sprite`'s inventory
+function ZJCombatLog_Private_SnapshotItems(sprite)
+	local slots = {}
+	local items = sprite.m_equipment.m_items
+	for slot = 0, ZJCombatLog_Private_SlotCount - 1 do
+		local ok, item = pcall(function() return items:get(slot) end)
+		if ok and item ~= nil then
+			slots[slot] = { ["resref"] = item.cResRef:get():upper(), ["count"] = item.m_useCount1, ["item"] = item }
+		end
+	end
+	return slots
+end
+
+-- The item that is new in `after` compared to `before`, (a slot that holds a different item, or more of the same), or nil
+function ZJCombatLog_Private_FindGainedItem(before, after)
+	for slot, now in pairs(after) do
+		local was = before[slot]
+		if was == nil or was.resref ~= now.resref or now.count > was.count then
+			return now.item, now.resref
+		end
+	end
+	return nil
+end
+
+-- The name the party sees for `item`, (the identified name only once it is identified)
+function ZJCombatLog_Private_GetHeldItemName(item, resref)
+	local header = EEex_Resource_Demand(resref, "ITM")
+	if header == nil then return resref end
+	local identified = EEex_BAnd(item.m_flags, 0x1) ~= 0
+	local name = identified and ZJCombatLog_Private_FetchString(header.identifiedName) or ""
+	if name == "" then name = ZJCombatLog_Private_FetchString(header.genericName) end
+	return name ~= "" and name or resref
+end
+
+function ZJCombatLog_Private_OnStartedAction(sprite, action)
+
+	-- A new action ends whatever the sprite was trying before
+	local pending = ZJCombatLog_Private_Thieving[sprite.m_id]
+	if pending ~= nil and pending.doneAt == nil then
+		pending.doneAt = ZJCombatLog_Private_GameTime()
+	end
+
+	if not ZJCombatLog_Private_IsOn(ZJCombatLog_Private_ReportThieving) then return end
+	if not EEex_GameObject_IsSprite(sprite, true) then return end
+
+	local actionID = action.m_actionID
+
+	if actionID == ZJSprite_PickPocketsAction then
+
+		local target = ZJCombatLog_Private_GetSprite(action.m_acteeID.m_Instance)
+		if target == nil or not ZJCombatLog_Private_InvolvesParty(sprite, target.m_id) then return end
+
+		ZJCombatLog_Private_Thieving[sprite.m_id] = {
+			["kind"]       = "pickPockets",
+			["actionID"]   = actionID,
+			["targetName"] = target:getName(),
+			["chance"]     = (ZJSprite_GetPickPocketChance(sprite, target)),
+			["items"]      = ZJCombatLog_Private_SnapshotItems(sprite),
+			["logLength"]  = ZJCombatLog_Private_GetLogLength(),
+		}
+		return
+	end
+
+	local resref = ZJSprite_GetActionSpell(action)
+	if resref ~= nil and ZJSprite_IsSnareSpell(resref) then
+
+		if not ZJCombatLog_Private_InvolvesParty(sprite, nil) then return end
+
+		ZJCombatLog_Private_Thieving[sprite.m_id] = {
+			["kind"]      = "snare",
+			["actionID"]  = actionID,
+			["chance"]    = (ZJSprite_GetSnareChance(sprite)),
+			["logLength"] = ZJCombatLog_Private_GetLogLength(),
+		}
+	end
+end
+
+-- Reads the outcome of what `sprite` was trying, once its action is over and the engine has settled
+function ZJCombatLog_Private_CheckThieving(sprite)
+
+	-- The store's steal is wrapped as soon as the store screen exists
+	if not ZJCombatLog_Private_StoreStealWrapped then pcall(ZJCombatLog_Private_WrapStoreSteal) end
+
+	local pending = ZJCombatLog_Private_Thieving[sprite.m_id]
+	if pending == nil then return end
+
+	local now = ZJCombatLog_Private_GameTime()
+	if pending.doneAt == nil then
+		if sprite.m_curAction.m_actionID == pending.actionID then return end
+		pending.doneAt = now
+	end
+	if now - pending.doneAt < ZJCombatLog_Private_ThievingSettleTicks then return end
+
+	ZJCombatLog_Private_Thieving[sprite.m_id] = nil
+
+	if pending.kind == "pickPockets" then
+
+		local outcome = ZJCombatLog_Private_FindFeedback(sprite, ZJCombatLog_Private_PickPocketsFeedback, pending.logLength)
+		if outcome == "succeeded" then
+			local item, resref = ZJCombatLog_Private_FindGainedItem(pending.items, ZJCombatLog_Private_SnapshotItems(sprite))
+			local itemName = item ~= nil and ZJCombatLog_Private_GetHeldItemName(item, resref) or "an item"
+			ZJCombatLog_Private_Say(sprite, string.format("Stole %s from %s (%d%% chance)", itemName, pending.targetName, pending.chance))
+		elseif outcome == "failed" then
+			ZJCombatLog_Private_Say(sprite, string.format("Failed to pick %s's pocket (%d%% chance)", pending.targetName, pending.chance))
+		end
+
+	elseif pending.kind == "snare" then
+
+		local outcome = ZJCombatLog_Private_FindFeedback(sprite, ZJCombatLog_Private_SnareFeedback, pending.logLength)
+		if outcome ~= nil then
+			ZJCombatLog_Private_Say(sprite, string.format("Set Snare %s (%d%% chance)", outcome, pending.chance))
+		end
+	end
+end
+
+-- Stealing from a store: the game steals the selected item in CScreenStore::OnStealItemButtonClick, (called by the Steal
+-- button once per item). The item moving to the thief's inventory is a success, (a failure turns the owner hostile and
+-- closes the store), "Imoen- Stole Flail from the store (35% chance)" / "Imoen- Failed to steal from the store (35% chance)".
+function ZJCombatLog_Private_OnStoreSteal(steal, store, ...)
+
+	local report = ZJCombatLog_Private_IsOn(ZJCombatLog_Private_ReportThieving)
+	local thief = report and ZJSprite_GetStoreCharacter() or nil
+	local difficulty = ZJSprite_GetStoreStealDifficulty()
+	if thief == nil or difficulty == nil then
+		return steal(store, ...)
+	end
+
+	local chance = ZJSprite_GetStoreStealChance(thief, difficulty)
+	local before = ZJCombatLog_Private_SnapshotItems(thief)
+
+	local results = { steal(store, ...) }
+
+	-- Reporting is cosmetic, never let it get in the way of the steal
+	pcall(function()
+		local item, resref = ZJCombatLog_Private_FindGainedItem(before, ZJCombatLog_Private_SnapshotItems(thief))
+		if item ~= nil then
+			ZJCombatLog_Private_Say(thief, string.format("Stole %s from the store (%d%% chance)",
+				ZJCombatLog_Private_GetHeldItemName(item, resref), chance))
+		else
+			ZJCombatLog_Private_Say(thief, string.format("Failed to steal from the store (%d%% chance)", chance))
+		end
+	end)
+
+	return unpack(results)
+end
+
+-- Wraps the store screen's steal once a game runs, (the store class isn't there yet while the modules load): through the
+-- class table, or else the metatable of the UI's storeScreen
+ZJCombatLog_Private_StoreStealWrapped = false
+function ZJCombatLog_Private_WrapStoreSteal()
+	if ZJCombatLog_Private_StoreStealWrapped then return end
+	local class = type(CScreenStore) == "table" and CScreenStore or nil
+	if class == nil and storeScreen ~= nil then class = getmetatable(storeScreen) end
+	local steal = type(class) == "table" and rawget(class, "OnStealItemButtonClick") or nil
+	if type(steal) ~= "function" then return end
+	rawset(class, "OnStealItemButtonClick", function(store, ...)
+		return ZJCombatLog_Private_OnStoreSteal(steal, store, ...)
+	end)
+	ZJCombatLog_Private_StoreStealWrapped = true
+end
+EEex_GameState_AddInitializedListener(function() pcall(ZJCombatLog_Private_WrapStoreSteal) end)
+
 ---------------
 -- Listeners --
 ---------------
@@ -851,6 +1107,7 @@ function ZJCombatLog_Private_Reset()
 	ZJCombatLog_Private_ScreenChecked = {}
 	ZJCombatLog_Private_Recent        = {}
 	ZJCombatLog_Private_RecentCount   = 0
+	ZJCombatLog_Private_Thieving      = {}
 end
 
 -- The op403 screen is only on creatures while immunities are reported; have every creature checked again
@@ -861,9 +1118,12 @@ end
 function ZJCombatLog_Private_Forget(spriteID)
 	ZJCombatLog_Private_Tracked[spriteID] = nil
 	ZJCombatLog_Private_ScreenChecked[spriteID] = nil
+	ZJCombatLog_Private_Thieving[spriteID] = nil
 end
 
 EEex_Opcode_AddDeferredListsResolvedListener(ZJCombatLog_Private_OnListsResolved)
+EEex_Opcode_AddDeferredListsResolvedListener(ZJCombatLog_Private_CheckThieving)
+EEex_Action_AddSpriteStartedActionListener(ZJCombatLog_Private_OnStartedAction)
 EEex_GameState_AddDestroyedListener(ZJCombatLog_Private_Reset)
 
 EEex_Utility_NewScope(function()
