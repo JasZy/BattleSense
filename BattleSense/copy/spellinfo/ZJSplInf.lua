@@ -933,7 +933,10 @@ function ZJSpellInfo_Private_IsAimingAbility()
 	local state = chitin.m_pObjectGame.m_nState
 	if state ~= 1 and state ~= 2 then return false end
 
-	if ZJSpellInfo_Private_AttackButtonTypes[EEex_Actionbar_GetArray().m_nSelectedButton] then return false end
+	local selectedButton = EEex_Actionbar_GetArray().m_nSelectedButton
+	if ZJSpellInfo_Private_AttackButtonTypes[selectedButton] then return false end
+	-- The thieving cursor, (pick pockets, open locks, disarm), isn't a spell either, (Thieving Info and Lock Info)
+	if selectedButton == EEex_Actionbar_ButtonType.THIEVING then return false end
 
 	local cursor = chitin.m_pObjectCursor.nCurrentCursor
 	if cursor == 12 or (cursor == 101 and EEex.IsDefaultAttackCursor()) then return false end
