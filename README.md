@@ -196,7 +196,11 @@ The chances of the thieving skills, before you use them:
 - **Find Traps**: hover the Find Traps button to see the trap difficulty the skill finds
 - **Steal**: hover a store's Steal button to see the chance to steal from that store
 
-The game doesn't let you hide or set a snare while an enemy can see you, and the popup says when that is the case. The rules come from the community's tests of the 2.6 engine in "A Guide to Thieving Abilities" on the Beamdog forums.
+The game doesn't let you hide or set a snare while an enemy can see you, and the popup says when that is the case.
+
+A failed pickpocket or theft turns the victim hostile, and a failed snare can hurt the thief, so one failure counts. Their chances are in the "Bad Color" up to 50%, and from there blend into the "Good Color" at 100%. Hiding can be tried again, so any chance above 0% is in the "Good Color".
+
+The rules come from the community's tests of the 2.6 engine in "A Guide to Thieving Abilities" on the Beamdog forums.
 
 ![Thieving Info for Pick Pockets](docs/images/thieving-info-pick-pockets.jpg)
 

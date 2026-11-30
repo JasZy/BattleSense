@@ -82,6 +82,12 @@ function ZJThievingInfo_Private_FormatChance(chance)
 	return ZJThievingInfo_Private_Color(string.format("%d%%", chance), chance > 0)
 end
 
+-- A chance in percent for a try where one failure costs something, (the victim turns hostile, a snare hurts the
+-- thief): up to 50% in the "Bad Color", from there blending into the "Good Color" at 100%
+function ZJThievingInfo_Private_FormatRiskyChance(chance)
+	return ZJBarColors_BlendColorStr((chance - 50) / 50)..string.format("%d%%", chance).."^-"
+end
+
 -- The selected characters, (in selection order)
 function ZJThievingInfo_Private_GetCharacters()
 	local characters = {}
@@ -165,7 +171,7 @@ function ZJThievingInfo_Private_DescribePickPockets(target)
 			anyThief = true
 			local roll = targetSkill ~= 0 and string.format(ZJThievingInfo_Private_T("PickPocketsRollTarget"), skill, targetSkill)
 				or string.format(ZJThievingInfo_Private_T("PickPocketsRoll"), skill)
-			local line = string.format("%s: %s %s", sprite:getName(), ZJThievingInfo_Private_FormatChance(chance), roll)
+			local line = string.format("%s: %s %s", sprite:getName(), ZJThievingInfo_Private_FormatRiskyChance(chance), roll)
 			local slots = ZJThievingInfo_Private_DescribeSlots(skill)
 			if slots ~= nil then
 				line = line..", "..string.format(ZJThievingInfo_Private_T("PickPocketsSlots"), slots)
@@ -215,7 +221,7 @@ function ZJThievingInfo_Private_DescribeSnare(caster, resref)
 
 	local roll = luck ~= 0 and string.format(ZJThievingInfo_Private_T("SetTrapsRollLuck"), skill, luck)
 		or string.format(ZJThievingInfo_Private_T("SetTrapsRoll"), skill)
-	local lines = { string.format("%s: %s %s", caster:getName(), ZJThievingInfo_Private_FormatChance(chance), roll) }
+	local lines = { string.format("%s: %s %s", caster:getName(), ZJThievingInfo_Private_FormatRiskyChance(chance), roll) }
 
 	if ZJThievingInfo_Private_IsEnemyInView(caster) then
 		table.insert(lines, ZJThievingInfo_Private_Color(ZJThievingInfo_Private_T("SnareEnemyInView"), false))
@@ -384,7 +390,7 @@ function ZJThievingInfo_Private_DescribeSteal()
 
 	return table.concat({
 		string.format(ZJThievingInfo_Private_T("Steal"), difficulty),
-		string.format("%s: %s %s", sprite:getName(), ZJThievingInfo_Private_FormatChance(chance),
+		string.format("%s: %s %s", sprite:getName(), ZJThievingInfo_Private_FormatRiskyChance(chance),
 			string.format(ZJThievingInfo_Private_T("PickPocketsRollTarget"), skill, difficulty)),
 		ZJThievingInfo_Private_T("StealHostile"),
 	}, "\n")
