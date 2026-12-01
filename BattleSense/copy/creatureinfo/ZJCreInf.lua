@@ -1,5 +1,5 @@
 
--- The bar colors, (shared with Timer)
+-- The bar colors, (set in the Timer tab)
 Infinity_DoFile("ZJBarCol")
 -- The popup and its key, (shared by every module with a popup)
 Infinity_DoFile("ZJPopup")
@@ -217,18 +217,6 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CreatureInfo_TabTitle", f
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRowTimers_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
-		ZJBarColors_DisplayEntry("Attack",
-			"ZJBattleSense_Options_TRANSLATION_CreatureInfo_AttackBar",
-			"ZJBattleSense_Options_TRANSLATION_CreatureInfo_AttackBar_Description"),
-		ZJBarColors_DisplayEntry("Cast",
-			"ZJBattleSense_Options_TRANSLATION_CreatureInfo_CastBar",
-			"ZJBattleSense_Options_TRANSLATION_CreatureInfo_CastBar_Description"),
-		ZJBarColors_DisplayEntry("Contingency",
-			"ZJBattleSense_Options_TRANSLATION_CreatureInfo_ContingencyBar",
-			"ZJBattleSense_Options_TRANSLATION_CreatureInfo_ContingencyBar_Description"),
-		ZJBarColors_DisplayEntry("Modal",
-			"ZJBattleSense_Options_TRANSLATION_CreatureInfo_ModalBar",
-			"ZJBattleSense_Options_TRANSLATION_CreatureInfo_ModalBar_Description"),
 	},
 } end)
 

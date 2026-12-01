@@ -161,48 +161,6 @@ uiStrings["ZJBattleSense_TRANSLATION_BarColor_Blue"]   = "Blue"
 uiStrings["ZJBattleSense_TRANSLATION_BarColor_Purple"] = "Purple"
 uiStrings["ZJBattleSense_TRANSLATION_BarColor_Pink"]   = "Pink"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_AttackBar"] = "Attack Timer"
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_AttackBar_Description"] = [[
-The color of the attack bar, which the left panel shows while the creature under the cursor is attacking. Click to pick the next color, "Off" hides the bar.
-
-This indicator displays how far the creature is through its attack round. The white ticks mark the points in the round where it makes its attack rolls. The right panel's row timers use the same bar.
-
-The color is shared with the attack timer beside the party portraits, (Battle Sense: Timer).
-]]
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_CastBar"] = "Cast Timer"
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_CastBar_Description"] = [[
-The color of the cast bar, which the left panel shows while the creature under the cursor is casting a spell or is waiting to be able to use spells / items again. Click to pick the next color, "Off" hides the bar.
-
-This indicator displays the creature's cooldown for using spells / items. While a spell is being cast, a white tick marks the point where it is released. The right panel's row timers use the same bar.
-
-The color is shared with the cast timer beside the party portraits, (Battle Sense: Timer).
-]]
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ContingencyBar"] = "Contingency Timer"
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ContingencyBar_Description"] = [[
-The color of the contingency bar, which the left panel shows while the creature under the cursor has contingency effects. Click to pick the next color, "Off" hides the bar.
-
-This indicator displays the interval at which the creature's contingency conditions are checked.
-
-Note that some mods add contingency effects behind-the-scenes to implement certain behaviors - this may cause the contingency indicator to appear unexpectedly.
-
-The color is shared with the contingency timer beside the party portraits, (Battle Sense: Timer).
-]]
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ModalBar"] = "Modal Timer"
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ModalBar_Description"] = [[
-The color of the modal bar, which the left panel shows while the creature under the cursor is using a modal action. Click to pick the next color, "Off" hides the bar.
-
-This indicator displays the interval of the creature's modal action: bard song, turn undead, etc.
-
-The color is shared with the modal timer beside the party portraits, (Battle Sense: Timer).
-]]
-
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_RangeColor"] = "Range Color"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_RangeColor_Description"] = [[
@@ -230,7 +188,7 @@ The attack bar is displayed while the creature is attacking, and shows how far i
 
 The cast bar is displayed while the creature is casting a spell or is waiting to be able to use spells / items again. While a spell is being cast, a white tick marks the point where it is released.
 
-The bars have the colors set by "Attack Timer" and "Cast Timer", and a bar whose color is "Off" isn't shown here either.
+The bars have the colors set by "Attack Timer" and "Cast Timer" in the Timer tab, (Battle Sense: Timer), and a bar whose color is "Off" isn't shown here either.
 ]]
 
 -----------------
@@ -364,7 +322,7 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_SpellAreaColor"] = "Spell
 uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_SpellAreaColor_Description"] = [[
 The color of the area of a spell / item, and of a cone, (see "Show Areas"). Click to pick the next color.
 
-Pick the color of the "Cast Timer", (Timer and Creature Info), to match it.
+Pick the color of the "Cast Timer", (Timer), to match it.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ModalAreaColor"] = "Turn Undead / Find Traps Area Color"
@@ -372,7 +330,7 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ModalAreaColor"] = "Turn 
 uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ModalAreaColor_Description"] = [[
 The color of the area of turn undead and find traps, (see "Show Areas"). Click to pick the next color.
 
-Pick the color of the "Modal Timer", (Timer and Creature Info), to match it.
+Pick the color of the "Modal Timer", (Timer), to match it.
 ]]
 
 uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_Title"]              = "%s on %s"
@@ -464,7 +422,7 @@ The color of the cast bar next to party member portraits. Click to pick the next
 
 This indicator displays the cooldown for using spells / items.
 
-The color is shared with the creature info popup's cast timer, (Battle Sense: Creature Info).
+The creature info popup's cast timer uses this color too, (Battle Sense: Creature Info).
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_Timer_ShowCastMarker"] = "Show Cast Marker"
@@ -484,7 +442,7 @@ This indicator displays the interval at which contingency conditions are checked
 
 Note that some mods add contingency effects behind-the-scenes to implement certain behaviors - this may cause the contingency indicator to appear unexpectedly.
 
-The color is shared with the creature info popup's contingency timer, (Battle Sense: Creature Info).
+The creature info popup's contingency timer uses this color too, (Battle Sense: Creature Info).
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_Timer_ModalBar"] = "Modal Timer"
@@ -494,7 +452,7 @@ The color of the modal bar next to party member portraits. Click to pick the nex
 
 This indicator displays the interval of modal actions: find traps, turn undead, etc.
 
-The color is shared with the creature info popup's modal timer, (Battle Sense: Creature Info).
+The creature info popup's modal timer uses this color too, (Battle Sense: Creature Info).
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_Timer_AttackBar"] = "Attack Timer"
@@ -504,7 +462,7 @@ The color of the attack bar next to party member portraits. Click to pick the ne
 
 This indicator displays how far a party member is through their attack round.
 
-The color is shared with the creature info popup's attack timer, (Battle Sense: Creature Info).
+The creature info popup's attack timer uses this color too, (Battle Sense: Creature Info).
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_Timer_ShowAttackMarkers"] = "Show Attack Markers"
