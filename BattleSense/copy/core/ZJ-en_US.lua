@@ -397,7 +397,8 @@ uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_Excludes"]           = "Unaffecte
 
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Immune"] = "Immune"
 
--- The resistance lines of the effect list, "Fire 90%: Resist Fire and Cold 50%, Batalista's Passport 40%"
+-- The resistance lines of the effect list, "[fire icon] Fire -90%: Resist Fire and Cold -50%, Batalista's Passport -40%".
+-- The physical damage types show their armor class instead of their name, "[sword icon] AC:5 -50%".
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Fire"]        = "Fire"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Cold"]        = "Cold"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Electricity"] = "Electricity"
@@ -409,6 +410,8 @@ uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Piercing"]    = "Pi
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Missile"]     = "Missile"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Magic"]       = "Magic resistance"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ResistanceOther"]        = "other"
+-- The armor class against a physical damage type, in front of its resistance: "[sword icon] AC:5 -50%"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ArmorClass"]             = "AC:%d"
 
 -- A spell listed with the items that give a condition of the same name, "Protection From Fire: spell (0,9), Batalista's Passport"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_EffectSpell"] = "spell"

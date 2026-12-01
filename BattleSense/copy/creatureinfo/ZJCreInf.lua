@@ -1725,22 +1725,27 @@ end
 -- The highest a resistance can be, (the engine keeps it in a signed byte)
 ZJCreatureInfo_Private_MaxResistance = 127
 
--- The resistances that get a line in the effect list: [opcode] = { stat field, string key, order, icon, weapon icon }.
+-- The resistances that get a line in the effect list:
+--   [opcode] = { stat field, string key, order, icon, weapon icon, armor class modifier field }.
 -- The icon is the frame in ZJCREELM.BAM, (false: it has none), the weapon icon that of the physical damage types, (an
 -- icon of ZJCreatureInfo_Private_DamageTypeIcons, false: it has none). Magic fire / magic cold aren't listed, they go
--- with fire / cold.
+-- with fire / cold. The physical damage types also show the creature's armor class against them, (its armor class plus
+-- the modifier), so they always get a line, and come first.
 ZJCreatureInfo_Private_ResistanceOpcodes = {
-	[30]  = { "m_nResistFire",        "Fire",        1,  0,     false },
-	[28]  = { "m_nResistCold",        "Cold",        2,  1,     false },
-	[29]  = { "m_nResistElectricity", "Electricity", 3,  2,     false },
-	[27]  = { "m_nResistAcid",        "Acid",        4,  3,     false },
-	[173] = { "m_nResistPoison",      "Poison",      5,  5,     false },
-	[86]  = { "m_nResistSlashing",    "Slashing",    6,  false, 0     },
-	[87]  = { "m_nResistCrushing",    "Crushing",    7,  false, 1     },
-	[88]  = { "m_nResistPiercing",    "Piercing",    8,  false, 2     },
-	[89]  = { "m_nResistMissile",     "Missile",     9,  false, 3     },
-	[166] = { "m_nResistMagic",       "Magic",       10, 4,     false },
+	[86]  = { "m_nResistSlashing",    "Slashing",    1,  false, 0,     "m_nACSlashingMod" },
+	[87]  = { "m_nResistCrushing",    "Crushing",    2,  false, 1,     "m_nACCrushingMod" },
+	[88]  = { "m_nResistPiercing",    "Piercing",    3,  false, 2,     "m_nACPiercingMod" },
+	[89]  = { "m_nResistMissile",     "Missile",     4,  false, 3,     "m_nACMissileMod"  },
+	[30]  = { "m_nResistFire",        "Fire",        5,  0,     false, false             },
+	[28]  = { "m_nResistCold",        "Cold",        6,  1,     false, false             },
+	[29]  = { "m_nResistElectricity", "Electricity", 7,  2,     false, false             },
+	[27]  = { "m_nResistAcid",        "Acid",        8,  3,     false, false             },
+	[173] = { "m_nResistPoison",      "Poison",      9,  5,     false, false             },
+	[166] = { "m_nResistMagic",       "Magic",       10, 4,     false, false             },
 }
+
+-- Magic resistance is a chance to shrug a spell off, not less damage: it keeps its name and its percentage as it is
+ZJCreatureInfo_Private_MagicResistanceOpcode = 166
 
 -- The menu has this many icon items for the resistance lines, (the resistances with an element icon), and this many for
 -- the ones with a weapon icon
@@ -1748,11 +1753,17 @@ ZJCreatureInfo_Private_MaxEffectIcons = 6
 ZJCreatureInfo_Private_MaxEffectWeaponIcons = 4
 
 -- A line per resistance the creature has, in the order of ZJCreatureInfo_Private_ResistanceOpcodes, as { text, icon }:
--- "Fire 90%: Resist Fire and Cold 50%, Batalista's Passport 40%", and the element's icon, (the frame in ZJCREELM.BAM),
--- or for a physical damage type its weapon icon, ({ ["weapon"] = icon }), or false. `sources` is resistanceSources of
--- ZJCreatureInfo_Private_GetSpellEffectNames(). What the named sources don't account for, (the creature's own
--- resistance, a source without a name), is "other"; without any named source the line is only the total, "Magic
--- resistance 60%". A resistance with a total of 0% isn't listed.
+-- "[fire icon] Fire -90%: Resist Fire and Cold -50%, Batalista's Passport -40%", and the element's icon, (the frame in
+-- ZJCREELM.BAM), or for a physical damage type its weapon icon, ({ ["weapon"] = icon }), or false. The total is what
+-- it does to the damage, as behind a weapon's damage, (marked by ZJCreatureInfo_Private_FormatResistance() for
+-- coloring, the name stays in the text's own color). `sources` is resistanceSources
+-- of ZJCreatureInfo_Private_GetSpellEffectNames(). What the named sources don't account for, (the creature's own
+-- resistance, a source without a name), is "other"; without any named source the line is only the total. A resistance
+-- with a total of 0% isn't listed. Magic resistance is "Magic resistance 60%", (see
+-- ZJCreatureInfo_Private_MagicResistanceOpcode).
+--
+-- A physical damage type is always listed, with the creature's armor class against it in front of the resistance:
+-- "[sword icon] AC:5 -50%: Shield of Balduran -10%, other -40%", or only "[sword icon] AC:5" without resistance.
 function ZJCreatureInfo_Private_GetResistanceLines(stats, sources)
 
 	-- Every resistance the creature has, also its own, (a drow's magic resistance), not only what effects change
@@ -1769,7 +1780,12 @@ function ZJCreatureInfo_Private_GetResistanceLines(stats, sources)
 	for _, opcode in ipairs(opcodes) do
 		local info = ZJCreatureInfo_Private_ResistanceOpcodes[opcode]
 		local total = stats[info[1]]
-		if type(total) == "number" and total ~= 0 then
+		local armorClass = nil
+		if info[6] ~= false then
+			local base, mod = stats.m_nArmorClass, stats[info[6]]
+			if type(base) == "number" and type(mod) == "number" then armorClass = base + mod end
+		end
+		if type(total) == "number" and (total ~= 0 or armorClass ~= nil) then
 
 			local parts = {}
 			local seenNames = {}   -- [source name] = its part in `parts`
@@ -1794,22 +1810,39 @@ function ZJCreatureInfo_Private_GetResistanceLines(stats, sources)
 				end
 			end
 
+			-- A damage resistance is shown as what it does to the damage, (50 => "-50%"), magic resistance as it is
+			local isMagicResistance = opcode == ZJCreatureInfo_Private_MagicResistanceOpcode
+			local formatAmount = function(amount)
+				return string.format("%d%%", isMagicResistance and amount or -amount)
+			end
+
 			local texts = {}
 			for _, part in ipairs(parts) do
 				if part.amount == nil then
 					table.insert(texts, part.name)
 				elseif part.amount ~= 0 then
-					table.insert(texts, string.format("%s %d%%", part.name, part.amount))
+					table.insert(texts, part.name.." "..formatAmount(part.amount))
 				end
 			end
 			-- The engine keeps a resistance in a signed byte: above 127 the rest is lost, which isn't "other"
 			local capped = total >= ZJCreatureInfo_Private_MaxResistance and (accounted == nil or accounted > total)
-			-- Without a named source the total speaks for itself: "Magic resistance 60%", not "...: other 60%"
+			-- Without a named source the total speaks for itself: "-60%", not "-60%: other -60%"
 			if #parts > 0 and accounted ~= nil and total ~= accounted and not capped then
-				table.insert(texts, string.format("%s %d%%", uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ResistanceOther"], total - accounted))
+				table.insert(texts, uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ResistanceOther"].." "..formatAmount(total - accounted))
 			end
 
-			local label = string.format("%s %d%%", uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_"..info[2]], total)
+			local label
+			if isMagicResistance then
+				label = string.format("%s %d%%", uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_"..info[2]], total)
+			else
+				local resistanceStr = total ~= 0 and ZJCreatureInfo_Private_FormatResistance(total) or nil
+				if armorClass ~= nil then
+					label = string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ArmorClass"], armorClass)
+					if resistanceStr then label = label.." "..resistanceStr end
+				else
+					label = uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_"..info[2]].." "..resistanceStr
+				end
+			end
 			if capped then
 				label = label.." "..uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ResistanceMax"]
 			end
@@ -2913,6 +2946,9 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		local lines = {}
 		local indent = nil
 		for i, lineText in ipairs(spellEffectNames) do
+			-- A resistance takes damage away, ("-50%" in the "Bad Color"), a negative one adds it, ("+25%" in the
+			-- "Good Color"), as behind a weapon's damage
+			lineText = ZJCreatureInfo_Private_ColorResistance(lineText, worseColorStr, betterColorStr, "")
 			local icon = spellEffectIcons[i]
 			if icon ~= nil then
 				if indent == nil then
