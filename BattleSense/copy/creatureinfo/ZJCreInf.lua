@@ -2087,6 +2087,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 
 	-- The left panel's header has the target's name and what it attacks with, the right panel's header has the text below
 	local labelTexts = { "", "" }
+	local targetDefensesText = "" -- The target's stoneskins and mirror images, "Mirror images: 5"
 
 	-- The right panel's header shows what stands between the attacks on the target and its hit points
 	do
@@ -2108,8 +2109,9 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 			return table.concat(defenses, ", ")
 		end)
 
+		-- Listed below the armor class line, (see "Lay out spell effects"), the right header's own line stays empty
 		if ok then
-			labelTexts[2] = defensesStr
+			targetDefensesText = defensesStr
 		end
 	end
 
@@ -2735,8 +2737,8 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		tallestRowHeight = math.max(tallestRowHeight, build.tallestRowHeight)
 	end
 
-	-- The target's name is the left header's first line, its attack lines are below it. The right header has the
-	-- defenses on that line, its spell effects start right below it.
+	-- The target's name is the left header's first line, its attack lines are below it. The right header's line is
+	-- empty, its spell effects, (armor class, defenses, spells), start at the top.
 	-- `targetNameW` and `headerTextH` used in layout
 	local targetNameW = 0
 
@@ -3052,6 +3054,11 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		table.insert(lines, lineText)
 	end
 
+	-- The stoneskins and mirror images below it
+	if targetDefensesText ~= "" then
+		table.insert(lines, targetDefensesText)
+	end
+
 	-- The resistance lines start with spaces where their element's icon goes, (a line without an icon too, so they
 	-- line up)
 	for i, lineText in ipairs(spellEffectNames) do
@@ -3164,7 +3171,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	-- The left header's lines are followed by its target bars, the right header's line by its spell effects, the
 	-- separator is below whichever side is taller
 	-- `headerHorizontalSepY` and `infoListY` used in layout
-	-- Without defenses, the right header's line is empty and the spell effects take its place
+	-- The right header's line is empty, (the defenses are below the armor class line), the spell effects take its place
 	-- `spellEffectsY` used in layout
 	local rightHeaderLineH = labelTexts[2] ~= "" and maxHeaderLabelH or 0
 	local spellEffectsY = headerY + rightHeaderLineH
