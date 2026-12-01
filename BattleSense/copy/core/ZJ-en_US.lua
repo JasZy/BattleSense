@@ -386,7 +386,7 @@ uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Piercing"]    = "Pi
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Missile"]     = "Missile"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Magic"]       = "Magic resistance"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ResistanceOther"]        = "other"
--- The first line of the effect list: the armor class against each physical damage type, "AC: [sword icon]:5 [mace icon]:3 ..."
+-- The first line of the effect list: the armor class against each physical damage type, "AC: [sword icon]:5 [mace icon][fist icon]:3 ... [sling icon]:4"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ArmorClass"]             = "AC:"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ArmorClassValue"]        = ":%d"
 -- Below the creature's name in the left panel: the THAC0, ("THAC0: 3", or "THAC0: 3 / 5" with an off-hand weapon), and the

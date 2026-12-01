@@ -1766,21 +1766,27 @@ ZJCreatureInfo_Private_ResistanceOpcodes = {
 	[166] = { "m_nResistMagic",       "Magic",       10, 4,     false },
 }
 
--- The physical damage types of the armor class line, in order: { weapon icon, the armor class modifier field }. The
+-- The physical damage types of the armor class line, in order: { weapon icons, the armor class modifier field }. The
 -- creature's armor class against a type is its armor class plus the modifier.
+--
+-- The roll picks the modifier by the ITM damage type, (EEex's copy of it, adjustFakeAttackRoll() in InfinityLoader's
+-- EEex.cpp): a fist, (non-lethal), uses the crushing one, so it shares the mace's value, (their icons side by side). Sling
+-- bullets, (blunt missile), get no modifier at all, they are against the plain armor class: the sling, without a field.
 ZJCreatureInfo_Private_ArmorClassTypes = {
-	{ 0, "m_nACSlashingMod" },
-	{ 1, "m_nACCrushingMod" },
-	{ 2, "m_nACPiercingMod" },
-	{ 3, "m_nACMissileMod"  },
+	{ { 0 },    "m_nACSlashingMod" },
+	{ { 1, 5 }, "m_nACCrushingMod" },
+	{ { 2 },    "m_nACPiercingMod" },
+	{ { 3 },    "m_nACMissileMod"  },
+	{ { 4 },    nil                },
 }
 
--- The creature's armor class against each physical damage type, as an array of { weapon icon, armor class }, (see
+-- The creature's armor class against each physical damage type, as an array of { weapon icons, armor class }, (see
 -- ZJCreatureInfo_Private_ArmorClassTypes), a type that can't be read left out
 function ZJCreatureInfo_Private_GetArmorClasses(stats)
 	local armorClasses = {}
 	for _, entry in ipairs(ZJCreatureInfo_Private_ArmorClassTypes) do
-		local base, mod = stats.m_nArmorClass, stats[entry[2]]
+		local base = stats.m_nArmorClass
+		local mod = entry[2] == nil and 0 or stats[entry[2]]
 		if type(base) == "number" and type(mod) == "number" then
 			table.insert(armorClasses, { entry[1], base + mod })
 		end
@@ -1810,7 +1816,7 @@ ZJCreatureInfo_Private_MagicResistanceOpcode = 166
 -- The menu has this many icon items for the resistance lines, (the resistances with an element icon), and this many for
 -- the weapon icons, (the armor class line and the physical resistance lines)
 ZJCreatureInfo_Private_MaxEffectIcons = 6
-ZJCreatureInfo_Private_MaxEffectWeaponIcons = 8
+ZJCreatureInfo_Private_MaxEffectWeaponIcons = 10 -- 6 on the armor class line, 4 physical resistances
 
 -- A line per resistance the creature has, in the order of ZJCreatureInfo_Private_ResistanceOpcodes, as { text, icon }:
 -- "[fire icon] Fire -90%: Resist Fire and Cold -50%, Batalista's Passport -40%", and the element's icon, (the frame in
@@ -3034,10 +3040,14 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		local lineText = uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ArmorClass"]
 		for _, entry in ipairs(targetArmorClasses) do
 			lineText = lineText.." "
-			if #spellEffectWeaponIconSlots < ZJCreatureInfo_Private_MaxEffectWeaponIcons then
-				table.insert(spellEffectWeaponIconSlots, { entry[1], #lines + 1, measureStart(lineText) })
+			-- Damage types that share a value, (mace and fist), have their icons side by side
+			for _, icon in ipairs(entry[1]) do
+				if #spellEffectWeaponIconSlots < ZJCreatureInfo_Private_MaxEffectWeaponIcons then
+					table.insert(spellEffectWeaponIconSlots, { icon, #lines + 1, measureStart(lineText) })
+				end
+				lineText = lineText..getIconIndent()
 			end
-			lineText = lineText..getIconIndent()..string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ArmorClassValue"], entry[2])
+			lineText = lineText..string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ArmorClassValue"], entry[2])
 		end
 		table.insert(lines, lineText)
 	end
