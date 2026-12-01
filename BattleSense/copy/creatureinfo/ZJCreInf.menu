@@ -657,6 +657,16 @@ menu
 		scaleToClip
 	}
 
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectIcon6"
+		enabled "ZJCreatureInfo_Private_Menu_EffectIcons[6] ~= nil"
+		area 0 0 -1 -1
+		bam "ZJCREELM"
+		frame lua "ZJCreatureInfo_Private_Menu_EffectIcons[6] or 0"
+		scaleToClip
+	}
+
 	-- The weapon icons in front of the physical resistance lines, (ZJCreatureInfo_Private_MaxEffectWeaponIcons), one label
 	-- per color, (ZJCREDMG.BAM tinted, in the color of the party's attacks), and the shading and highlights, (ZJCREDMH.BAM)
 	label

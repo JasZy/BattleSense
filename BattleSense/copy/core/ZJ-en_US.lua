@@ -507,7 +507,7 @@ The ticks move with the character's weapon speed, which the engine decides at th
 uiStrings["ZJBattleSense_Options_TRANSLATION_Timer_ShowResistRings"] = "Show Resistance Rings"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_Timer_ShowResistRings_Description"] = [[
-Adds a ring beside the portrait for every element the character has resistance to, and for magic resistance. From top to bottom: fire, cold, electricity, acid, and magic, each displayed as its protection icon.
+Adds a ring beside the portrait for every element the character has resistance to, for poison resistance, and for magic resistance. From top to bottom: fire, cold, electricity, acid, poison, and magic, each displayed as its protection icon.
 
 The part of the ring in the "Good Color", starting at the top and going clockwise, displays the resistance percentage, the rest is in the "Bad Color", (both in the "Battle Sense Modules" tab). The ring is completely in the "Good Color" at 100% or more, and isn't shown at 0%.
 ]]

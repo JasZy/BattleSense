@@ -541,7 +541,8 @@ ZJCreatureInfo_Private_DamageTypeIcons = {
 }
 
 -- op12 damage type => { the icon of its element, the resistance stat of the target that applies to it }
--- The icon is the frame in ZJCREELM.BAM: 0 = fire, 1 = cold, 2 = electricity, 3 = acid, 4 = magic
+-- The icon is the frame in ZJCREELM.BAM: 0 = fire, 1 = cold, 2 = electricity, 3 = acid, 4 = magic, 5 = poison, (the
+-- middle of the game's Protection From Fire / Cold / Electricity / Acid / Magic / Poison portrait icons)
 ZJCreatureInfo_Private_EffectDamageTypeIcons = {
 	[0x8]   = { 0, "m_nResistFire" },
 	[0x200] = { 0, "m_nResistMagicFire" },
@@ -550,6 +551,7 @@ ZJCreatureInfo_Private_EffectDamageTypeIcons = {
 	[0x4]   = { 2, "m_nResistElectricity" },
 	[0x1]   = { 3, "m_nResistAcid" },
 	[0x40]  = { 4, "m_nResistMagic" },
+	[0x20]  = { 5, "m_nResistPoison" },
 }
 
 ZJCreatureInfo_Private_MaxHandIcons = 2 -- The menu has this many damage type icons, and this many extra damage icons, per hand
@@ -1732,7 +1734,7 @@ ZJCreatureInfo_Private_ResistanceOpcodes = {
 	[28]  = { "m_nResistCold",        "Cold",        2,  1,     false },
 	[29]  = { "m_nResistElectricity", "Electricity", 3,  2,     false },
 	[27]  = { "m_nResistAcid",        "Acid",        4,  3,     false },
-	[173] = { "m_nResistPoison",      "Poison",      5,  false, false },
+	[173] = { "m_nResistPoison",      "Poison",      5,  5,     false },
 	[86]  = { "m_nResistSlashing",    "Slashing",    6,  false, 0     },
 	[87]  = { "m_nResistCrushing",    "Crushing",    7,  false, 1     },
 	[88]  = { "m_nResistPiercing",    "Piercing",    8,  false, 2     },
@@ -1742,7 +1744,7 @@ ZJCreatureInfo_Private_ResistanceOpcodes = {
 
 -- The menu has this many icon items for the resistance lines, (the resistances with an element icon), and this many for
 -- the ones with a weapon icon
-ZJCreatureInfo_Private_MaxEffectIcons = 5
+ZJCreatureInfo_Private_MaxEffectIcons = 6
 ZJCreatureInfo_Private_MaxEffectWeaponIcons = 4
 
 -- A line per resistance the creature has, in the order of ZJCreatureInfo_Private_ResistanceOpcodes, as { text, icon }:

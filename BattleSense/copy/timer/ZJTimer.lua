@@ -200,7 +200,7 @@ EEex_Menu_AddMainFileLoadedListener(function()
 			for i = 1, #ZJTimer_Private_ResistRingStats do
 				local ringEntry = ZJTimer_Private_CreateInstance(ZJTimer_Private_InjectingMenu, "ZJTimer_Menu_TEMPLATE_ResistIcon", nil, nil, size, size)
 				ringEntry.enabled = false
-				ringEntry.frame = i - 1 -- The element's icon in ZJCREELM.BAM
+				ringEntry.frame = ZJTimer_Private_ResistRingStats[i][2] -- The element's icon in ZJCREELM.BAM
 				ringEntry.unresisted = ZJTimer_Private_CreateColorInstances(ZJTimer_Private_InjectingMenu, "ZJTimer_Menu_TEMPLATE_ResistUnresisted", size, size)
 				ringEntry.resisted = ZJTimer_Private_CreateColorInstances(ZJTimer_Private_InjectingMenu, "ZJTimer_Menu_TEMPLATE_ResistResisted", size, size)
 				backgroundEntry.resistRings[i] = ringEntry
@@ -348,8 +348,15 @@ end
 -- Resistance Rings --
 ----------------------
 
--- Derived stats field read for each ring, the index - 1 is the frame of the element's icon in ZJCREELM.BAM
-ZJTimer_Private_ResistRingStats = { "m_nResistFire", "m_nResistCold", "m_nResistElectricity", "m_nResistAcid", "m_nResistMagic" }
+-- Each ring from top to bottom: { derived stats field read, frame of the element's icon in ZJCREELM.BAM }
+ZJTimer_Private_ResistRingStats = {
+	{ "m_nResistFire",        0 },
+	{ "m_nResistCold",        1 },
+	{ "m_nResistElectricity", 2 },
+	{ "m_nResistAcid",        3 },
+	{ "m_nResistPoison",      5 },
+	{ "m_nResistMagic",       4 },
+}
 ZJTimer_Private_ResistRingSize = 13 -- Same as the portrait icons in STATES.BAM, which the rings are made from
 ZJTimer_Private_ResistRingGap = 2
 ZJTimer_Private_ResistRingMaxFrame = 60 -- ZJTRRING.BAM frame N has N/60 of the ring, clockwise from the top
@@ -369,7 +376,7 @@ function ZJTimer_Private_DisableResistRings(backgroundEntry)
 	end
 end
 
--- Shows a ring for every resistance, (the elements and magic), the sprite has. The ring is fully in the "resisted"
+-- Shows a ring for every resistance, (the elements, poison and magic), the sprite has. The ring is fully in the "resisted"
 -- color at 100% or more and isn't shown at 0% or less. `stripLeftX` is the left edge of the timer bars beside the
 -- portrait.
 function ZJTimer_Private_UpdateResistRings(sprite, backgroundEntry, stripLeftX)
@@ -392,7 +399,7 @@ function ZJTimer_Private_UpdateResistRings(sprite, backgroundEntry, stripLeftX)
 
 	for i, ringEntry in ipairs(backgroundEntry.resistRings) do
 
-		local percentage = stats[ZJTimer_Private_ResistRingStats[i]]
+		local percentage = stats[ZJTimer_Private_ResistRingStats[i][1]]
 
 		if percentage > 0 then
 
