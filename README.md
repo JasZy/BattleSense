@@ -50,15 +50,15 @@ All settings are in the game under **Options > EEex Options**:
 
 ### Creature Info
 
-Hover an enemy, or a neutral creature with the attack cursor. The popup shows the creature's damage, mirror images, stoneskins and the spells affecting it at the top. Below that is a row for each selected character:
+Hover an enemy, or a neutral creature with the attack cursor. The popup shows the creature's THAC0 and damage at the top left, its armor class, mirror images, stoneskins and the spells affecting it at the top right. Below that is a row for each selected character:
 
 - The roll they need to hit (or the chance as a percentage), with their weapon's damage type as an icon
 - Their damage per hit and extra on-hit damage, with the creature's resistance to each
 - `Immune` when the creature can't be hurt by that weapon
-- The distance to the creature, the weapon's reach and how far they have to walk: `16 (range 3) walk 13`
+- How far they have to walk before they can attack, when out of reach: `walk 13`
 - A bar for their attack round or spell casting
 
-The left column is the other direction: the roll the creature needs to hit each of your characters.
+The left column is the other direction: the creature's THAC0 and damage, and the roll it needs to hit each of your characters.
 
 The top also lists the creature's lasting conditions and resistances from items and innate abilities, with where they come from: `Free Action: Ring of Free Action`.
 

@@ -479,26 +479,18 @@ function ZJCreatureInfo_Private_GetWeaponRange(sprite)
 	return range
 end
 
--- Returns the text of the distance column for `sprite` attacking `targetSprite`, e.g. "14 (range 3) walk 11", or ""
-function ZJCreatureInfo_Private_GetAttackReachText(sprite, targetSprite, dimColorStr, walkColorStr)
+-- Returns the text of the distance column for `sprite` attacking `targetSprite`: how far it has to walk before it can
+-- attack, e.g. "walk 11", or "" if it can attack from where it is
+function ZJCreatureInfo_Private_GetAttackReachText(sprite, targetSprite, walkColorStr)
 
 	local ok, distance, reach, sight = pcall(ZJCreatureInfo_Private_GetAttackReach, sprite, targetSprite)
 	if not ok or distance == nil then return "" end
 
-	local text
-	if sight ~= nil then
-		text = string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_DistanceSight"], distance, reach, sight)
-		reach = sight
-	else
-		text = string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Distance"], distance, reach)
-	end
+	-- It has to see its target too
+	if sight ~= nil then reach = sight end
 
-	text = dimColorStr..text
-	if distance > reach then
-		text = string.format("%s %s%s", text, walkColorStr,
-			string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Walk"], distance - reach))
-	end
-	return text
+	if distance <= reach then return "" end
+	return walkColorStr..string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Walk"], distance - reach)
 end
 
 function ZJCreatureInfo_Private_GetWeaponHitChance(sourceSprite, targetSprite, leftHand)
@@ -653,8 +645,8 @@ function ZJCreatureInfo_Private_NoExtraTexts()
 	return texts
 end
 
--- A resistance that takes damage away is shown in the "Bad Color", one that adds damage, (a negative resistance), in the
--- "Good Color".
+-- The colors are seen from the player: a resistance that takes damage away is shown in the "Bad Color" on an enemy, in
+-- the "Good Color" on the party's side, a negative resistance, (it adds damage), the other way around.
 -- The colors depend on the row the text ends up in, (a greyed out row has darker colors), so the text is marked
 -- here and colored by ZJCreatureInfo_Private_ColorResistance().
 ZJCreatureInfo_Private_ResistanceLessStart = "\1"
@@ -2124,8 +2116,8 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		end
 	end
 
-	-- Above them: the target's armor class against each physical damage type, its THAC0, and its damage, (see "Lay out
-	-- spell effects")
+	-- Above them: the target's armor class against each physical damage type, (see "Lay out spell effects"). Its THAC0
+	-- and damage are in the left panel's header, (see "Lay out attack lines").
 	local targetArmorClasses = {}
 	do
 		local ok, armorClasses = pcall(function()
@@ -2141,7 +2133,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	end
 
 	-- The target is the attacker on every row of the left panel, so what it attacks with isn't repeated on the rows.
-	-- It is on the damage line of the right panel's header, (see "Lay out spell effects"): the spell it is casting / the
+	-- It is on the damage line below the target's name, (see "Lay out attack lines"): the spell it is casting / the
 	-- item it is using, or else, for each hand, its weapon damage, the icons of the damage type(s) and the extra damage.
 	--
 	-- `targetAttackHands` => Array of { text, icons, extras, extraIcons, textX, textW, iconsX, extraXs, extraWs,
@@ -2246,12 +2238,22 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	-- the target isn't attacking / casting at, on the right, the rows of the creatures that aren't attacking / casting
 	-- at the target. A creature that is being attacked without fighting back is white on the left and grey on the right.
 	local dimColorStr       = "^0xFF808080"
-	-- The "Good Color" / "Bad Color" options, (ZJBarCol.lua): the resistances that add / take away damage, and how
-	-- far a creature has to walk before it can attack, (worse, as Spell Info's)
+	-- The "Good Color" / "Bad Color" options, (ZJBarCol.lua). The colors are seen from the player: what is good for the
+	-- party's side, (the party and its summons / allies), is in the "Good Color", what is good for the other side in the
+	-- "Bad Color". So the resistances of an enemy are in the "Bad Color", those of a party member in the "Good Color".
 	local betterColorStr    = ZJBarColors_BetterColorStr(false)
 	local dimBetterColorStr = ZJBarColors_BetterColorStr(true)
 	local worseColorStr     = ZJBarColors_WorseColorStr(false)
 	local dimWorseColorStr  = ZJBarColors_WorseColorStr(true)
+
+	local targetIsFriendly = ZJCreatureInfo_Private_IsCompactTarget(targetSprite)
+	ZJCreatureInfo_Private_Menu_TargetIsFriendly = targetIsFriendly
+
+	-- The target's resistance that takes damage away / a negative one that adds it, (ZJCreatureInfo_Private_ColorResistance())
+	local resistLessColorStr    = targetIsFriendly and betterColorStr    or worseColorStr
+	local dimResistLessColorStr = targetIsFriendly and dimBetterColorStr or dimWorseColorStr
+	local resistMoreColorStr    = targetIsFriendly and worseColorStr     or betterColorStr
+	local dimResistMoreColorStr = targetIsFriendly and dimWorseColorStr  or dimBetterColorStr
 
 	-- The "Immunity Color" option. When Off, there is nothing to color: ZJCreatureInfo_Private_GetWeaponHitChance()
 	-- leaves the immunity out, (as it leaves the resistances out with "Show Resistances" off).
@@ -2344,7 +2346,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		end
 
 		weaponDamageStr = ZJCreatureInfo_Private_ColorResistance(weaponDamageStr,
-			dim and dimWorseColorStr or worseColorStr, dim and dimBetterColorStr or betterColorStr, colorStr)
+			dim and dimResistLessColorStr or resistLessColorStr, dim and dimResistMoreColorStr or resistMoreColorStr, colorStr)
 
 		return rollStr..hitDamageGapStr..weaponDamageStr, rollStr, colorStr..weaponDamageStr, false
 	end
@@ -2569,7 +2571,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 					for _, handDisplay in pairs({ rightHandDisplay, leftHandDisplay }) do
 						for part, text in ipairs(handDisplay.extraTexts) do
 							handDisplay.extraTexts[part] = ZJCreatureInfo_Private_ColorResistance(text,
-								dim and dimWorseColorStr or worseColorStr, dim and dimBetterColorStr or betterColorStr, dim and dimColorStr or "")
+								dim and dimResistLessColorStr or resistLessColorStr, dim and dimResistMoreColorStr or resistMoreColorStr, dim and dimColorStr or "")
 						end
 					end
 				end
@@ -2595,8 +2597,12 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 
 				-- The right panel ends with how far the creature is from the target, and how far it can attack it from
 				if showDistance and not reverse and not compact then
-					local reachString = ZJCreatureInfo_Private_GetAttackReachText(attackerSprite, defenderSprite,
-						dim and dimColorStr or "", dim and dimWorseColorStr or worseColorStr)
+					-- Having to walk first is bad for the attacker: the "Bad Color" for the party's side
+					local attackerIsFriendly = ZJCreatureInfo_Private_IsCompactTarget(attackerSprite)
+					local walkColorStr = attackerIsFriendly
+						and (dim and dimWorseColorStr or worseColorStr)
+						or  (dim and dimBetterColorStr or betterColorStr)
+					local reachString = ZJCreatureInfo_Private_GetAttackReachText(attackerSprite, defenderSprite, walkColorStr)
 					entry[reachEntryIndex] = reachString
 					if reachString ~= "" then
 						build.reachW = math.max(build.reachW, (measure(reachString)))
@@ -2720,8 +2726,8 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		tallestRowHeight = math.max(tallestRowHeight, build.tallestRowHeight)
 	end
 
-	-- The target's name is the left header's only line. The right header has the defenses on that line, its spell
-	-- effects start right below it.
+	-- The target's name is the left header's first line, its attack lines are below it. The right header has the
+	-- defenses on that line, its spell effects start right below it.
 	-- `targetNameW` and `headerTextH` used in layout
 	local targetNameW = 0
 
@@ -2994,7 +3000,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	----------------------------------
 
 	-- Below the right panel's header, one per line: the target's armor class against each physical damage type,
-	-- "AC: [sword]:5 [mace]:3 [spear]:5 [bow]:5", its THAC0, its damage, its resistances, and the spells affecting it.
+	-- "AC: [sword]:5 [mace]:3 [spear]:5 [bow]:5", its resistances, and the spells affecting it.
 	-- A line that is wider than the panel widens it.
 	-- `spellEffectsText`, `spellEffectsW` and `spellEffectsH` used in layout
 	local spellEffectsText = ""
@@ -3003,8 +3009,6 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	local spellEffectsLineH = 0
 	local spellEffectIconSlots = {}       -- Array of { frame, line index }, the element icons in front of the resistance lines
 	local spellEffectWeaponIconSlots = {} -- Array of { icon, line index, x }, the weapon icons, x from the start of the line
-	local damageLineIndex = nil           -- The line the target's damage, (targetAttackHands), is drawn on
-	local damageLineX = 0                 -- Where on that line the damage starts
 
 	-- Spaces where an icon goes
 	local iconIndent = nil
@@ -3035,25 +3039,12 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		table.insert(lines, lineText)
 	end
 
-	if targetTHAC0Text ~= nil then
-		table.insert(lines, string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_THAC0"], targetTHAC0Text))
-	end
-
-	-- A spell / item the target is using takes the place of its damage, without the label
-	if #targetAttackHands > 0 then
-		-- (A space keeps the line, an empty one could be dropped)
-		local lineText = targetIsCasting and " " or uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Damage"].." "
-		table.insert(lines, lineText)
-		damageLineIndex = #lines
-		damageLineX = targetIsCasting and 0 or measureStart(lineText)
-	end
-
 	-- The resistance lines start with spaces where their element's icon goes, (a line without an icon too, so they
 	-- line up)
 	for i, lineText in ipairs(spellEffectNames) do
-		-- A resistance takes damage away, ("-50%" in the "Bad Color"), a negative one adds it, ("+25%" in the
-		-- "Good Color"), as behind a weapon's damage
-		lineText = ZJCreatureInfo_Private_ColorResistance(lineText, worseColorStr, betterColorStr, "")
+		-- A resistance takes damage away, ("-50%"), a negative one adds it, ("+25%"), colored for the target's side as
+		-- behind a weapon's damage
+		lineText = ZJCreatureInfo_Private_ColorResistance(lineText, resistLessColorStr, resistMoreColorStr, "")
 		local lineIndex = #lines + 1
 		local icon = spellEffectIcons[i]
 		if icon ~= nil then
@@ -3069,12 +3060,8 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 
 	if #lines > 0 then
 
-		for i, lineText in ipairs(lines) do
-			local lineW = measure(lineText)
-			if i == damageLineIndex then
-				lineW = damageLineX + targetAttackW
-			end
-			spellEffectsW = math.max(spellEffectsW, lineW)
+		for _, lineText in ipairs(lines) do
+			spellEffectsW = math.max(spellEffectsW, (measure(lineText)))
 		end
 
 		-- Room for rounding, so the engine doesn't wrap a line that just fits a second time
@@ -3101,6 +3088,60 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	ZJCreatureInfo_Private_Menu_SpellEffects = spellEffectsText
 	ZJCreatureInfo_Private_Menu_SpellEffectsUD.text.point = fontPoint
 
+	----------------------------------
+	--      Lay out attack lines     --
+	----------------------------------
+
+	-- Attacks are on the left, defenses on the right: below the target's name in the left panel's header, its THAC0
+	-- and its damage, (what it attacks with, see targetAttackHands, is drawn on the damage line by its own items).
+	-- A line that is wider than the panel widens it.
+	-- `attackLinesText`, `attackLinesW`, `attackLinesH`, `attackLinesLineH`, `damageLineIndex` and `damageLineX` used in layout
+	local attackLines = {}
+	local attackLinesText = ""
+	local attackLinesW = 0
+	local attackLinesH = 0
+	local attackLinesLineH = 0
+	local damageLineIndex = nil -- The line the target's damage, (targetAttackHands), is drawn on
+	local damageLineX = 0       -- Where on that line the damage starts
+
+	if targetTHAC0Text ~= nil then
+		table.insert(attackLines, string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_THAC0"], targetTHAC0Text))
+	end
+
+	-- A spell / item the target is using takes the place of its damage, without the label
+	if #targetAttackHands > 0 then
+		-- (A space keeps the line, an empty one could be dropped)
+		local lineText = targetIsCasting and " " or uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Damage"].." "
+		table.insert(attackLines, lineText)
+		damageLineIndex = #attackLines
+		damageLineX = targetIsCasting and 0 or measureStart(lineText)
+	end
+
+	if #attackLines > 0 then
+
+		for i, lineText in ipairs(attackLines) do
+			local lineW = measure(lineText)
+			if i == damageLineIndex then
+				lineW = damageLineX + targetAttackW
+			end
+			attackLinesW = math.max(attackLinesW, lineW)
+		end
+
+		-- Room for rounding, so the engine doesn't wrap a line that just fits a second time
+		attackLinesW = attackLinesW + 2
+		attackLinesText = table.concat(attackLines, "\n")
+
+		local _, textH = EEex_Menu_GetTextWidthHeight(attackLinesText, styles["normal"].font, fontPoint,
+			styles["normal"].useFontZoom, attackLinesW)
+		attackLinesH = textH
+		attackLinesLineH = textH / #attackLines
+
+		builds[1].panelW = math.max(builds[1].panelW, attackLinesW)
+	end
+
+	ZJCreatureInfo_Private_Menu_AttackLines = attackLinesText
+	ZJCreatureInfo_Private_Menu_AttackLinesUD.text.point = fontPoint
+
 	----------------------------
 	--     Layout panels      --
 	----------------------------
@@ -3114,7 +3155,11 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	-- `spellEffectsY` used in layout
 	local rightHeaderLineH = labelTexts[2] ~= "" and maxHeaderLabelH or 0
 	local spellEffectsY = headerY + rightHeaderLineH
-	local headerHorizontalSepY = math.max(headerY + headerTextH + targetBarsHeaderH, spellEffectsY + spellEffectsH)
+	-- The attack lines are below the target's name, the target bars below them
+	-- `attackLinesY` and `leftHeaderBottomY` used in layout
+	local attackLinesY = headerY + headerTextH
+	local leftHeaderBottomY = attackLinesY + attackLinesH
+	local headerHorizontalSepY = math.max(leftHeaderBottomY + targetBarsHeaderH, spellEffectsY + spellEffectsH)
 		+ headerHorizontalSepPadTop
 	local infoListY = headerHorizontalSepY + headerHorizontalSepH + headerHorizontalSepPadBottom
 
@@ -3137,17 +3182,17 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		local headerLabelX = panelX
 		local headerLabelY = headerY
 
-		if panelIndex == 1 then
-			Infinity_SetArea("ZJCreatureInfo_Menu_TargetName", panelX, headerY, targetNameW, maxHeaderLabelH)
-		end
 		Infinity_SetArea(panel.labelName, headerLabelX, headerLabelY, build.labelW, maxHeaderLabelH)
 
-		if panelIndex == 2 then
+		if panelIndex == 1 then
 
-			-- What the target attacks with is on the damage line of the spell effects
+			Infinity_SetArea("ZJCreatureInfo_Menu_TargetName", panelX, headerY, targetNameW, maxHeaderLabelH)
+			Infinity_SetArea("ZJCreatureInfo_Menu_AttackLines", panelX, attackLinesY, attackLinesW, attackLinesH)
+
+			-- What the target attacks with is on the damage line of the attack lines
 			local attackX = panelX + damageLineX
-			local lineH = spellEffectsLineH
-			local line2Y = math.floor(spellEffectsY + ((damageLineIndex or 1) - 1) * lineH)
+			local lineH = attackLinesLineH
+			local line2Y = math.floor(attackLinesY + ((damageLineIndex or 1) - 1) * lineH)
 			local iconY = line2Y + math.floor((lineH - handIconSize) / 2)
 
 			for handIndex = 1, 2 do
@@ -3183,6 +3228,9 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 				Infinity_SetArea("ZJCreatureInfo_Menu_TargetAttackSeparator", attackX + separatorX, line2Y,
 					measure(targetAttackSeparatorStr), lineH)
 			end
+		end
+
+		if panelIndex == 2 then
 
 			Infinity_SetArea("ZJCreatureInfo_Menu_SpellEffects", panelX, spellEffectsY, spellEffectsW, spellEffectsH)
 			-- The element icons, in the room the resistance lines leave in front, centered on their line
@@ -3315,7 +3363,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		targetBarStepH, targetBarStepGap, targetBarStepMarkerW = rowBarH, rowBarGap, rowBarMarkerW
 	else
 		-- Below the panel's header, as wide as the panel
-		targetBarY = headerY + headerTextH + targetBarsPadTop
+		targetBarY = leftHeaderBottomY + targetBarsPadTop
 		targetBarW = builds[1].panelW
 		targetBarStepH, targetBarStepGap, targetBarStepMarkerW = targetBarH, targetBarGap, targetBarMarkerW
 	end
@@ -3462,6 +3510,9 @@ end
 -- ZJCreatureInfo_Menu --
 -----------------------
 
+ZJCreatureInfo_Private_Menu_AttackLines           = ""    -- The target's THAC0 and the "Damage:" label, below its name
+ZJCreatureInfo_Private_Menu_TargetIsFriendly      = false -- Whether the target is on the party's side, (the colors are seen from the player)
+ZJCreatureInfo_Private_Menu_AttackLinesUD         = nil   -- uiItem
 ZJCreatureInfo_Private_Menu_SpellEffects          = ""    -- The spells affecting the target, one or more lines
 ZJCreatureInfo_Private_Menu_SpellEffectsUD        = nil   -- uiItem
 ZJCreatureInfo_Private_Menu_EffectIcons           = {}    -- [slot] = frame in ZJCREELM.BAM, the icons of the resistance lines
@@ -3514,18 +3565,20 @@ function ZJCreatureInfo_Private_IconFrame(icon, reverse)
 	return icon * 2 + (reverse and 0 or 1)
 end
 
--- The color option value of an icon, (ZJCREDMG.BAM, tinted with one of the bar colors): the target's attacks on the
--- party, (`reverse`), are in the "Good Color", the party's attacks on the target in the "Bad Color", (ZJBarCol.lua)
+-- The color option value of an icon, (ZJCREDMG.BAM, tinted with one of the bar colors). The colors are seen from the
+-- player: the attacks of the party's side are in the "Good Color", the attacks of the other side in the "Bad Color",
+-- (ZJBarCol.lua). `reverse` => the target's attacks, else the attacks on the target.
 function ZJCreatureInfo_Private_IconColor(reverse)
-	return (reverse and ZJBarColors_BetterColor or ZJBarColors_WorseColor):get()
+	local good = reverse == ZJCreatureInfo_Private_Menu_TargetIsFriendly
+	return (good and ZJBarColors_BetterColor or ZJBarColors_WorseColor):get()
 end
 
--- The color of the party's attacks, for the weapon icons of the resistance lines: a resistance works against them
+-- The color of the attacks on the target, for the weapon icons of the armor class / resistance lines: they work against them
 function ZJCreatureInfo_Private_Menu_EffectWeaponIconColor()
 	return ZJCreatureInfo_Private_IconColor(false)
 end
 
--- The color of the target's attacks, for the icons in the right panel's header
+-- The color of the target's attacks, for the icons on the damage line of the left panel's header
 function ZJCreatureInfo_Private_Menu_TargetAttackIconColor()
 	return ZJCreatureInfo_Private_IconColor(true)
 end
@@ -3714,6 +3767,7 @@ EEex_Menu_AddMainFileLoadedListener(function()
 
 	ZJCreatureInfo_Private_Menu_TargetNameUD = EEex_Menu_GetItem("ZJCreatureInfo_Menu_TargetName")
 	ZJCreatureInfo_Private_Menu_SpellEffectsUD = EEex_Menu_GetItem("ZJCreatureInfo_Menu_SpellEffects")
+	ZJCreatureInfo_Private_Menu_AttackLinesUD = EEex_Menu_GetItem("ZJCreatureInfo_Menu_AttackLines")
 
 	ZJCreatureInfo_Private_Menu_TargetAttackTextUDs = {
 		EEex_Menu_GetItem("ZJCreatureInfo_Menu_TargetAttack1Text"),

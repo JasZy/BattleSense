@@ -22,6 +22,18 @@ menu
 		text color 255 255 255 255
 	}
 
+	-- Below the target's name: its THAC0 and the "Damage:" label, (what it attacks with is drawn on that line by the
+	-- TargetAttack items below), (area set in ZJCreatureInfo_Private_Layout())
+	label
+	{
+		name "ZJCreatureInfo_Menu_AttackLines"
+		area -1 -1 -1 -1
+		text style "normal"
+		text lua "ZJCreatureInfo_Private_Menu_AttackLines"
+		text color 255 255 255 255
+		text align left center
+	}
+
 	label
 	{
 		name "ZJCreatureInfo_Menu_Label"
@@ -31,7 +43,7 @@ menu
 		text color 255 255 255 255
 	}
 
-	-- Right panel's header: what the target attacks with, per hand: its damage, the icons of the damage type(s)
+	-- Left panel's header: what the target attacks with, per hand: its damage, the icons of the damage type(s)
 	-- the extra damage and the icons of its elements, (areas set in ZJCreatureInfo_Private_Layout())
 	label
 	{

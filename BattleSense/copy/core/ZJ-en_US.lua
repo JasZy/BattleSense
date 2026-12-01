@@ -134,7 +134,7 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_HitDisplayType_Percent
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ResistanceColor"] = "Show Resistances"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ResistanceColor_Description"] = [[
-Shows the creature's resistance behind the damage: "-50%" where it takes damage away, in the "Bad Color", "+25%" where it adds damage, (a negative resistance), in the "Good Color". Both colors are in the "Battle Sense Modules" tab.
+Shows the creature's resistance behind the damage: "-50%" where it takes damage away, "+25%" where it adds damage, (a negative resistance). The colors are seen from you: what helps your side is in the "Good Color", what helps the other side in the "Bad Color". So an enemy's resistance is in the "Bad Color", a party member's in the "Good Color". Both colors are in the "Battle Sense Modules" tab.
 
 Off: the damage is shown as if the creature had no resistances.
 ]]
@@ -166,17 +166,17 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_RangeColor"] = "Range 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_RangeColor_Description"] = [[
 Shades the ground around the creature under the cursor that its weapon reaches: it attacks anyone standing in it without walking first. Click to pick the next color, "Off" hides it.
 
-The game measures attack distance in squares, (16 wide and 12 high), and takes the larger of the two, so the reach is a rectangle. It includes the size of the creature and of a man-sized target, as the "Show Distance" column does, and is cut down to the creature's sight.
+The game measures attack distance in squares, (16 wide and 12 high), and takes the larger of the two, so the reach is a rectangle. It includes the size of the creature and of a man-sized target, as the "walk" of "Show Distance" does, and is cut down to the creature's sight.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowDistance"] = "Show Distance"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowDistance_Description"] = [[
-Adds a column to the right panel, (with the attack cursor): how far every listed creature is from the creature under the cursor, next to the reach of its weapon, e.g. "14 (range 3)". When it is out of reach, also shows how far it has to walk before it can attack, e.g. "walk 11", (usually a bit further, it walks along the area's walking grid).
+Adds a column to the right panel, (with the attack cursor): for every listed creature that is out of reach of the creature under the cursor, how far it has to walk before it can attack, e.g. "walk 11", (usually a bit further, it walks along the area's walking grid). A creature that can attack from where it stands shows nothing.
 
 The reach includes the size of both creatures, so it is a bit longer than the weapon's own range. A bow uses its own range or that of the arrows, whichever is longer.
 
-The attacker also has to see the creature, so a reach longer than its sight range is cut down to it, e.g. "26 (range 100, sight 28)". Sight is 28 for most creatures.
+The attacker also has to see the creature, so a reach longer than its sight range is cut down to it. Sight is 28 for most creatures.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRowTimers"] = "Show Row Timers"
@@ -384,10 +384,11 @@ uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Piercing"]    = "Pi
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Missile"]     = "Missile"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Magic"]       = "Magic resistance"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ResistanceOther"]        = "other"
--- The first lines of the effect list: the armor class against each physical damage type, "AC: [sword icon]:5 [mace icon]:3 ...",
--- the THAC0, ("THAC0: 3", or "THAC0: 3 / 5" with an off-hand weapon), and the damage, (its icons and extra damage behind it)
+-- The first line of the effect list: the armor class against each physical damage type, "AC: [sword icon]:5 [mace icon]:3 ..."
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ArmorClass"]             = "AC:"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ArmorClassValue"]        = ":%d"
+-- Below the creature's name in the left panel: the THAC0, ("THAC0: 3", or "THAC0: 3 / 5" with an off-hand weapon), and the
+-- damage, (its icons and extra damage behind it)
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_THAC0"]                  = "THAC0: %s"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Damage"]                 = "Damage:"
 
@@ -395,8 +396,6 @@ uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Damage"]                 = "Da
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_EffectSpell"] = "spell"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ResistanceMax"]          = "(max)" -- The game can't go above 127%
 
-uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Distance"]      = "%d (range %d)"
-uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_DistanceSight"] = "%d (range %d, sight %d)"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Walk"]          = "walk %d"
 
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Stoneskins"] = "Stoneskins"
