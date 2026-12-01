@@ -20,6 +20,8 @@
 Infinity_DoFile("ZJPopup")
 -- The colors, and the button that steps through them, (shared with Timer, Creature Info and Spell Info)
 Infinity_DoFile("ZJBarCol")
+-- How an item casts its spell, and who in the party knows / can learn it, (shared with Spell Info)
+Infinity_DoFile("ZJSplPty")
 
 -------------
 -- Options --
@@ -100,6 +102,13 @@ ZJItemInfo_Private_ShowOnQuickItems = EEex_Options_Register("ZJItemInfo_ShowOnQu
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Item Info Module: Show On Quick Items" }),
 }))
 
+ZJItemInfo_Private_ShowSpells = EEex_Options_Register("ZJItemInfo_ShowSpells", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Item Info Module: Show Spells" }),
+}))
+
 EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_ItemInfo_TabTitle", function() return {
 	{
 		EEex_Options_DisplayEntry.new({
@@ -135,6 +144,12 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_ItemInfo_TabTitle", funct
 			["optionID"]    = "ZJItemInfo_ShowLoreNeeded",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowLoreNeeded",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowLoreNeeded_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJItemInfo_ShowSpells",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowSpells",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowSpells_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
@@ -178,6 +193,8 @@ ZJItemInfo_Private_Enabled = false
 ZJItemInfo_Private_QuickItemErrorReported = false -- Shown in the message log, the quick item popup is new
 ZJItemInfo_Private_ContainerErrorReported = false -- Shown in the message log, the container popup is new
 ZJItemInfo_Private_InventoryErrorReported = false -- Shown in the message log, the inventory popup is new
+ZJItemInfo_Private_SpellsErrorReported = false    -- Shown in the message log, the spell lines are new
+ZJItemInfo_Private_ScrollCategory = 11            -- ITEMCAT.IDS
 ZJItemInfo_Private_RefreshInterval = 500 -- Milliseconds, how often the popup of an item is rebuilt while the cursor stays on it
 
 -- The menus that hide the item under the cursor while they are open
@@ -2729,6 +2746,32 @@ function ZJItemInfo_Private_BuildUseText(hovered)
 	return table.concat(parts, "\n\n")
 end
 
+-- The parts of the popup about the spells of the item `resref`: the spells it casts, at which caster level and with
+-- which saving throws, and for a scroll, who in the party knows its spell or can learn it
+function ZJItemInfo_Private_GetSpellParts(resref, info, sprite)
+
+	local parts = {}
+
+	local castLines = ZJSpellParty_GetItemCastLines(resref, sprite)
+	if #castLines > 0 then
+		table.insert(parts, table.concat(castLines, "\n"))
+	end
+
+	if info.category == ZJItemInfo_Private_ScrollCategory then
+		local spellResref = ZJSpellParty_GetItemSpell(resref)
+		local kindLine = spellResref and ZJSpellParty_GetKindLine(spellResref, sprite)
+		if kindLine ~= nil then
+			local lines = ZJSpellParty_GetPartyLines(spellResref)
+			if #lines == 0 then
+				table.insert(lines, ZJSpellParty_GetNoneInPartyLine())
+			end
+			table.insert(parts, kindLine.."\n"..table.concat(lines, "\n"))
+		end
+	end
+
+	return parts
+end
+
 function ZJItemInfo_Private_BuildText(hovered, sprite)
 
 	if hovered.use ~= nil then
@@ -2752,6 +2795,19 @@ function ZJItemInfo_Private_BuildText(hovered, sprite)
 	local okDescription, description = pcall(ZJItemInfo_Private_GetItemDescription, info, identified)
 	if okDescription and description ~= "" then
 		table.insert(parts, description)
+	end
+
+	-- What an unidentified item does isn't known to the party yet
+	if identified and ZJItemInfo_Private_ShowSpells:get() ~= 0 then
+		local okSpells, spellParts = pcall(ZJItemInfo_Private_GetSpellParts, hovered.resref, info, sprite)
+		if okSpells then
+			for _, spellPart in ipairs(spellParts) do
+				table.insert(parts, spellPart)
+			end
+		elseif not ZJItemInfo_Private_SpellsErrorReported then
+			ZJItemInfo_Private_SpellsErrorReported = true
+			Infinity_DisplayString("[Battle Sense] Item Info, spells: "..tostring(spellParts))
+		end
 	end
 
 	-- What an unidentified item does isn't known to the party yet

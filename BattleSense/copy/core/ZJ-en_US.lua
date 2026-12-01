@@ -333,6 +333,14 @@ The color of the area of turn undead and find traps, (see "Show Areas"). Click t
 Pick the color of the "Modal Timer", (Timer), to match it.
 ]]
 
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowInSpellbook"] = "Show In Spellbook"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowInSpellbook_Description"] = [[
+Opens a popup when hovering a spell in the wizard or priest spellbook, (known or memorized), or in a quick spell slot of the action bar: the caster level that character casts it at, and the saving throws it allows with their total bonus or penalty, (the spell's own, and a specialist's -2 for its school).
+
+A spell scroll shows more, (Item Info): its description, and who in the party knows the spell or can learn it.
+]]
+
 uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_Title"]              = "%s on %s"
 uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_Distance"]           = "Distance: %d (range %d)"
 uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_DistanceSight"]      = "Distance: %d (range %d, sight %d)"
@@ -631,6 +639,14 @@ Opens a popup when hovering a quick item on the action bar that is used on its o
 Items aimed at a creature, (a wand, a thrown potion), are described by Spell Info once a target is under the cursor.
 ]]
 
+uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowSpells"] = "Show Spells"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowSpells_Description"] = [[
+For an item that casts a spell, (a scroll, a wand), adds the caster level it casts the spell at and the saving throws the spell allows, with their bonus or penalty.
+
+For a spell scroll, also lists each party member who casts that kind of spell: whether they know it, can learn it, (with their chance), from which class level they can, or why they never can.
+]]
+
 uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_Unidentified"]        = "Not identified"
 uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_LoreNeeded"]          = "Lore to identify: %d"
 uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_LoreNeededPartyBest"] = "Lore to identify: %d (%s has %d)"
@@ -711,6 +727,52 @@ uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_Use_FreeAction"]     = "Free actio
 
 uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_Weapon_Damage"]      = "Weapon damage"
 uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_Weapon_SpeedFactor"] = "Speed factor"
+
+-----------------------------------------------
+-- The party and a spell, (ZJSplPty.lua)     --
+-- Shown by Spell Info and Item Info         --
+-----------------------------------------------
+
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_WizardSpell"]      = "Wizard spell, level %d"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_PriestSpell"]      = "Priest spell, level %d"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_CasterLevel"]      = "caster level %d"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_CasterLevelLine"]  = "Caster level %d"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_CasterSave"]       = "save vs. %s %s"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_School1"]          = "Abjuration"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_School2"]          = "Conjuration"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_School3"]          = "Divination"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_School4"]          = "Enchantment"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_School5"]          = "Illusion"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_School6"]          = "Evocation"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_School7"]          = "Necromancy"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_School8"]          = "Alteration"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Knows"]            = "knows it"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_CanLearn"]         = "can learn it"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_CanLearnChance"]   = "can learn it, %d%%"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_LearnFromLevel"]   = "can learn it from %s level %d (now %d)"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_GetsFromLevel"]    = "gets it at %s level %d (now %d)"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_NoScrolls"]        = "picks spells when leveling up"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_OpposedSchool"]    = "never, opposed school"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_NotForClass"]      = "never, not a %s spell"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_NotForAlignment"]  = "never, not for their alignment"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_ClassMage"]        = "mage"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_ClassBard"]        = "bard"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_ClassSorcerer"]    = "sorcerer"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_ClassCleric"]      = "cleric"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_ClassPaladin"]     = "paladin"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_ClassDruid"]       = "druid"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_ClassRanger"]      = "ranger"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_ClassShaman"]      = "shaman"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_CastsAtLevel"]     = "Casts %s at caster level %d"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_CastsAtUserLevel"] = "Casts %s at the user's caster level"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Save"]             = "Save vs. %s %s"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_SaveSpell"]        = "Spell"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_SaveBreath"]       = "Breath"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_SaveDeath"]        = "Death"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_SaveWand"]         = "Wand"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_SavePolymorph"]    = "Polymorph"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Party"]            = "Party"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_NoneInParty"]      = "No one in the party casts this kind of spell"
 
 ------------------
 -- Ability Info --

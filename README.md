@@ -41,7 +41,7 @@ All settings are in the game under **Options > EEex Options**:
 | [Timer](#timer) | Casting, attack round and other bars, and resistance rings, beside the portraits |
 | [Combat Log](#combat-log) | Log lines explaining effects ending, immunities, ineffective weapons and thieving outcomes |
 | [Item Info](#item-info) | An item's properties and how equipping or using it changes the character |
-| [Spell Info](#spell-info) | What a spell will do to the creature you are about to target |
+| [Spell Info](#spell-info) | What a spell will do to the creature you are about to target, and its caster level and saves in the spellbook |
 | [Ability Info](#ability-info) | What an ability score gives, at character creation |
 | [Proficiency Info](#proficiency-info) | What proficiency points give, at character creation and level up |
 | [Container Info](#container-info) | Container outlines colored by whether you can open them, or are empty |
@@ -112,10 +112,12 @@ Hover an item in a store, an opened container, the quick loot bar or the invento
 - If the character can't use the item, the popup says "Not usable".
 - An unidentified item shows the lore needed to identify it and the party member with the most lore: `Lore to identify: 30 (Xzar has 27)`. The line is green when that is enough and red when it isn't.
 - A potion, or any item used on its owner, shows what using it would do: `Hit Points: 32/75 -> 41/75 (+9)`, the effects it gives and how long they last. This also works on the quick item slots of the action bar.
+- An item that casts a spell (a scroll, a wand) shows the caster level it casts at and the saving throws the spell allows: `Save vs. Spell +2`. A bonus for the target is red, a penalty green.
+- A spell scroll also lists each party member who casts that kind of spell: whether they know it, can learn it (with their chance, including a specialist's +15% / -15%), from which class level they can, or why they never can, with their caster level and the save the spell gets when they cast it. A specialist of the spell's school has their name in green.
 
 ![Item Info comparing a sword in a store](docs/images/item-info-store-compare.jpg)
 
-More screenshots: [potion in a quick slot](docs/images/item-info-potion-quick-slot.jpg), [enough lore to identify](docs/images/item-info-unidentified-enough-lore.jpg), [not enough lore](docs/images/item-info-unidentified-not-enough-lore.jpg), [settings](docs/images/item-info-settings.jpg)
+More screenshots: [spell scroll and the party](docs/images/item-info-scroll-party.jpg), [potion in a quick slot](docs/images/item-info-potion-quick-slot.jpg), [enough lore to identify](docs/images/item-info-unidentified-enough-lore.jpg), [not enough lore](docs/images/item-info-unidentified-not-enough-lore.jpg), [settings](docs/images/item-info-settings.jpg)
 
 ### Spell Info
 
@@ -129,9 +131,11 @@ Pick a spell, wand, scroll or throwable potion, then hover the creature you want
 
 The area the spell will hit is drawn on the ground, including cones.
 
+Hover a spell in the wizard or priest spellbook, or in a quick spell slot of the action bar, to see its school (green when it is the character's specialist school), the character's caster level for it, and the saving throws it allows with their total bonus or penalty, including a specialist's -2 for their own school: `Save vs. Death -3`.
+
 ![Spell Info: a skeleton immune to Sleep](docs/images/spell-info-immune.jpg)
 
-More screenshots: [level limit](docs/images/spell-info-level-limit.jpg), [race exclusion and magic resistance](docs/images/spell-info-race-excluded-and-magic-resistance.jpg), [out of range](docs/images/spell-info-out-of-range.jpg), [Find Traps area](docs/images/spell-info-find-traps-area.jpg), [settings](docs/images/spell-info-settings.jpg)
+More screenshots: [spellbook, save penalty](docs/images/spell-info-spellbook-save-penalty.jpg), [spellbook, specialist school](docs/images/spell-info-spellbook-specialist-school.jpg), [level limit](docs/images/spell-info-level-limit.jpg), [race exclusion and magic resistance](docs/images/spell-info-race-excluded-and-magic-resistance.jpg), [out of range](docs/images/spell-info-out-of-range.jpg), [Find Traps area](docs/images/spell-info-find-traps-area.jpg), [settings](docs/images/spell-info-settings.jpg)
 
 ### Ability Info
 
