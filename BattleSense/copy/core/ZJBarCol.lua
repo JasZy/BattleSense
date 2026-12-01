@@ -243,10 +243,10 @@ function ZJBarColors_WorseColorStr(dim)
 	return ZJBarColors_TextColorStr(ZJBarColors_WorseColor:get(), dim and 0.5 or 1)
 end
 
--- The text color code of a color between the "Bad Color", (`t` = 0), and the "Good Color", (`t` = 1). A straight mix
--- is darker in the middle, (red and green give dark olive), so the mix is brightened back up until its brightest
+-- The red, green and blue of a color between the "Bad Color", (`t` = 0), and the "Good Color", (`t` = 1). A straight
+-- mix is darker in the middle, (red and green give dark olive), so the mix is brightened back up until its brightest
 -- channel is as bright as the two colors' brightest channels, mixed the same way, (red and green give yellow).
-function ZJBarColors_BlendColorStr(t)
+function ZJBarColors_BlendColor(t)
 	t = math.max(0, math.min(1, t))
 	local bad = ZJBarColors_Colors[ZJBarColors_WorseColor:get()]
 	local good = ZJBarColors_Colors[ZJBarColors_BetterColor:get()]
@@ -256,7 +256,19 @@ function ZJBarColors_BlendColorStr(t)
 	local wanted = mix(math.max(bad.r, bad.g, bad.b), math.max(good.r, good.g, good.b))
 	local scale = peak > 0 and wanted / peak or 1
 	local channel = function(v) return math.min(255, math.floor(v * scale + 0.5)) end
-	return string.format("^0xFF%02X%02X%02X", channel(b), channel(g), channel(r))
+	return channel(r), channel(g), channel(b)
+end
+
+-- The text color code of ZJBarColors_BlendColor(`t`)
+function ZJBarColors_BlendColorStr(t)
+	local r, g, b = ZJBarColors_BlendColor(t)
+	return string.format("^0xFF%02X%02X%02X", b, g, r)
+end
+
+-- The packed color, (0xAABBGGRR, signed, see packColor()), of ZJBarColors_BlendColor(`t`) at `alpha`, for a `fill lua`
+function ZJBarColors_BlendColorFill(t, alpha)
+	local r, g, b = ZJBarColors_BlendColor(t)
+	return packColor(alpha, { ["r"] = r, ["g"] = g, ["b"] = b })
 end
 
 -- `text` in the color that says whether `change` is better or worse, (unchanged if `change` is 0)

@@ -161,12 +161,14 @@ uiStrings["ZJBattleSense_TRANSLATION_BarColor_Blue"]   = "Blue"
 uiStrings["ZJBattleSense_TRANSLATION_BarColor_Purple"] = "Purple"
 uiStrings["ZJBattleSense_TRANSLATION_BarColor_Pink"]   = "Pink"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_RangeColor"] = "Range Color"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRange"] = "Show Range"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_RangeColor_Description"] = [[
-Shades the ground around the creature under the cursor that its weapon reaches: it attacks anyone standing in it without walking first. Click to pick the next color, "Off" hides it.
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRange_Description"] = [[
+Shades the ground around the creature under the cursor that its weapon reaches: it attacks anyone standing in it without walking first.
 
 The game measures attack distance in squares, (16 wide and 12 high), and takes the larger of the two, so the reach is a rectangle. It includes the size of the creature and of a man-sized target, as the "walk" of "Show Distance" does, and is cut down to the creature's sight.
+
+A ranged attack gets a to-hit penalty for the distance to its target, which the shading shows in bands: -8 up close, (within about 4 squares), none up to 32 squares, -2 up to 64 and -5 beyond. These distances are measured in a straight line, so the bands are ovals. The bigger the penalty, the closer the band is to the "Good Color" on an enemy, (its attacks are worse there), and to the "Bad Color" on your own side. A melee weapon has no penalty: its reach is in the "Bad Color" on an enemy, the "Good Color" on your side.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowDistance"] = "Show Distance"

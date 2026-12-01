@@ -60,13 +60,15 @@ Hover an enemy, or a neutral creature with the attack cursor. The popup shows th
 
 The left column is the other direction: the creature's THAC0 and damage, and the roll it needs to hit each of your characters.
 
+The ground the creature's weapon reaches is shaded. A ranged attack gets a to-hit penalty for distance (−8 up close, none up to 32 squares, −2 up to 64, −5 beyond), so its reach is shaded in bands: the bigger the penalty, the closer to the Good Color on an enemy, and to the Bad Color on your own side.
+
 The top also lists the creature's lasting conditions and resistances from items and innate abilities, with where they come from: `Free Action: Ring of Free Action`.
 
 Hovering a party member or ally opens a compact popup that lists who they are fighting. Outside a fight it shows the character on their own: weapon damage, timers, and the spells on them with the time left.
 
 ![Creature Info on a skeleton](docs/images/creature-info-resistances.jpg)
 
-More screenshots: [in a fight](docs/images/general-overview-in-combat.jpg), [mirror images and casting](docs/images/creature-info-mirror-images-and-spells.jpg), [immune to a weapon](docs/images/creature-info-weapon-immunity.jpg), [a creature under a spell](docs/images/attack-info-mulahey.jpg), [settings](docs/images/creature-info-settings.jpg)
+More screenshots: [in a fight](docs/images/general-overview-in-combat.jpg), [mirror images and casting](docs/images/creature-info-mirror-images-and-spells.jpg), [immune to a weapon](docs/images/creature-info-weapon-immunity.jpg), [ranged penalty bands](docs/images/creature-info-ranged-penalty-bands.jpg), [a creature under a spell](docs/images/attack-info-mulahey.jpg), [settings](docs/images/creature-info-settings.jpg)
 
 This is an extended version of EEex's own "Attack Info" module and replaces it.
 

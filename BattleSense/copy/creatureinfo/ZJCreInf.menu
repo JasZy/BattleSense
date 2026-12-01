@@ -6,6 +6,12 @@ menu
 	name "ZJCreatureInfo_Menu"
 	ignoreesc
 
+	-- ZJCreatureInfo_Menu_Range, (pushed before this menu, so drawn just before it), is drawn
+	label
+	{
+		opacity lua "ZJCreatureInfo_Private_Menu_RangeDrawEnd()"
+	}
+
 	label
 	{
 		name "ZJCreatureInfo_Menu_BackgroundRect"
@@ -3685,9 +3691,12 @@ menu
 }
 
 -- The ground the target's weapon reaches, below the popup, (opened and closed with it, areas set in
--- ZJCreatureInfo_Private_UpdateRange()), in the "Range Color". Over an enabled item the engine doesn't pick the creature under the cursor: the
--- labels before and after the range mark when the menu is drawn, (opacity is only asked for while drawing), and the
--- range is only enabled then, so the engine finds it disabled whenever it checks the mouse.
+-- ZJCreatureInfo_Private_UpdateRange()): its bands by range penalty and its edges, cut around the world screen's panels,
+-- (instances of ZJCreatureInfo_TEMPLATE_RangeBand, injected after the menu's own items by
+-- ZJCreatureInfo_Private_InjectRangeBands()).
+-- Over an enabled item the engine doesn't pick the creature under the cursor: the label before the range and the first
+-- label of ZJCreatureInfo_Menu, (drawn next), mark when the range is drawn, (opacity is only asked for while drawing),
+-- and the range is only enabled then, so the engine finds it disabled whenever it checks the mouse.
 menu
 {
 	name "ZJCreatureInfo_Menu_Range"
@@ -3698,53 +3707,15 @@ menu
 		opacity lua "ZJCreatureInfo_Private_Menu_RangeDrawBegin()"
 	}
 
-	label
+	-- A band or an edge of the range, (its area and color set in ZJCreatureInfo_Private_UpdateRange())
+	template
 	{
-		name "ZJCreatureInfo_Menu_RangeFill"
-		area -1 -1 -1 -1
-		enabled "ZJCreatureInfo_Private_Menu_Range_Enabled()"
-		fill lua "ZJCreatureInfo_Private_Menu_RangeFill(false)"
-		ignoreEvents
-	}
-
-	label
-	{
-		name "ZJCreatureInfo_Menu_RangeTop"
-		area -1 -1 -1 -1
-		enabled "ZJCreatureInfo_Private_Menu_Range_Enabled()"
-		fill lua "ZJCreatureInfo_Private_Menu_RangeFill(true)"
-		ignoreEvents
-	}
-
-	label
-	{
-		name "ZJCreatureInfo_Menu_RangeBottom"
-		area -1 -1 -1 -1
-		enabled "ZJCreatureInfo_Private_Menu_Range_Enabled()"
-		fill lua "ZJCreatureInfo_Private_Menu_RangeFill(true)"
-		ignoreEvents
-	}
-
-	label
-	{
-		name "ZJCreatureInfo_Menu_RangeLeft"
-		area -1 -1 -1 -1
-		enabled "ZJCreatureInfo_Private_Menu_Range_Enabled()"
-		fill lua "ZJCreatureInfo_Private_Menu_RangeFill(true)"
-		ignoreEvents
-	}
-
-	label
-	{
-		name "ZJCreatureInfo_Menu_RangeRight"
-		area -1 -1 -1 -1
-		enabled "ZJCreatureInfo_Private_Menu_Range_Enabled()"
-		fill lua "ZJCreatureInfo_Private_Menu_RangeFill(true)"
-		ignoreEvents
-	}
-
-	label
-	{
-		opacity lua "ZJCreatureInfo_Private_Menu_RangeDrawEnd()"
+		label
+		{
+			enabled "ZJCreatureInfo_Private_Menu_RangeBand_Enabled(instanceId)"
+			fill lua "ZJCreatureInfo_Private_Menu_RangeBandFill(instanceId)"
+			ignoreEvents
+		}
+		name "ZJCreatureInfo_TEMPLATE_RangeBand"
 	}
 }

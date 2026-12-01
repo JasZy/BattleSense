@@ -56,11 +56,13 @@ ZJCreatureInfo_Private_ResistanceColor = EEex_Options_Register("ZJCreatureInfo_R
 }))
 
 
--- The color of the ground the creature's weapon reaches, (see ZJCreatureInfo_Private_UpdateRange()), one of the bar
--- colors, (ZJBarCol.lua), option value 0 is Off
-ZJCreatureInfo_Private_RangeColor = EEex_Options_Register("ZJCreatureInfo_RangeColor", EEex_Options_Option.new({
-	["default"]  = 1, -- Red
-	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = #ZJBarColors_Colors }),
+-- Whether the ground the creature's weapon reaches is shaded, (see ZJCreatureInfo_Private_UpdateRange()), in the
+-- "Good Color" / "Bad Color" by its range penalty. It used to pick the color of the range, (0 was Off), so it is
+-- still stored there: any color counts as on.
+ZJCreatureInfo_Private_ShowRange = EEex_Options_Register("ZJCreatureInfo_ShowRange", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Range Color" }),
 }))
 
@@ -206,10 +208,10 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CreatureInfo_TabTitle", f
 			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
-			["optionID"]    = "ZJCreatureInfo_RangeColor",
-			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_RangeColor",
-			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_RangeColor_Description",
-			["widget"]      = ZJBarColors_CycleWidget.new(),
+			["optionID"]    = "ZJCreatureInfo_ShowRange",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRange",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRange_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
 			["optionID"]    = "ZJCreatureInfo_ShowRowTimers",
@@ -452,7 +454,8 @@ function ZJCreatureInfo_Private_GetSightSquares(sprite)
 	return visualRange * 2
 end
 
--- Returns the range of the selected weapon of `sprite`, (its ability's, or its launcher's if that is longer), or nil
+-- Returns the range of the selected weapon of `sprite`, (its ability's, or its launcher's if that is longer), the
+-- weapon's item, its selected ability and that ability's number; or nil
 function ZJCreatureInfo_Private_GetWeaponRange(sprite)
 
 	local equipment = sprite.m_equipment
@@ -476,7 +479,7 @@ function ZJCreatureInfo_Private_GetWeaponRange(sprite)
 		end
 	end
 
-	return range
+	return range, weapon, ability, abilityNum
 end
 
 -- Returns the text of the distance column for `sprite` attacking `targetSprite`: how far it has to walk before it can
@@ -3636,39 +3639,138 @@ end
 -- The ground the target's selected weapon reaches, drawn by ZJCreatureInfo_Menu_Range as a rectangle, (the engine's
 -- CAIUtil::CountSquares() takes the larger of the horizontal distance in squares of 16 pixels and the vertical one in
 -- squares of 12, see ZJCreatureInfo_Private_GetAttackReach()): an attacker swings at anyone standing in it.
+--
+-- A ranged attack, (ability type 2), gets a to-hit modifier for the distance to its target, which the rectangle is
+-- split into bands of, square by square. This follows EEex's copy of the engine's roll, (adjustFakeAttackRoll() in
+-- InfinityLoader's EEex.cpp, behind EEex.GetWeaponHitChance()): with dx / dy the difference in squares, (16 x 12 px)
+-- and S = (personal space - 1) / 2 of both, less 1, (a byte, so -1 wraps to 255), D = dx*dx + dy*dy - S is
+--   D < 4*4 => -8, D <= 32*32 => 0, D <= 64*64 => -2, further => -5
+-- The -8 is the engine's "meleeing with a ranged weapon" penalty, which X-CLSERG.2DA lets some kits ignore for some
+-- launchers, (EEex_Sprite_Hook_ShouldIgnoreMeleeingWithRangedPenalty()).
 ZJCreatureInfo_Private_Menu_Range = { ["enabled"] = false }
 ZJCreatureInfo_Private_Menu_RangeDrawing = false -- True while ZJCreatureInfo_Menu_Range is being drawn
 ZJCreatureInfo_Private_RangeTargetPersonalSpace = 3 -- The reach depends on the target's size too: drawn for a man-sized one
 ZJCreatureInfo_Private_RangeEdge = 2 -- The width of the rectangle's edges, in menu pixels
 ZJCreatureInfo_Private_RangeFillAlpha = 40
 ZJCreatureInfo_Private_RangeEdgeAlpha = 200
+ZJCreatureInfo_Private_RangeMaxPenalty = 8 -- The biggest range penalty: the end of the "Bad Color" to "Good Color" scale
 
--- The packed color, (0xAABBGGRR, signed, see ZJBarCol.lua), of the range's fill / edges in the "Range Color", for their
--- `fill lua`
-function ZJCreatureInfo_Private_Menu_RangeFill(edge)
-	local color = ZJBarColors_Colors[ZJCreatureInfo_Private_RangeColor:get()]
-	if color == nil then return 0 end
-	local alpha = edge and ZJCreatureInfo_Private_RangeEdgeAlpha or ZJCreatureInfo_Private_RangeFillAlpha
-	local packed = color.packed + alpha * 0x1000000
-	if packed >= 0x80000000 then packed = packed - 0x100000000 end
-	return packed
+-- The bands are injected instances of ZJCreatureInfo_TEMPLATE_RangeBand, (ZJCreatureInfo_Private_InjectRangeBands()),
+-- this many: a band the pool has no room for isn't drawn
+ZJCreatureInfo_Private_RangeBandPoolSize = 384
+ZJCreatureInfo_Private_RangeBandItems = {} -- [instance ID] = The injected uiItem
+ZJCreatureInfo_Private_RangeBandFills = {} -- [instance ID] = The packed color of the band drawn by that instance
+ZJCreatureInfo_Private_RangeBandCount = 0 -- The instances in use this frame, (1 to this)
+ZJCreatureInfo_Private_RangeLayoutCache = {} -- The last ZJCreatureInfo_Private_GetRangeLayout(), by its arguments
+
+-- Injects the band instances, (they go to the end of the menu, after its own items). Called whenever the menu file is
+-- loaded.
+function ZJCreatureInfo_Private_InjectRangeBands()
+	ZJCreatureInfo_Private_RangeBandItems = {}
+	ZJCreatureInfo_Private_RangeBandCount = 0
+	for id = 1, ZJCreatureInfo_Private_RangeBandPoolSize do
+		ZJCreatureInfo_Private_RangeBandItems[id] = EEex_Menu_InjectTemplateInstance(
+			"ZJCreatureInfo_Menu_Range", "ZJCreatureInfo_TEMPLATE_RangeBand", id, 0, 0, 0, 0)
+	end
+end
+
+-- The to-hit modifier of a ranged attack on a target `dx` / `dy` squares away, (see above). `closeModifier` is the
+-- modifier up close: -8, or 0 for a kit that ignores it.
+function ZJCreatureInfo_Private_GetRangeModifier(dx, dy, personalSpaceSum, closeModifier)
+	local d = dx * dx + dy * dy - personalSpaceSum
+	if d < 16 then return closeModifier end
+	if d <= 1024 then return 0 end
+	if d <= 4096 then return -2 end
+	return -5
+end
+
+-- The bands of the ground within `reach` squares, as rectangles of squares around the attacker's, (offsets from it,
+-- right / bottom included): { x1, x2, y1, y2, modifier }. A melee attack, (`ranged` false), is one band. A row of
+-- squares is split where the modifier changes, and a row the same as the one above it adds to that one's rectangles.
+function ZJCreatureInfo_Private_GetRangeLayout(reach, ranged, personalSpaceSum, closeModifier)
+
+	local cache = ZJCreatureInfo_Private_RangeLayoutCache
+	if cache.reach == reach and cache.ranged == ranged and cache.personalSpaceSum == personalSpaceSum
+		and cache.closeModifier == closeModifier
+	then
+		return cache.rects
+	end
+
+	local rects = {}
+	if not ranged then
+		rects[1] = { -reach, reach, -reach, reach, 0 }
+	else
+		local previous = nil -- The rectangles the row above ended up in
+		local previousKey = nil
+		for dy = -reach, reach do
+			-- The row's runs of squares with the same modifier
+			local runs = {}
+			local key = {}
+			local runStart, runModifier = -reach, nil
+			for dx = -reach, reach + 1 do
+				local modifier = dx <= reach and ZJCreatureInfo_Private_GetRangeModifier(dx, dy, personalSpaceSum, closeModifier) or nil
+				if runModifier == nil then
+					runModifier = modifier
+				elseif modifier ~= runModifier then
+					runs[#runs + 1] = { runStart, dx - 1, runModifier }
+					key[#key + 1] = runStart..":"..runModifier
+					runStart, runModifier = dx, modifier
+				end
+			end
+			key = table.concat(key, ",")
+			if key == previousKey then
+				for _, rect in ipairs(previous) do rect[4] = dy end
+			else
+				previous = {}
+				for _, run in ipairs(runs) do
+					local rect = { run[1], run[2], dy, dy, run[3] }
+					rects[#rects + 1] = rect
+					previous[#previous + 1] = rect
+				end
+				previousKey = key
+			end
+		end
+	end
+
+	cache.reach, cache.ranged, cache.personalSpaceSum, cache.closeModifier, cache.rects =
+		reach, ranged, personalSpaceSum, closeModifier, rects
+	return rects
 end
 
 function ZJCreatureInfo_Private_UpdateRange()
 
 	local entry = ZJCreatureInfo_Private_Menu_Range
 	entry.enabled = false
+	ZJCreatureInfo_Private_RangeBandCount = 0
 
-	if not ZJCreatureInfo_Private_Menu_IsOpen or ZJCreatureInfo_Private_RangeColor:get() == 0 then return end
+	if not ZJCreatureInfo_Private_Menu_IsOpen or ZJCreatureInfo_Private_ShowRange:get() == 0 then return end
 	local sprite = EEex_GameObject_Get(ZJCreatureInfo_Private_CurrentTargetID)
 	if not EEex_GameObject_IsSprite(sprite) then return end
 
-	local range = ZJCreatureInfo_Private_GetWeaponRange(sprite)
+	local range, weapon, ability, abilityNum = ZJCreatureInfo_Private_GetWeaponRange(sprite)
 	if range == nil then return end
 
-	local reach = range + math.floor((sprite:getPersonalSpace() - 1) / 2)
-		+ math.floor((ZJCreatureInfo_Private_RangeTargetPersonalSpace - 1) / 2)
+	local personalSpace = sprite:getPersonalSpace()
+	local targetPersonalSpace = ZJCreatureInfo_Private_RangeTargetPersonalSpace
+	local reach = range + math.floor((personalSpace - 1) / 2) + math.floor((targetPersonalSpace - 1) / 2)
 	reach = math.min(reach, ZJCreatureInfo_Private_GetSightSquares(sprite))
+
+	-- The ability's type, (0x00): 2 = ranged
+	local ranged = EEex_ReadU8(EEex_UDToPtr(ability)) == 2
+	local personalSpaceSum = (math.floor((targetPersonalSpace - 1) / 2) + math.floor((personalSpace - 1) / 2) - 1) % 256
+	local closeModifier = -8
+	if ranged and type(EEex_Sprite_Hook_ShouldIgnoreMeleeingWithRangedPenalty) == "function" then
+		local ok, ignore = pcall(EEex_Sprite_Hook_ShouldIgnoreMeleeingWithRangedPenalty, sprite, weapon, abilityNum)
+		if ok and ignore then closeModifier = 0 end
+	end
+
+	-- The colors are seen from the player: a bigger penalty is better for the party the further the creature is on the
+	-- other side, (the "Good Color" on an enemy, the "Bad Color" on the party's side)
+	local friendly = ZJCreatureInfo_Private_IsCompactTarget(sprite)
+	local colorOf = function(modifier, alpha)
+		local t = -modifier / ZJCreatureInfo_Private_RangeMaxPenalty
+		return ZJBarColors_BlendColorFill(friendly and 1 - t or t, alpha)
+	end
 
 	-- Anyone whose square is at most `reach` squares away
 	local pos = sprite.m_pos
@@ -3679,12 +3781,108 @@ function ZJCreatureInfo_Private_UpdateRange()
 	local edge = ZJCreatureInfo_Private_RangeEdge
 	if w <= edge * 2 or h <= edge * 2 then return end
 
-	Infinity_SetArea("ZJCreatureInfo_Menu_RangeFill", left, top, w, h)
-	Infinity_SetArea("ZJCreatureInfo_Menu_RangeTop", left, top, w, edge)
-	Infinity_SetArea("ZJCreatureInfo_Menu_RangeBottom", left, bottom - edge, w, edge)
-	Infinity_SetArea("ZJCreatureInfo_Menu_RangeLeft", left, top + edge, edge, h - edge * 2)
-	Infinity_SetArea("ZJCreatureInfo_Menu_RangeRight", right - edge, top + edge, edge, h - edge * 2)
+	-- The pieces to draw: { x1, y1, x2, y2, fill }, in menu pixels, (right / bottom excluded)
+	local pieces = {}
+
+	-- The bands, (the corners of a square line up with its neighbours', they are translated the same)
+	local fills = {}
+	for _, rect in ipairs(ZJCreatureInfo_Private_GetRangeLayout(reach, ranged, personalSpaceSum, closeModifier)) do
+		local x1, y1 = EEex_Menu_TranslateXYFromGame((squareX + rect[1]) * 16, (squareY + rect[3]) * 12)
+		local x2, y2 = EEex_Menu_TranslateXYFromGame((squareX + rect[2] + 1) * 16, (squareY + rect[4] + 1) * 12)
+		fills[rect[5]] = fills[rect[5]] or colorOf(rect[5], ZJCreatureInfo_Private_RangeFillAlpha)
+		pieces[#pieces + 1] = { x1, y1, x2, y2, fills[rect[5]] }
+	end
+
+	-- The edges, on top of the bands
+	local edgeFill = colorOf(0, ZJCreatureInfo_Private_RangeEdgeAlpha)
+	pieces[#pieces + 1] = { left, top, right, top + edge, edgeFill }
+	pieces[#pieces + 1] = { left, bottom - edge, right, bottom, edgeFill }
+	pieces[#pieces + 1] = { left, top + edge, left + edge, bottom - edge, edgeFill }
+	pieces[#pieces + 1] = { right - edge, top + edge, right, bottom - edge, edgeFill }
+
+	-- Kept off the world screen's panels, (the action bar, the sidebars, the combat log)
+	local panels = ZJCreatureInfo_Private_GetWorldPanelRects()
+	local items = ZJCreatureInfo_Private_RangeBandItems
+	local count = 0
+	for _, piece in ipairs(pieces) do
+		for _, part in ipairs(ZJCreatureInfo_Private_SubtractRects(piece, panels)) do
+			local item = items[count + 1]
+			if item == nil then break end
+			count = count + 1
+			local area = item.area
+			area.x, area.y, area.w, area.h = part[1], part[2], part[3] - part[1], part[4] - part[2]
+			ZJCreatureInfo_Private_RangeBandFills[count] = piece[5]
+		end
+	end
+	ZJCreatureInfo_Private_RangeBandCount = count
 	entry.enabled = true
+end
+
+-- The world screen's menus that cover the ground, which the range isn't drawn over
+ZJCreatureInfo_Private_WorldPanelMenuNames = {
+	"WORLD_ACTIONBAR",
+	"LEFT_SIDEBAR", "LEFT_SIDEBAR_BOTTOM",
+	"RIGHT_SIDEBAR", "RIGHT_SIDEBAR_BOTTOM",
+	"WORLD_MESSAGES",
+}
+
+-- The rectangles, { x1, y1, x2, y2 } in menu pixels, of the world screen's panels that are open: each the box around
+-- its menu's items. An item that covers nearly the whole screen, (a backdrop), isn't counted.
+function ZJCreatureInfo_Private_GetWorldPanelRects()
+	local screenW, screenH = Infinity_GetScreenSize()
+	local rects = {}
+	for _, menuName in ipairs(ZJCreatureInfo_Private_WorldPanelMenuNames) do
+		if Infinity_IsMenuOnStack(menuName) then
+			local menu = EEex_Menu_Find(menuName)
+			local item = menu ~= nil and menu.items or nil
+			local x1, y1, x2, y2
+			while item do
+				local ok, x, y, w, h = pcall(function() return item:getArea() end)
+				if ok and w ~= nil and w > 0 and h > 0 and not (w >= screenW * 0.9 and h >= screenH * 0.9) then
+					x1 = x1 and math.min(x1, x) or x
+					y1 = y1 and math.min(y1, y) or y
+					x2 = x2 and math.max(x2, x + w) or x + w
+					y2 = y2 and math.max(y2, y + h) or y + h
+				end
+				item = item.next
+			end
+			if x1 ~= nil then rects[#rects + 1] = { x1, y1, x2, y2 } end
+		end
+	end
+	return rects
+end
+
+-- The parts of the rectangle `rect`, { x1, y1, x2, y2, ... }, outside all of `holes`, as rectangles { x1, y1, x2, y2 }
+function ZJCreatureInfo_Private_SubtractRects(rect, holes)
+	local parts = { { rect[1], rect[2], rect[3], rect[4] } }
+	for _, hole in ipairs(holes) do
+		local hx1, hy1, hx2, hy2 = hole[1], hole[2], hole[3], hole[4]
+		local remaining = {}
+		for _, p in ipairs(parts) do
+			local x1, y1, x2, y2 = p[1], p[2], p[3], p[4]
+			if hx2 <= x1 or hx1 >= x2 or hy2 <= y1 or hy1 >= y2 then
+				remaining[#remaining + 1] = p
+			else
+				-- Above and below the hole, full width, then left and right of it, between those
+				if hy1 > y1 then remaining[#remaining + 1] = { x1, y1, x2, hy1 } end
+				if hy2 < y2 then remaining[#remaining + 1] = { x1, hy2, x2, y2 } end
+				local my1, my2 = math.max(y1, hy1), math.min(y2, hy2)
+				if hx1 > x1 then remaining[#remaining + 1] = { x1, my1, hx1, my2 } end
+				if hx2 < x2 then remaining[#remaining + 1] = { hx2, my1, x2, my2 } end
+			end
+		end
+		parts = remaining
+	end
+	local nonEmpty = {}
+	for _, p in ipairs(parts) do
+		if p[3] > p[1] and p[4] > p[2] then nonEmpty[#nonEmpty + 1] = p end
+	end
+	return nonEmpty
+end
+
+-- The packed color of the band drawn by the instance `id` of ZJCreatureInfo_TEMPLATE_RangeBand
+function ZJCreatureInfo_Private_Menu_RangeBandFill(id)
+	return ZJCreatureInfo_Private_RangeBandFills[id] or 0
 end
 
 -- Over an enabled item the engine doesn't pick the creature under the cursor, so the range is only enabled while its
@@ -3694,6 +3892,7 @@ function ZJCreatureInfo_Private_Menu_RangeDrawBegin()
 	local ok, err = pcall(ZJCreatureInfo_Private_UpdateRange)
 	if not ok then
 		ZJCreatureInfo_Private_Menu_Range.enabled = false
+		ZJCreatureInfo_Private_RangeBandCount = 0
 		if not ZJCreatureInfo_Private_RangeErrorReported then
 			ZJCreatureInfo_Private_RangeErrorReported = true
 			print("[Battle Sense] Creature Info: "..tostring(err))
@@ -3702,6 +3901,8 @@ function ZJCreatureInfo_Private_Menu_RangeDrawBegin()
 	return 0
 end
 
+-- Called by the first label of ZJCreatureInfo_Menu, which is drawn right after ZJCreatureInfo_Menu_Range, (an item
+-- after the injected bands would have to be injected too)
 function ZJCreatureInfo_Private_Menu_RangeDrawEnd()
 	ZJCreatureInfo_Private_Menu_RangeDrawing = false
 	return 0
@@ -3709,6 +3910,10 @@ end
 
 function ZJCreatureInfo_Private_Menu_Range_Enabled()
 	return ZJCreatureInfo_Private_Menu_RangeDrawing and ZJCreatureInfo_Private_Menu_Range.enabled
+end
+
+function ZJCreatureInfo_Private_Menu_RangeBand_Enabled(id)
+	return ZJCreatureInfo_Private_Menu_Range_Enabled() and id ~= nil and id <= ZJCreatureInfo_Private_RangeBandCount
 end
 
 function ZJCreatureInfo_Private_Menu_Open()
@@ -3760,6 +3965,7 @@ end
 EEex_Menu_AddMainFileLoadedListener(function()
 
 	EEex_Menu_LoadFile("ZJCreInf")
+	ZJCreatureInfo_Private_InjectRangeBands()
 
 	---------------
 	-- Store UDs --
