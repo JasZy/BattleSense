@@ -78,7 +78,7 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_TabTitle"] = "Battle S
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_Enable"] = "Enable Creature Info Module"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_Enable_Description"] = [[
-The popup opens when hovering any creature, (see "Popup Key" in the "Battle Sense Modules" tab): a hostile or neutral creature, or a party member or ally, (see "Enabled For Friendly").
+The popup opens when hovering any creature, (see "Popup Key" in the "Battle Sense Modules" tab): a hostile creature, a neutral creature with the attack cursor, or a party member or ally, (see "Enabled For Friendly").
 
 It has two panels, with a row for each selected party member:
 
@@ -372,7 +372,7 @@ uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_Excludes"]           = "Unaffecte
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Immune"] = "Immune"
 
 -- The resistance lines of the effect list, "[fire icon] Fire -90%: Resist Fire and Cold -50%, Batalista's Passport -40%".
--- The physical damage types show their armor class instead of their name, "[sword icon] AC:5 -50%".
+-- The physical damage types have their weapon icon in front, "[sword icon] Slashing -50%".
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Fire"]        = "Fire"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Cold"]        = "Cold"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Electricity"] = "Electricity"
@@ -384,8 +384,12 @@ uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Piercing"]    = "Pi
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Missile"]     = "Missile"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Magic"]       = "Magic resistance"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ResistanceOther"]        = "other"
--- The armor class against a physical damage type, in front of its resistance: "[sword icon] AC:5 -50%"
-uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ArmorClass"]             = "AC:%d"
+-- The first lines of the effect list: the armor class against each physical damage type, "AC: [sword icon]:5 [mace icon]:3 ...",
+-- the THAC0, ("THAC0: 3", or "THAC0: 3 / 5" with an off-hand weapon), and the damage, (its icons and extra damage behind it)
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ArmorClass"]             = "AC:"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ArmorClassValue"]        = ":%d"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_THAC0"]                  = "THAC0: %s"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Damage"]                 = "Damage:"
 
 -- A spell listed with the items that give a condition of the same name, "Protection From Fire: spell (0,9), Batalista's Passport"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_EffectSpell"] = "spell"

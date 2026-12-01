@@ -50,7 +50,7 @@ All settings are in the game under **Options > EEex Options**:
 
 ### Creature Info
 
-Hover an enemy or a neutral creature. The popup shows the creature's damage, mirror images, stoneskins and the spells affecting it at the top. Below that is a row for each selected character:
+Hover an enemy, or a neutral creature with the attack cursor. The popup shows the creature's damage, mirror images, stoneskins and the spells affecting it at the top. Below that is a row for each selected character:
 
 - The roll they need to hit (or the chance as a percentage), with their weapon's damage type as an icon
 - Their damage per hit and extra on-hit damage, with the creature's resistance to each

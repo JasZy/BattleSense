@@ -1093,6 +1093,430 @@ menu
 		scaleToClip
 	}
 
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon5_1"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[5] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 1"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 230 0 0
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[5] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon5_2"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[5] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 2"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 255 145 0
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[5] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon5_3"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[5] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 3"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 255 225 0
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[5] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon5_4"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[5] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 4"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 0 210 0
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[5] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon5_5"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[5] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 5"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 0 225 225
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[5] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon5_6"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[5] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 6"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 40 110 255
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[5] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon5_7"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[5] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 7"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 175 80 255
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[5] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon5_8"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[5] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 8"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 255 100 200
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[5] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon5_H"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[5] ~= nil"
+		area 0 0 -1 -1
+		bam "ZJCREDMH"
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[5] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon6_1"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[6] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 1"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 230 0 0
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[6] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon6_2"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[6] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 2"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 255 145 0
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[6] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon6_3"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[6] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 3"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 255 225 0
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[6] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon6_4"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[6] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 4"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 0 210 0
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[6] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon6_5"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[6] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 5"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 0 225 225
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[6] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon6_6"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[6] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 6"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 40 110 255
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[6] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon6_7"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[6] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 7"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 175 80 255
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[6] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon6_8"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[6] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 8"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 255 100 200
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[6] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon6_H"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[6] ~= nil"
+		area 0 0 -1 -1
+		bam "ZJCREDMH"
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[6] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon7_1"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[7] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 1"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 230 0 0
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[7] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon7_2"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[7] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 2"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 255 145 0
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[7] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon7_3"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[7] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 3"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 255 225 0
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[7] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon7_4"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[7] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 4"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 0 210 0
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[7] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon7_5"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[7] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 5"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 0 225 225
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[7] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon7_6"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[7] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 6"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 40 110 255
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[7] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon7_7"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[7] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 7"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 175 80 255
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[7] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon7_8"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[7] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 8"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 255 100 200
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[7] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon7_H"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[7] ~= nil"
+		area 0 0 -1 -1
+		bam "ZJCREDMH"
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[7] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon8_1"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[8] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 1"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 230 0 0
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[8] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon8_2"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[8] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 2"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 255 145 0
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[8] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon8_3"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[8] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 3"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 255 225 0
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[8] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon8_4"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[8] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 4"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 0 210 0
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[8] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon8_5"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[8] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 5"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 0 225 225
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[8] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon8_6"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[8] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 6"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 40 110 255
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[8] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon8_7"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[8] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 7"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 175 80 255
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[8] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon8_8"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[8] ~= nil and ZJCreatureInfo_Private_Menu_EffectWeaponIconColor() == 8"
+		area 0 0 -1 -1
+		bam "ZJCREDMG"
+		useOverlayTint "true"
+		overlayTint 255 100 200
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[8] or 0, false)"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_EffectWeaponIcon8_H"
+		enabled "ZJCreatureInfo_Private_Menu_EffectWeaponIcons[8] ~= nil"
+		area 0 0 -1 -1
+		bam "ZJCREDMH"
+		frame lua "ZJCreatureInfo_Private_IconFrame(ZJCreatureInfo_Private_Menu_EffectWeaponIcons[8] or 0, false)"
+		scaleToClip
+	}
+
 	-- Separator between the panels
 	label
 	{

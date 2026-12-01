@@ -226,6 +226,7 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CreatureInfo_TabTitle", f
 
 ZJCreatureInfo_Private_CombatantSearchRange = 896 -- Twice a sprite's default visual range
 ZJCreatureInfo_Private_GoodCutoff = 30 -- EA.IDS, everything up to this value is on the party's side
+ZJCreatureInfo_Private_EvilCutoff = 200 -- EA.IDS, everything from this value is hostile
 ZJCreatureInfo_Private_ObjectTypes = {} -- [script object string] = CAIObjectType
 ZJCreatureInfo_Private_CurrentTargetID = -1
 ZJCreatureInfo_Private_Enabled = false
@@ -254,9 +255,18 @@ function ZJCreatureInfo_Private_IsPartyMember(sprite)
 	return EEex_Sprite_GetPortraitIndex(sprite) ~= -1
 end
 
--- Whether the popup may open over `targetSprite`, (`compact` = the target is on the party's side)
-function ZJCreatureInfo_Private_IsPopupAllowed(compact, targetSprite)
-	if not compact then return true end
+-- Whether `sprite` is neutral, (EA.IDS: above GOODCUTOFF and below EVILCUTOFF)
+function ZJCreatureInfo_Private_IsNeutral(sprite)
+	local ea = sprite.m_typeAI.m_EnemyAlly
+	return ea > ZJCreatureInfo_Private_GoodCutoff and ea < ZJCreatureInfo_Private_EvilCutoff
+end
+
+-- Whether the popup may open over `targetSprite`, (`compact` = the target is on the party's side). Over a neutral it
+-- only opens with the attack cursor.
+function ZJCreatureInfo_Private_IsPopupAllowed(compact, targetSprite, attackCursor)
+	if not compact then
+		return attackCursor or not ZJCreatureInfo_Private_IsNeutral(targetSprite)
+	end
 	return ZJCreatureInfo_Private_CompactForAllies:get() ~= 0
 		and (ZJCreatureInfo_Private_ShowAllies:get() ~= 0 or ZJCreatureInfo_Private_IsPartyMember(targetSprite))
 end
@@ -1722,50 +1732,90 @@ function ZJCreatureInfo_Private_GetSpellEffectNames(sprite)
 		table.insert(names, text)
 	end
 
-	-- Then a line per resistance that a spell or item changes: the creature's total, and what each gives. These lines
-	-- get the element's or weapon's icon in front, (lineIcons: [index in names] = the icon of
+	-- The resistance lines come first: a line per resistance the creature has, its total and what gives it. These lines
+	-- get the element's or weapon's icon in front, (lineIcons: [index in the result] = the icon of
 	-- ZJCreatureInfo_Private_GetResistanceLines()).
+	local result = {}
 	local lineIcons = {}
 	local ok, resistanceLines = pcall(ZJCreatureInfo_Private_GetResistanceLines, sprite:getActiveStats(), resistanceSources)
 	if ok then
 		for _, entry in ipairs(resistanceLines) do
-			table.insert(names, entry.text)
-			lineIcons[#names] = entry.icon
+			table.insert(result, entry.text)
+			lineIcons[#result] = entry.icon
 		end
 	end
+	for _, name in ipairs(names) do
+		table.insert(result, name)
+	end
 
-	return names, lineIcons
+	return result, lineIcons
 end
 
 -- The highest a resistance can be, (the engine keeps it in a signed byte)
 ZJCreatureInfo_Private_MaxResistance = 127
 
--- The resistances that get a line in the effect list:
---   [opcode] = { stat field, string key, order, icon, weapon icon, armor class modifier field }.
+-- The resistances that get a line in the effect list: [opcode] = { stat field, string key, order, icon, weapon icon }.
 -- The icon is the frame in ZJCREELM.BAM, (false: it has none), the weapon icon that of the physical damage types, (an
 -- icon of ZJCreatureInfo_Private_DamageTypeIcons, false: it has none). Magic fire / magic cold aren't listed, they go
--- with fire / cold. The physical damage types also show the creature's armor class against them, (its armor class plus
--- the modifier), so they always get a line, and come first.
+-- with fire / cold.
 ZJCreatureInfo_Private_ResistanceOpcodes = {
-	[86]  = { "m_nResistSlashing",    "Slashing",    1,  false, 0,     "m_nACSlashingMod" },
-	[87]  = { "m_nResistCrushing",    "Crushing",    2,  false, 1,     "m_nACCrushingMod" },
-	[88]  = { "m_nResistPiercing",    "Piercing",    3,  false, 2,     "m_nACPiercingMod" },
-	[89]  = { "m_nResistMissile",     "Missile",     4,  false, 3,     "m_nACMissileMod"  },
-	[30]  = { "m_nResistFire",        "Fire",        5,  0,     false, false             },
-	[28]  = { "m_nResistCold",        "Cold",        6,  1,     false, false             },
-	[29]  = { "m_nResistElectricity", "Electricity", 7,  2,     false, false             },
-	[27]  = { "m_nResistAcid",        "Acid",        8,  3,     false, false             },
-	[173] = { "m_nResistPoison",      "Poison",      9,  5,     false, false             },
-	[166] = { "m_nResistMagic",       "Magic",       10, 4,     false, false             },
+	[30]  = { "m_nResistFire",        "Fire",        1,  0,     false },
+	[28]  = { "m_nResistCold",        "Cold",        2,  1,     false },
+	[29]  = { "m_nResistElectricity", "Electricity", 3,  2,     false },
+	[27]  = { "m_nResistAcid",        "Acid",        4,  3,     false },
+	[173] = { "m_nResistPoison",      "Poison",      5,  5,     false },
+	[86]  = { "m_nResistSlashing",    "Slashing",    6,  false, 0     },
+	[87]  = { "m_nResistCrushing",    "Crushing",    7,  false, 1     },
+	[88]  = { "m_nResistPiercing",    "Piercing",    8,  false, 2     },
+	[89]  = { "m_nResistMissile",     "Missile",     9,  false, 3     },
+	[166] = { "m_nResistMagic",       "Magic",       10, 4,     false },
 }
+
+-- The physical damage types of the armor class line, in order: { weapon icon, the armor class modifier field }. The
+-- creature's armor class against a type is its armor class plus the modifier.
+ZJCreatureInfo_Private_ArmorClassTypes = {
+	{ 0, "m_nACSlashingMod" },
+	{ 1, "m_nACCrushingMod" },
+	{ 2, "m_nACPiercingMod" },
+	{ 3, "m_nACMissileMod"  },
+}
+
+-- The creature's armor class against each physical damage type, as an array of { weapon icon, armor class }, (see
+-- ZJCreatureInfo_Private_ArmorClassTypes), a type that can't be read left out
+function ZJCreatureInfo_Private_GetArmorClasses(stats)
+	local armorClasses = {}
+	for _, entry in ipairs(ZJCreatureInfo_Private_ArmorClassTypes) do
+		local base, mod = stats.m_nArmorClass, stats[entry[2]]
+		if type(base) == "number" and type(mod) == "number" then
+			table.insert(armorClasses, { entry[1], base + mod })
+		end
+	end
+	return armorClasses
+end
+
+-- The creature's THAC0 with the weapon in its main hand, and in its off hand if it fights with two, ("3 / 5"). The
+-- THAC0 stat leaves out what the weapon adds to it, (its own bonus, strength, proficiency, weapon style), the engine
+-- keeps that apart per hand.
+function ZJCreatureInfo_Private_GetTHAC0Text(sprite)
+	local stats = sprite:getActiveStats()
+	local thac0 = stats.m_nTHAC0
+	local hand = function(bonus)
+		return tostring(thac0 - (type(bonus) == "number" and bonus or 0))
+	end
+	local text = hand(stats.m_THAC0BonusRight)
+	if EEex.CanAttackWithLeftHand(sprite) then
+		text = text.." / "..hand(stats.m_THAC0BonusLeft)
+	end
+	return text
+end
 
 -- Magic resistance is a chance to shrug a spell off, not less damage: it keeps its name and its percentage as it is
 ZJCreatureInfo_Private_MagicResistanceOpcode = 166
 
 -- The menu has this many icon items for the resistance lines, (the resistances with an element icon), and this many for
--- the ones with a weapon icon
+-- the weapon icons, (the armor class line and the physical resistance lines)
 ZJCreatureInfo_Private_MaxEffectIcons = 6
-ZJCreatureInfo_Private_MaxEffectWeaponIcons = 4
+ZJCreatureInfo_Private_MaxEffectWeaponIcons = 8
 
 -- A line per resistance the creature has, in the order of ZJCreatureInfo_Private_ResistanceOpcodes, as { text, icon }:
 -- "[fire icon] Fire -90%: Resist Fire and Cold -50%, Batalista's Passport -40%", and the element's icon, (the frame in
@@ -1776,9 +1826,6 @@ ZJCreatureInfo_Private_MaxEffectWeaponIcons = 4
 -- resistance, a source without a name), is "other"; without any named source the line is only the total. A resistance
 -- with a total of 0% isn't listed. Magic resistance is "Magic resistance 60%", (see
 -- ZJCreatureInfo_Private_MagicResistanceOpcode).
---
--- A physical damage type is always listed, with the creature's armor class against it in front of the resistance:
--- "[sword icon] AC:5 -50%: Shield of Balduran -10%, other -40%", or only "[sword icon] AC:5" without resistance.
 function ZJCreatureInfo_Private_GetResistanceLines(stats, sources)
 
 	-- Every resistance the creature has, also its own, (a drow's magic resistance), not only what effects change
@@ -1795,12 +1842,7 @@ function ZJCreatureInfo_Private_GetResistanceLines(stats, sources)
 	for _, opcode in ipairs(opcodes) do
 		local info = ZJCreatureInfo_Private_ResistanceOpcodes[opcode]
 		local total = stats[info[1]]
-		local armorClass = nil
-		if info[6] ~= false then
-			local base, mod = stats.m_nArmorClass, stats[info[6]]
-			if type(base) == "number" and type(mod) == "number" then armorClass = base + mod end
-		end
-		if type(total) == "number" and (total ~= 0 or armorClass ~= nil) then
+		if type(total) == "number" and total ~= 0 then
 
 			local parts = {}
 			local seenNames = {}   -- [source name] = its part in `parts`
@@ -1850,13 +1892,8 @@ function ZJCreatureInfo_Private_GetResistanceLines(stats, sources)
 			if isMagicResistance then
 				label = string.format("%s %d%%", uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_"..info[2]], total)
 			else
-				local resistanceStr = total ~= 0 and ZJCreatureInfo_Private_FormatResistance(total) or nil
-				if armorClass ~= nil then
-					label = string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ArmorClass"], armorClass)
-					if resistanceStr then label = label.." "..resistanceStr end
-				else
-					label = uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_"..info[2]].." "..resistanceStr
-				end
+				label = uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_"..info[2]].." "
+					..ZJCreatureInfo_Private_FormatResistance(total)
 			end
 			if capped then
 				label = label.." "..uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ResistanceMax"]
@@ -2087,13 +2124,29 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		end
 	end
 
+	-- Above them: the target's armor class against each physical damage type, its THAC0, and its damage, (see "Lay out
+	-- spell effects")
+	local targetArmorClasses = {}
+	do
+		local ok, armorClasses = pcall(function()
+			return ZJCreatureInfo_Private_GetArmorClasses(targetSprite:getActiveStats())
+		end)
+		if ok then targetArmorClasses = armorClasses end
+	end
+
+	local targetTHAC0Text = nil
+	do
+		local ok, text = pcall(ZJCreatureInfo_Private_GetTHAC0Text, targetSprite)
+		if ok then targetTHAC0Text = text end
+	end
+
 	-- The target is the attacker on every row of the left panel, so what it attacks with isn't repeated on the rows.
-	-- It is in the left panel's header, below the target's name: the spell it is casting / the item it is using, or
-	-- else, for each hand, its weapon damage, the icons of the damage type(s) and the extra damage.
+	-- It is on the damage line of the right panel's header, (see "Lay out spell effects"): the spell it is casting / the
+	-- item it is using, or else, for each hand, its weapon damage, the icons of the damage type(s) and the extra damage.
 	--
 	-- `targetAttackHands` => Array of { text, icons, extras, extraIcons, textX, textW, iconsX, extraXs, extraWs,
-	--                        extraIconXs }, the x's from the start of the left panel's header, (extras / extraXs / extraWs
-	--                        per part of the extra damage, extraIconXs per icon)
+	--                        extraIconXs }, the x's from the start of the damage, (extras / extraXs / extraWs per part
+	--                        of the extra damage, extraIconXs per icon)
 	-- `targetAttackW`     => The width of all of it
 	local targetAttackHands = {}
 	local targetAttackSeparatorStr = " / "
@@ -2667,11 +2720,10 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		tallestRowHeight = math.max(tallestRowHeight, build.tallestRowHeight)
 	end
 
-	-- The target's name is the left header's first line. What the target attacks with, (its damage / spell), is on a
-	-- second line below it. The right header only has the first line, its spell effects start right below it.
-	-- `targetNameW`, `headerLine2H` and `headerTextH` used in layout
+	-- The target's name is the left header's only line. The right header has the defenses on that line, its spell
+	-- effects start right below it.
+	-- `targetNameW` and `headerTextH` used in layout
 	local targetNameW = 0
-	local hasHeaderLine2 = targetAttackW > 0
 
 	if targetNameText ~= "" then
 		local nameW, nameH = measure(targetNameText)
@@ -2679,9 +2731,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		maxHeaderLabelH = math.max(maxHeaderLabelH, nameH)
 	end
 
-	-- Both lines are as tall as the tallest header text
-	local headerLine2H = hasHeaderLine2 and maxHeaderLabelH or 0
-	local headerTextH = maxHeaderLabelH + headerLine2H
+	local headerTextH = maxHeaderLabelH
 
 	-- The text of a row is at its top, the room below it is for the timer bars of the right panel.
 	-- Every row is as tall as the row with the most bars, as a list's rows are all the same height.
@@ -2747,8 +2797,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		local totalHeaderW = build.labelW
 
 		if panelIndex == 1 then
-			-- The target's name, with what the target attacks with below it
-			totalHeaderW = math.max(targetNameW, targetAttackW)
+			totalHeaderW = targetNameW
 		end
 
 		----------------------------------
@@ -2944,44 +2993,88 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	--      Lay out spell effects    --
 	----------------------------------
 
-	-- The spells affecting the target are listed below the right panel's header, one per line. A name that is wider
-	-- than the panel widens it.
+	-- Below the right panel's header, one per line: the target's armor class against each physical damage type,
+	-- "AC: [sword]:5 [mace]:3 [spear]:5 [bow]:5", its THAC0, its damage, its resistances, and the spells affecting it.
+	-- A line that is wider than the panel widens it.
 	-- `spellEffectsText`, `spellEffectsW` and `spellEffectsH` used in layout
 	local spellEffectsText = ""
 	local spellEffectsW = 0
 	local spellEffectsH = 0
 	local spellEffectsLineH = 0
 	local spellEffectIconSlots = {}       -- Array of { frame, line index }, the element icons in front of the resistance lines
-	local spellEffectWeaponIconSlots = {} -- Array of { icon, line index }, the weapon icons in front of the resistance lines
+	local spellEffectWeaponIconSlots = {} -- Array of { icon, line index, x }, the weapon icons, x from the start of the line
+	local damageLineIndex = nil           -- The line the target's damage, (targetAttackHands), is drawn on
+	local damageLineX = 0                 -- Where on that line the damage starts
 
-	if #spellEffectNames > 0 then
-
-		-- The resistance lines start with spaces where their element's icon goes, (a line without an icon too, so they
-		-- line up)
-		local lines = {}
-		local indent = nil
-		for i, lineText in ipairs(spellEffectNames) do
-			-- A resistance takes damage away, ("-50%" in the "Bad Color"), a negative one adds it, ("+25%" in the
-			-- "Good Color"), as behind a weapon's damage
-			lineText = ZJCreatureInfo_Private_ColorResistance(lineText, worseColorStr, betterColorStr, "")
-			local icon = spellEffectIcons[i]
-			if icon ~= nil then
-				if indent == nil then
-					local spaceW = math.max(1, measure("X X") - measure("XX"))
-					indent = string.rep(" ", math.ceil((handIconSize + 3) / spaceW))
-				end
-				lineText = indent..lineText
-				if type(icon) == "number" and #spellEffectIconSlots < ZJCreatureInfo_Private_MaxEffectIcons then
-					table.insert(spellEffectIconSlots, { icon, i })
-				elseif type(icon) == "table" and #spellEffectWeaponIconSlots < ZJCreatureInfo_Private_MaxEffectWeaponIcons then
-					table.insert(spellEffectWeaponIconSlots, { icon.weapon, i })
-				end
-			end
-			lines[i] = lineText
+	-- Spaces where an icon goes
+	local iconIndent = nil
+	local getIconIndent = function()
+		if iconIndent == nil then
+			local spaceW = math.max(1, measure("X X") - measure("XX"))
+			iconIndent = string.rep(" ", math.ceil((handIconSize + 3) / spaceW))
 		end
+		return iconIndent
+	end
 
-		for _, lineText in ipairs(lines) do
-			spellEffectsW = math.max(spellEffectsW, (measure(lineText)))
+	-- The width of `text` with its trailing spaces, (where the next icon / text on the line starts)
+	local measureStart = function(text)
+		return measure(text.."X") - measure("X")
+	end
+
+	local lines = {}
+
+	if #targetArmorClasses > 0 then
+		local lineText = uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ArmorClass"]
+		for _, entry in ipairs(targetArmorClasses) do
+			lineText = lineText.." "
+			if #spellEffectWeaponIconSlots < ZJCreatureInfo_Private_MaxEffectWeaponIcons then
+				table.insert(spellEffectWeaponIconSlots, { entry[1], #lines + 1, measureStart(lineText) })
+			end
+			lineText = lineText..getIconIndent()..string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ArmorClassValue"], entry[2])
+		end
+		table.insert(lines, lineText)
+	end
+
+	if targetTHAC0Text ~= nil then
+		table.insert(lines, string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_THAC0"], targetTHAC0Text))
+	end
+
+	-- A spell / item the target is using takes the place of its damage, without the label
+	if #targetAttackHands > 0 then
+		-- (A space keeps the line, an empty one could be dropped)
+		local lineText = targetIsCasting and " " or uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Damage"].." "
+		table.insert(lines, lineText)
+		damageLineIndex = #lines
+		damageLineX = targetIsCasting and 0 or measureStart(lineText)
+	end
+
+	-- The resistance lines start with spaces where their element's icon goes, (a line without an icon too, so they
+	-- line up)
+	for i, lineText in ipairs(spellEffectNames) do
+		-- A resistance takes damage away, ("-50%" in the "Bad Color"), a negative one adds it, ("+25%" in the
+		-- "Good Color"), as behind a weapon's damage
+		lineText = ZJCreatureInfo_Private_ColorResistance(lineText, worseColorStr, betterColorStr, "")
+		local lineIndex = #lines + 1
+		local icon = spellEffectIcons[i]
+		if icon ~= nil then
+			lineText = getIconIndent()..lineText
+			if type(icon) == "number" and #spellEffectIconSlots < ZJCreatureInfo_Private_MaxEffectIcons then
+				table.insert(spellEffectIconSlots, { icon, lineIndex })
+			elseif type(icon) == "table" and #spellEffectWeaponIconSlots < ZJCreatureInfo_Private_MaxEffectWeaponIcons then
+				table.insert(spellEffectWeaponIconSlots, { icon.weapon, lineIndex, 0 })
+			end
+		end
+		lines[lineIndex] = lineText
+	end
+
+	if #lines > 0 then
+
+		for i, lineText in ipairs(lines) do
+			local lineW = measure(lineText)
+			if i == damageLineIndex then
+				lineW = damageLineX + targetAttackW
+			end
+			spellEffectsW = math.max(spellEffectsW, lineW)
 		end
 
 		-- Room for rounding, so the engine doesn't wrap a line that just fits a second time
@@ -3046,10 +3139,16 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 
 		if panelIndex == 1 then
 			Infinity_SetArea("ZJCreatureInfo_Menu_TargetName", panelX, headerY, targetNameW, maxHeaderLabelH)
+		end
+		Infinity_SetArea(panel.labelName, headerLabelX, headerLabelY, build.labelW, maxHeaderLabelH)
 
-			-- What the target attacks with is on the second line
-			local line2Y = headerY + maxHeaderLabelH
-			local iconY = line2Y + math.floor((maxHeaderLabelH - handIconSize) / 2)
+		if panelIndex == 2 then
+
+			-- What the target attacks with is on the damage line of the spell effects
+			local attackX = panelX + damageLineX
+			local lineH = spellEffectsLineH
+			local line2Y = math.floor(spellEffectsY + ((damageLineIndex or 1) - 1) * lineH)
+			local iconY = line2Y + math.floor((lineH - handIconSize) / 2)
 
 			for handIndex = 1, 2 do
 
@@ -3063,17 +3162,17 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 				handState.extraIcons = hand and hand.extraIcons or {}
 
 				if hand ~= nil then
-					Infinity_SetArea(itemPrefix.."Text", panelX + hand.textX, line2Y, hand.textW, maxHeaderLabelH)
+					Infinity_SetArea(itemPrefix.."Text", attackX + hand.textX, line2Y, hand.textW, lineH)
 					for part = 1, ZJCreatureInfo_Private_ExtraTextParts do
-						Infinity_SetArea(itemPrefix.."Extra"..part, panelX + hand.extraXs[part], line2Y, hand.extraWs[part], maxHeaderLabelH)
+						Infinity_SetArea(itemPrefix.."Extra"..part, attackX + hand.extraXs[part], line2Y, hand.extraWs[part], lineH)
 					end
 					for slot = 1, ZJCreatureInfo_Private_MaxHandIcons do
 						-- One label per color and the highlights, (see ZJCreatureInfo_Private_IconFrame())
 						for color = 1, #ZJBarColors_Colors + 1 do
 							local suffix = color <= #ZJBarColors_Colors and color or "H"
-							Infinity_SetArea(itemPrefix.."Icon"..slot.."_"..suffix, panelX + hand.iconsX + (slot - 1) * handIconSize, iconY, handIconSize, handIconSize)
+							Infinity_SetArea(itemPrefix.."Icon"..slot.."_"..suffix, attackX + hand.iconsX + (slot - 1) * handIconSize, iconY, handIconSize, handIconSize)
 						end
-						Infinity_SetArea(itemPrefix.."ExtraIcon"..slot, panelX + hand.extraIconXs[slot], iconY, handIconSize, handIconSize)
+						Infinity_SetArea(itemPrefix.."ExtraIcon"..slot, attackX + hand.extraIconXs[slot], iconY, handIconSize, handIconSize)
 					end
 				end
 			end
@@ -3081,25 +3180,23 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 			local separatorX = targetAttackSeparatorXs[1]
 			ZJCreatureInfo_Private_Menu_TargetAttackSeparator = separatorX and targetAttackSeparatorStr or ""
 			if separatorX ~= nil then
-				Infinity_SetArea("ZJCreatureInfo_Menu_TargetAttackSeparator", panelX + separatorX, line2Y,
-					measure(targetAttackSeparatorStr), maxHeaderLabelH)
+				Infinity_SetArea("ZJCreatureInfo_Menu_TargetAttackSeparator", attackX + separatorX, line2Y,
+					measure(targetAttackSeparatorStr), lineH)
 			end
-		end
-		Infinity_SetArea(panel.labelName, headerLabelX, headerLabelY, build.labelW, maxHeaderLabelH)
 
-		if panelIndex == 2 then
 			Infinity_SetArea("ZJCreatureInfo_Menu_SpellEffects", panelX, spellEffectsY, spellEffectsW, spellEffectsH)
 			-- The element icons, in the room the resistance lines leave in front, centered on their line
 			for slot, entry in ipairs(spellEffectIconSlots) do
 				local iconY = spellEffectsY + (entry[2] - 1) * spellEffectsLineH + (spellEffectsLineH - handIconSize) / 2
 				Infinity_SetArea("ZJCreatureInfo_Menu_EffectIcon"..slot, panelX, math.floor(iconY), handIconSize, handIconSize)
 			end
-			-- The weapon icons the same way, one label per color and the highlights, (see ZJCreatureInfo_Private_IconFrame())
+			-- The weapon icons the same way, (on the armor class line between the values), one label per color and the
+			-- highlights, (see ZJCreatureInfo_Private_IconFrame())
 			for slot, entry in ipairs(spellEffectWeaponIconSlots) do
 				local iconY = spellEffectsY + (entry[2] - 1) * spellEffectsLineH + (spellEffectsLineH - handIconSize) / 2
 				for color = 1, #ZJBarColors_Colors + 1 do
 					local suffix = color <= #ZJBarColors_Colors and color or "H"
-					Infinity_SetArea("ZJCreatureInfo_Menu_EffectWeaponIcon"..slot.."_"..suffix, panelX, math.floor(iconY), handIconSize, handIconSize)
+					Infinity_SetArea("ZJCreatureInfo_Menu_EffectWeaponIcon"..slot.."_"..suffix, panelX + math.floor(entry[3]), math.floor(iconY), handIconSize, handIconSize)
 				end
 			end
 		end
@@ -3273,8 +3370,8 @@ end
 -- The panel's "show", (see ZJPopup_AddPanel()): called every frame while the "Popup Key" allows the popup and no panel that
 -- comes first, (Spell Info), shows. Lays out and opens the popup over the creature under the cursor and returns true, or
 -- closes it and returns false if there is nothing to show. The popup opens over any creature: the compact popup over an
--- ally, the full one over anyone else, (hostile or neutral, whatever the cursor's shape; its rows with the hit chances
--- only with the attack cursor).
+-- ally, the full one over a hostile, (whatever the cursor's shape; its rows with the hit chances only with the attack
+-- cursor), and over a neutral only with the attack cursor.
 function ZJCreatureInfo_Private_Panel_Show()
 
 	-- Only on the world screen, while its action bar is open
@@ -3309,8 +3406,9 @@ function ZJCreatureInfo_Private_Panel_Show()
 
 	local selectedSprites, compact = ZJCreatureInfo_Private_GetRowSprites(targetSprite, attackCursor)
 
-	if (selectedSprites[1] == nil and not compact) or not ZJCreatureInfo_Private_IsPopupAllowed(compact, targetSprite) then
-		-- Hide the popup if no currently selected sprites are eligible, or the popup is turned off for this side.
+	if (selectedSprites[1] == nil and not compact) or not ZJCreatureInfo_Private_IsPopupAllowed(compact, targetSprite, attackCursor) then
+		-- Hide the popup if no currently selected sprites are eligible, or the popup is turned off for this side, (or
+		-- the target is a neutral without the attack cursor).
 		-- The compact popup also opens over an ally that isn't fighting anyone: it then only has its headers, (the
 		-- ally's weapon damage, timers and the spells affecting it).
 		ZJCreatureInfo_Private_Menu_SetOpen(false)
@@ -3336,7 +3434,7 @@ function ZJCreatureInfo_Private_Panel_Show()
 		end
 
 		if lastSelectedSprites ~= nil and (lastSelectedSprites[1] ~= nil or lastCompact)
-			and ZJCreatureInfo_Private_IsPopupAllowed(lastCompact, lastTarget)
+			and ZJCreatureInfo_Private_IsPopupAllowed(lastCompact, lastTarget, attackCursor)
 		then
 			ZJCreatureInfo_Private_Layout(
 				ZJCreatureInfo_Private_GetShownRowSprites(lastSelectedSprites, lastCompact, attackCursor), lastTarget, lastCompact)
