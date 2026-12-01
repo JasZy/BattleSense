@@ -56,6 +56,14 @@ ZJCreatureInfo_Private_ResistanceColor = EEex_Options_Register("ZJCreatureInfo_R
 }))
 
 
+-- The color of the ground the creature's weapon reaches, (see ZJCreatureInfo_Private_UpdateRange()), one of the bar
+-- colors, (ZJBarCol.lua), option value 0 is Off
+ZJCreatureInfo_Private_RangeColor = EEex_Options_Register("ZJCreatureInfo_RangeColor", EEex_Options_Option.new({
+	["default"]  = 1, -- Red
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = #ZJBarColors_Colors }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Range Color" }),
+}))
+
 -- The text color code of a label color option's value, (half as bright if `dim`), "" if it is Off
 function ZJCreatureInfo_Private_LabelColorStr(value, dim)
 	local color = ZJBarColors_Colors[value]
@@ -196,6 +204,12 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CreatureInfo_TabTitle", f
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowDistance",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowDistance_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCreatureInfo_RangeColor",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_RangeColor",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_RangeColor_Description",
+			["widget"]      = ZJBarColors_CycleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
 			["optionID"]    = "ZJCreatureInfo_ShowRowTimers",
@@ -419,6 +433,30 @@ end
 -- An attacker has to see its target too, (as with spells, see Spell Info's ZJSpellInfo_Private_DescribeDistance()).
 function ZJCreatureInfo_Private_GetAttackReach(sprite, targetSprite)
 
+	local range = ZJCreatureInfo_Private_GetWeaponRange(sprite)
+	if range == nil then return nil end
+
+	local reach = range + math.floor((sprite:getPersonalSpace() - 1) / 2) + math.floor((targetSprite:getPersonalSpace() - 1) / 2)
+
+	local pos, targetPos = sprite.m_pos, targetSprite.m_pos
+	local distance = math.max(
+		math.abs(math.floor(pos.x / 16) - math.floor(targetPos.x / 16)),
+		math.abs(math.floor(pos.y / 12) - math.floor(targetPos.y / 12)))
+
+	local sight = ZJCreatureInfo_Private_GetSightSquares(sprite)
+	return distance, reach, sight < reach and sight or nil
+end
+
+-- How far `sprite` sees, in the squares of CAIUtil::CountSquares()
+function ZJCreatureInfo_Private_GetSightSquares(sprite)
+	local ok, visualRange = pcall(function() return sprite:getActiveStats().m_nVisualRange end)
+	if not ok or visualRange == nil or visualRange <= 0 then visualRange = 14 end
+	return visualRange * 2
+end
+
+-- Returns the range of the selected weapon of `sprite`, (its ability's, or its launcher's if that is longer), or nil
+function ZJCreatureInfo_Private_GetWeaponRange(sprite)
+
 	local equipment = sprite.m_equipment
 	local weapon = equipment.m_items:get(equipment.m_selectedWeapon)
 	local weaponRes = weapon and weapon.pRes
@@ -440,18 +478,7 @@ function ZJCreatureInfo_Private_GetAttackReach(sprite, targetSprite)
 		end
 	end
 
-	local reach = range + math.floor((sprite:getPersonalSpace() - 1) / 2) + math.floor((targetSprite:getPersonalSpace() - 1) / 2)
-
-	local pos, targetPos = sprite.m_pos, targetSprite.m_pos
-	local distance = math.max(
-		math.abs(math.floor(pos.x / 16) - math.floor(targetPos.x / 16)),
-		math.abs(math.floor(pos.y / 12) - math.floor(targetPos.y / 12)))
-
-	local ok, visualRange = pcall(function() return sprite:getActiveStats().m_nVisualRange end)
-	if not ok or visualRange == nil or visualRange <= 0 then visualRange = 14 end
-	local sight = visualRange * 2
-
-	return distance, reach, sight < reach and sight or nil
+	return range
 end
 
 -- Returns the text of the distance column for `sprite` attacking `targetSprite`, e.g. "14 (range 3) walk 11", or ""
@@ -3463,14 +3490,100 @@ function ZJCreatureInfo_Private_Menu_InfoList_ExtraIcon(infoListTable, rowNumber
 	return handDisplay and handDisplay.extraIcons[slot] or nil
 end
 
+-----------
+-- Range --
+-----------
+
+-- The ground the target's selected weapon reaches, drawn by ZJCreatureInfo_Menu_Range as a rectangle, (the engine's
+-- CAIUtil::CountSquares() takes the larger of the horizontal distance in squares of 16 pixels and the vertical one in
+-- squares of 12, see ZJCreatureInfo_Private_GetAttackReach()): an attacker swings at anyone standing in it.
+ZJCreatureInfo_Private_Menu_Range = { ["enabled"] = false }
+ZJCreatureInfo_Private_Menu_RangeDrawing = false -- True while ZJCreatureInfo_Menu_Range is being drawn
+ZJCreatureInfo_Private_RangeTargetPersonalSpace = 3 -- The reach depends on the target's size too: drawn for a man-sized one
+ZJCreatureInfo_Private_RangeEdge = 2 -- The width of the rectangle's edges, in menu pixels
+ZJCreatureInfo_Private_RangeFillAlpha = 40
+ZJCreatureInfo_Private_RangeEdgeAlpha = 200
+
+-- The packed color, (0xAABBGGRR, signed, see ZJBarCol.lua), of the range's fill / edges in the "Range Color", for their
+-- `fill lua`
+function ZJCreatureInfo_Private_Menu_RangeFill(edge)
+	local color = ZJBarColors_Colors[ZJCreatureInfo_Private_RangeColor:get()]
+	if color == nil then return 0 end
+	local alpha = edge and ZJCreatureInfo_Private_RangeEdgeAlpha or ZJCreatureInfo_Private_RangeFillAlpha
+	local packed = color.packed + alpha * 0x1000000
+	if packed >= 0x80000000 then packed = packed - 0x100000000 end
+	return packed
+end
+
+function ZJCreatureInfo_Private_UpdateRange()
+
+	local entry = ZJCreatureInfo_Private_Menu_Range
+	entry.enabled = false
+
+	if not ZJCreatureInfo_Private_Menu_IsOpen or ZJCreatureInfo_Private_RangeColor:get() == 0 then return end
+	local sprite = EEex_GameObject_Get(ZJCreatureInfo_Private_CurrentTargetID)
+	if not EEex_GameObject_IsSprite(sprite) then return end
+
+	local range = ZJCreatureInfo_Private_GetWeaponRange(sprite)
+	if range == nil then return end
+
+	local reach = range + math.floor((sprite:getPersonalSpace() - 1) / 2)
+		+ math.floor((ZJCreatureInfo_Private_RangeTargetPersonalSpace - 1) / 2)
+	reach = math.min(reach, ZJCreatureInfo_Private_GetSightSquares(sprite))
+
+	-- Anyone whose square is at most `reach` squares away
+	local pos = sprite.m_pos
+	local squareX, squareY = math.floor(pos.x / 16), math.floor(pos.y / 12)
+	local left, top = EEex_Menu_TranslateXYFromGame((squareX - reach) * 16, (squareY - reach) * 12)
+	local right, bottom = EEex_Menu_TranslateXYFromGame((squareX + reach + 1) * 16, (squareY + reach + 1) * 12)
+	local w, h = right - left, bottom - top
+	local edge = ZJCreatureInfo_Private_RangeEdge
+	if w <= edge * 2 or h <= edge * 2 then return end
+
+	Infinity_SetArea("ZJCreatureInfo_Menu_RangeFill", left, top, w, h)
+	Infinity_SetArea("ZJCreatureInfo_Menu_RangeTop", left, top, w, edge)
+	Infinity_SetArea("ZJCreatureInfo_Menu_RangeBottom", left, bottom - edge, w, edge)
+	Infinity_SetArea("ZJCreatureInfo_Menu_RangeLeft", left, top + edge, edge, h - edge * 2)
+	Infinity_SetArea("ZJCreatureInfo_Menu_RangeRight", right - edge, top + edge, edge, h - edge * 2)
+	entry.enabled = true
+end
+
+-- Over an enabled item the engine doesn't pick the creature under the cursor, so the range is only enabled while its
+-- menu is being drawn, (as Spell Info's area, see ZJSpellInfo_Private_Menu_AreaDrawBegin())
+function ZJCreatureInfo_Private_Menu_RangeDrawBegin()
+	ZJCreatureInfo_Private_Menu_RangeDrawing = true
+	local ok, err = pcall(ZJCreatureInfo_Private_UpdateRange)
+	if not ok then
+		ZJCreatureInfo_Private_Menu_Range.enabled = false
+		if not ZJCreatureInfo_Private_RangeErrorReported then
+			ZJCreatureInfo_Private_RangeErrorReported = true
+			print("[Battle Sense] Creature Info: "..tostring(err))
+		end
+	end
+	return 0
+end
+
+function ZJCreatureInfo_Private_Menu_RangeDrawEnd()
+	ZJCreatureInfo_Private_Menu_RangeDrawing = false
+	return 0
+end
+
+function ZJCreatureInfo_Private_Menu_Range_Enabled()
+	return ZJCreatureInfo_Private_Menu_RangeDrawing and ZJCreatureInfo_Private_Menu_Range.enabled
+end
+
 function ZJCreatureInfo_Private_Menu_Open()
 	EngineGlobals.g_pBaldurChitin.m_pObjectGame.m_tempCursor = 4 -- Clear tooltip
+	-- Below the popup
+	Infinity_PushMenu("ZJCreatureInfo_Menu_Range")
 	Infinity_PushMenu("ZJCreatureInfo_Menu")
 	ZJCreatureInfo_Private_Menu_IsOpen = true
 end
 
 function ZJCreatureInfo_Private_Menu_Close()
 	Infinity_PopMenu("ZJCreatureInfo_Menu")
+	Infinity_PopMenu("ZJCreatureInfo_Menu_Range")
+	ZJCreatureInfo_Private_Menu_Range.enabled = false
 	ZJCreatureInfo_Private_Menu_IsOpen = false
 	ZJCreatureInfo_Private_AttackRollFramesCaches = {}
 	ZJCreatureInfo_Private_CastTargets = {}

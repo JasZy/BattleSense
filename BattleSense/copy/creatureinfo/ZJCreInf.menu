@@ -3247,3 +3247,68 @@ menu
 		fill 255 255 255 255
 	}
 }
+
+-- The ground the target's weapon reaches, below the popup, (opened and closed with it, areas set in
+-- ZJCreatureInfo_Private_UpdateRange()), in the "Range Color". Over an enabled item the engine doesn't pick the creature under the cursor: the
+-- labels before and after the range mark when the menu is drawn, (opacity is only asked for while drawing), and the
+-- range is only enabled then, so the engine finds it disabled whenever it checks the mouse.
+menu
+{
+	name "ZJCreatureInfo_Menu_Range"
+	ignoreesc
+
+	label
+	{
+		opacity lua "ZJCreatureInfo_Private_Menu_RangeDrawBegin()"
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_RangeFill"
+		area -1 -1 -1 -1
+		enabled "ZJCreatureInfo_Private_Menu_Range_Enabled()"
+		fill lua "ZJCreatureInfo_Private_Menu_RangeFill(false)"
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_RangeTop"
+		area -1 -1 -1 -1
+		enabled "ZJCreatureInfo_Private_Menu_Range_Enabled()"
+		fill lua "ZJCreatureInfo_Private_Menu_RangeFill(true)"
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_RangeBottom"
+		area -1 -1 -1 -1
+		enabled "ZJCreatureInfo_Private_Menu_Range_Enabled()"
+		fill lua "ZJCreatureInfo_Private_Menu_RangeFill(true)"
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_RangeLeft"
+		area -1 -1 -1 -1
+		enabled "ZJCreatureInfo_Private_Menu_Range_Enabled()"
+		fill lua "ZJCreatureInfo_Private_Menu_RangeFill(true)"
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJCreatureInfo_Menu_RangeRight"
+		area -1 -1 -1 -1
+		enabled "ZJCreatureInfo_Private_Menu_Range_Enabled()"
+		fill lua "ZJCreatureInfo_Private_Menu_RangeFill(true)"
+		ignoreEvents
+	}
+
+	label
+	{
+		opacity lua "ZJCreatureInfo_Private_Menu_RangeDrawEnd()"
+	}
+}

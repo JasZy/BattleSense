@@ -203,6 +203,14 @@ This indicator displays the interval of the creature's modal action: bard song, 
 The color is shared with the modal timer beside the party portraits, (Battle Sense: Timer).
 ]]
 
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_RangeColor"] = "Range Color"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_RangeColor_Description"] = [[
+Shades the ground around the creature under the cursor that its weapon reaches: it attacks anyone standing in it without walking first. Click to pick the next color, "Off" hides it.
+
+The game measures attack distance in squares, (16 wide and 12 high), and takes the larger of the two, so the reach is a rectangle. It includes the size of the creature and of a man-sized target, as the "Show Distance" column does, and is cut down to the creature's sight.
+]]
+
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowDistance"] = "Show Distance"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowDistance_Description"] = [[
