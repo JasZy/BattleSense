@@ -151,7 +151,7 @@ The casting time and duration and the party list can each be switched off, and s
 
 ![Spell Info in the spellbook](docs/images/spell-info-spellbook-specialist-school.jpg)
 
-More screenshots: [quick spell slot, save penalty](docs/images/spell-info-spellbook-save-penalty.jpg), [Bubb's Spell Menu](docs/images/spell-info-bubbs-spell-menu.jpg)
+More screenshots: [quick spell slot, save penalty](docs/images/spell-info-spellbook-save-penalty.jpg), [Bubb's Spell Menu](docs/images/spell-info-bubbs-spell-menu.jpg), [settings](docs/images/spell-info-settings.jpg)
 
 ### Ability Info
 

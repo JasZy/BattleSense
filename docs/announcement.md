@@ -16,18 +16,19 @@ If you are willing to help test it, you can download it from [GitHub](https://gi
 
 ## What's in it
 
-Ten components, and you can install any combination of them:
+Eleven components, and you can install any combination of them:
 
 1. **Creature Info**: who can hit whom, and for how much, when you hover a creature
 2. **Timer**: casting, attack round and other bars beside the party portraits
 3. **Combat Log**: extra log lines that explain immunities, ineffective weapons, effects ending and thieving outcomes
 4. **Item Info**: what an item would change for your character
-5. **Spell Info**: what a spell will do to the creature you are about to target
-6. **Ability Info**: what an ability score gives, at character creation
-7. **Proficiency Info**: what proficiency points give, at character creation and level up
-8. **Container Info**: containers outlined by whether you can open them
-9. **Lock Info**: your chance to pick, force or disarm a lock or trap
-10. **Thieving Info**: your chance with each thieving skill, before you use it
+5. **Casting Info**: what a spell will do to the creature you are about to target
+6. **Spell Info**: a spell's casting time and duration, and who in the party can cast it and how often today
+7. **Ability Info**: what an ability score gives, at character creation
+8. **Proficiency Info**: what proficiency points give, at character creation and level up
+9. **Container Info**: containers outlined by whether you can open them
+10. **Lock Info**: your chance to pick, force or disarm a lock or trap
+11. **Thieving Info**: your chance with each thieving skill, before you use it
 
 Most components show a popup when you hover what they describe. If you'd rather keep the screen clear, the popups can be set to open only while you hold a key (Left Ctrl by default).
 
@@ -123,7 +124,7 @@ An unidentified item shows the lore needed to identify it, and whether anyone in
 
 *Settings: [what you can change](https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/item-info-settings.jpg)*
 
-## 5. Spell Info
+## 5. Casting Info
 
 Pick a spell, wand, scroll or throwable potion, then hover the creature you want to target. Before you click, a popup shows what it will do:
 
@@ -135,19 +136,38 @@ Pick a spell, wand, scroll or throwable potion, then hover the creature you want
 
 The area the spell will hit is drawn on the ground, including cones.
 
-![Spell Info: immune to Sleep](https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/spell-info-immune.jpg)
+![Casting Info: immune to Sleep](https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-immune.jpg)
 
-![Spell Info: level limit](https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/spell-info-level-limit.jpg)
+![Casting Info: level limit](https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-level-limit.jpg)
 
 *Sleep on a skeleton, which is immune, and on a werewolf, which is too high level.*
 
-![Spell Info: race exclusion](https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/spell-info-race-excluded-and-magic-resistance.jpg)
+![Casting Info: race exclusion](https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-race-excluded-and-magic-resistance.jpg)
 
 *Command won't work on Viconia, who is an elf, and she has 50% magic resistance on top of that.*
 
-*Settings: [what you can change](https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/spell-info-settings.jpg)*
+*Settings: [what you can change](https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-settings.jpg)*
 
-## 6. Ability Info
+## 6. Spell Info
+
+Hover a spell in the wizard or priest spellbook, a quick spell slot or [Bubb's Spell Menu](https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/spell-info-bubbs-spell-menu.jpg). The popup shows the spell's school, its casting time, its duration at that character's caster level, the save penalty it gets, and every party member who casts that kind of spell:
+
+- **Knows it**, and how many casts they have left today: `1/3 usable today` (a sorcerer: the slots of that level left)
+- **Can learn it** from a scroll, with their chance
+- **Not yet**: `can learn it from mage level 5 (now 3)`
+- **Never**, and why: an opposed school, not a spell of their class, or their alignment
+
+A spell scroll shows the same list below its description.
+
+![Spell Info in the spellbook](https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/spell-info-spellbook-specialist-school.jpg)
+
+*Xzar, a Necromancer, has 6 of his 7 memorized Larloch's Minor Drains left. Edwin could learn it from a scroll.*
+
+![Item Info: a scroll and the party](https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/item-info-scroll-party.jpg)
+
+*A Mirror Image scroll: Xzar can never learn it, Illusion is his opposed school. Edwin knows it and hasn't cast it yet today.*
+
+## 7. Ability Info
 
 On the abilities screen of character creation, hover an ability to see what the score gives a character of your class: to-hit and damage, armor class, hit points, spells, lore, thieving skills and so on. It also shows what one point less and one point more would change, so you know which rerolls are worth keeping.
 
@@ -155,7 +175,7 @@ On the abilities screen of character creation, hover an ability to see what the 
 
 *Settings: [what you can change](https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/ability-info-settings.jpg)*
 
-## 7. Proficiency Info
+## 8. Proficiency Info
 
 On the proficiencies screen, at character creation and level up, hover a weapon or fighting style to see what its points give now, and what one point less and the next point would change. The values come from the game's tables, so mods that change proficiencies are followed.
 
@@ -163,7 +183,7 @@ On the proficiencies screen, at character creation and level up, hover a weapon 
 
 *Settings: [what you can change](https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/proficiency-info-settings.jpg)*
 
-## 8. Container Info
+## 9. Container Info
 
 Locked containers are outlined green when someone in the party can pick or force the lock, and red when nobody can. Empty containers are outlined gray.
 
@@ -171,7 +191,7 @@ Locked containers are outlined green when someone in the party can pick or force
 
 *Settings: [what you can change](https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/container-info-settings.jpg)*
 
-## 9. Lock Info
+## 10. Lock Info
 
 Hover a locked container or door to see the lock difficulty and each selected character's chance to pick or force it. The character's skill is shown next to each chance, so you can see how far off they are.
 
@@ -183,7 +203,7 @@ A trap you have found shows its difficulty and the chance to disarm it. Traps yo
 
 *Settings: [what you can change](https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/lock-info-settings.jpg)*
 
-## 10. Thieving Info
+## 11. Thieving Info
 
 Your chances with the thieving skills, before you use them:
 
