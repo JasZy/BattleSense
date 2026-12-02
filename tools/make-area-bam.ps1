@@ -1,6 +1,6 @@
-# Builds BattleSense/copy/spellinfo/ZJSPLARE.BAM, the areas the Spell Info module draws on the ground.
+# Builds BattleSense/copy/castinginfo/ZJCSTARE.BAM, the areas the Casting Info module draws on the ground.
 #
-# One sequence per color, each with one frame. There is one: white, which ZJSplInf.menu tints with the color of the
+# One sequence per color, each with one frame. There is one: white, which ZJCstInf.menu tints with the color of the
 # area's option. The frame is a 256x192 ellipse, (the engine stretches distances vertically by 4/3, so its circles are 4:3 ellipses on screen),
 # with a faint fill and a stronger rim. The label scales it to the area's size.
 #
@@ -90,6 +90,6 @@ public static class ZJAreaBam {
 '@
 
 Add-Type -TypeDefinition $source
-$out = Join-Path $PSScriptRoot "..\BattleSense\copy\spellinfo\ZJSPLARE.BAM"
+$out = Join-Path $PSScriptRoot "..\BattleSense\copy\castinginfo\ZJCSTARE.BAM"
 $size = [ZJAreaBam]::Make([IO.Path]::GetFullPath($out), $colors)
 "Wrote $out ($size bytes)"

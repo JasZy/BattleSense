@@ -3,7 +3,7 @@
 Infinity_DoFile("ZJBarCol")
 -- The popup and its key, (shared by every module with a popup)
 Infinity_DoFile("ZJPopup")
--- The areas of spells / items, (shared with Spell Info)
+-- The areas of spells / items, (shared with Casting Info)
 Infinity_DoFile("ZJArea")
 
 -------------
@@ -56,15 +56,47 @@ ZJCreatureInfo_Private_ResistanceColor = EEex_Options_Register("ZJCreatureInfo_R
 }))
 
 
--- Whether the ground the creature's weapon reaches is shaded, (see ZJCreatureInfo_Private_UpdateRange()), in the
--- "Good Color" / "Bad Color" by its range penalty. It used to pick the color of the range, (0 was Off), so it is
--- still stored there: any color counts as on.
+-- Over which creatures the ground their weapon reaches is shaded, (see ZJCreatureInfo_Private_UpdateRange()), in the
+-- "Good Color" / "Bad Color" by its range penalty: one of the values below
+ZJCreatureInfo_Private_ShowRange_Off      = 0
+ZJCreatureInfo_Private_ShowRange_Enemies  = 1
+ZJCreatureInfo_Private_ShowRange_Neutrals = 2 -- Enemies and neutrals
+ZJCreatureInfo_Private_ShowRange_All      = 3
+ZJCreatureInfo_Private_ShowRangeNames = {
+	[0] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRange_Off",
+	[1] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRange_Enemies",
+	[2] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRange_Neutrals",
+	[3] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRange_All",
+}
 ZJCreatureInfo_Private_ShowRange = EEex_Options_Register("ZJCreatureInfo_ShowRange", EEex_Options_Option.new({
-	["default"]  = 1,
-	["type"]     = EEex_Options_ToggleType.new(),
-	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
-	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Range Color" }),
+	["default"]  = ZJCreatureInfo_Private_ShowRange_All,
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 3 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Show Range For" }),
 }))
+
+-- A button showing which creatures get the range, clicking it steps Off, Enemies, Enemies And Neutrals, All Creatures
+ZJCreatureInfo_ShowRangeWidget = {}
+ZJCreatureInfo_ShowRangeWidget.__index = ZJCreatureInfo_ShowRangeWidget
+setmetatable(ZJCreatureInfo_ShowRangeWidget, ZJBarColors_CycleWidget)
+
+ZJCreatureInfo_ShowRangeWidget.new = function(o)
+	if o == nil then o = {} end
+	setmetatable(o, ZJCreatureInfo_ShowRangeWidget)
+	o:_init()
+	return o
+end
+
+function ZJCreatureInfo_ShowRangeWidget:_getCount()
+	return ZJCreatureInfo_Private_ShowRange_All
+end
+
+function ZJCreatureInfo_ShowRangeWidget:_getText(value)
+	return getUiString(ZJCreatureInfo_Private_ShowRangeNames[value] or ZJCreatureInfo_Private_ShowRangeNames[0])
+end
+
+function ZJCreatureInfo_ShowRangeWidget:_getColor(value)
+	return EEex_Options_Private_GetFontStyleColor(styles["EEex_Options_Normal"])
+end
 
 -- The text color code of a label color option's value, (half as bright if `dim`), "" if it is Off
 function ZJCreatureInfo_Private_LabelColorStr(value, dim)
@@ -211,7 +243,7 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CreatureInfo_TabTitle", f
 			["optionID"]    = "ZJCreatureInfo_ShowRange",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRange",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRange_Description",
-			["widget"]      = EEex_Options_ToggleWidget.new(),
+			["widget"]      = ZJCreatureInfo_ShowRangeWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
 			["optionID"]    = "ZJCreatureInfo_ShowRowTimers",
@@ -430,7 +462,7 @@ end
 -- This follows CGameSprite::Attack(): it swings once CAIUtil::CountSquares() between the two, (the larger of the
 -- horizontal distance in squares of 16 pixels and the vertical one in squares of 12), is at most the range of the
 -- weapon's ability, (or of its launcher, if that is longer), plus (personal space - 1) / 2 of both. Until then it walks.
--- An attacker has to see its target too, (as with spells, see Spell Info's ZJSpellInfo_Private_DescribeDistance()).
+-- An attacker has to see its target too, (as with spells, see Casting Info's ZJCastingInfo_Private_DescribeDistance()).
 function ZJCreatureInfo_Private_GetAttackReach(sprite, targetSprite)
 
 	local range = ZJCreatureInfo_Private_GetWeaponRange(sprite)
@@ -3436,7 +3468,7 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 end
 
 -- The panel's "show", (see ZJPopup_AddPanel()): called every frame while the "Popup Key" allows the popup and no panel that
--- comes first, (Spell Info), shows. Lays out and opens the popup over the creature under the cursor and returns true, or
+-- comes first, (Casting Info), shows. Lays out and opens the popup over the creature under the cursor and returns true, or
 -- closes it and returns false if there is nothing to show. The popup opens over any creature: the compact popup over an
 -- ally, the full one over a hostile, (whatever the cursor's shape; its rows with the hit chances only with the attack
 -- cursor), and over a neutral only with the attack cursor.
@@ -3760,9 +3792,21 @@ function ZJCreatureInfo_Private_UpdateRange()
 	entry.enabled = false
 	ZJCreatureInfo_Private_RangeBandCount = 0
 
-	if not ZJCreatureInfo_Private_Menu_IsOpen or ZJCreatureInfo_Private_ShowRange:get() == 0 then return end
+	local showRange = ZJCreatureInfo_Private_ShowRange:get()
+	if not ZJCreatureInfo_Private_Menu_IsOpen or showRange == ZJCreatureInfo_Private_ShowRange_Off then return end
 	local sprite = EEex_GameObject_Get(ZJCreatureInfo_Private_CurrentTargetID)
 	if not EEex_GameObject_IsSprite(sprite) then return end
+
+	-- Only for the creatures the option picks, (EA.IDS: an enemy from EVILCUTOFF, a neutral between the cutoffs)
+	local ea = sprite.m_typeAI.m_EnemyAlly
+	if showRange == ZJCreatureInfo_Private_ShowRange_Enemies and ea < ZJCreatureInfo_Private_EvilCutoff then return end
+	if showRange == ZJCreatureInfo_Private_ShowRange_Neutrals and ea <= ZJCreatureInfo_Private_GoodCutoff then return end
+
+	-- Not while hovering a portrait, (or anything else on the world screen's panels): the creature may be far away
+	local panels = ZJCreatureInfo_Private_GetWorldPanelRects()
+	for _, panel in ipairs(panels) do
+		if EEex_Menu_IsCursorWithinRect(panel[1], panel[2], panel[3] - panel[1], panel[4] - panel[2]) then return end
+	end
 
 	local range, weapon, ability, abilityNum = ZJCreatureInfo_Private_GetWeaponRange(sprite)
 	if range == nil then return end
@@ -3818,7 +3862,6 @@ function ZJCreatureInfo_Private_UpdateRange()
 	pieces[#pieces + 1] = { right - edge, top + edge, right, bottom - edge, edgeFill }
 
 	-- Kept off the world screen's panels, (the action bar, the sidebars, the combat log)
-	local panels = ZJCreatureInfo_Private_GetWorldPanelRects()
 	local items = ZJCreatureInfo_Private_RangeBandItems
 	local count = 0
 	for _, piece in ipairs(pieces) do
@@ -3903,7 +3946,7 @@ function ZJCreatureInfo_Private_Menu_RangeBandFill(id)
 end
 
 -- Over an enabled item the engine doesn't pick the creature under the cursor, so the range is only enabled while its
--- menu is being drawn, (as Spell Info's area, see ZJSpellInfo_Private_Menu_AreaDrawBegin())
+-- menu is being drawn, (as Casting Info's area, see ZJCastingInfo_Private_Menu_AreaDrawBegin())
 function ZJCreatureInfo_Private_Menu_RangeDrawBegin()
 	ZJCreatureInfo_Private_Menu_RangeDrawing = true
 	local ok, err = pcall(ZJCreatureInfo_Private_UpdateRange)
@@ -4075,7 +4118,7 @@ EEex_Utility_NewScope(function()
 	end
 end)
 
--- Between Spell Info, (a spell waiting for a target describes the creature instead), and Lock Info, (never a creature)
+-- Between Casting Info, (a spell waiting for a target describes the creature instead), and Lock Info, (never a creature)
 ZJPopup_AddPanel({
 	["name"]     = "Creature Info",
 	["priority"] = 20,

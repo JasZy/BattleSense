@@ -474,8 +474,79 @@ function ZJSpellParty_Private_GetCasterSaveText(sprite, spell, casterLevel)
 	return table.concat(parts, ", ")
 end
 
+-- The longest limited duration, (in seconds), of the effects of the ability at `abilityAddress`, following the spells
+-- they cast, or 0 if none lasts, (an instant spell, or only permanent effects)
+function ZJSpellParty_Private_GetAbilityDuration(headerAddress, abilityAddress, depth, casterLevel)
+
+	local effectsAddress = headerAddress + EEex_ReadU32(headerAddress + 0x6A)
+	local count = EEex_ReadU16(abilityAddress + 0x1E)
+	local first = EEex_ReadU16(abilityAddress + 0x20)
+	local longest = 0
+
+	for i = first, first + count - 1 do
+
+		local address = effectsAddress + 0x30 * i
+		local timing = EEex_ReadU8(address + 0xC)
+		local duration = EEex_ReadU32(address + 0xE)
+
+		if timing == 0 then
+			longest = math.max(longest, duration)                 -- Seconds
+		elseif timing == 10 then
+			longest = math.max(longest, math.floor(duration / 15)) -- Ticks, 15 a second
+		end
+
+		if depth < ZJSpellParty_Private_MaxDepth
+			and ZJSpellParty_Private_CastSpellOpcodes[EEex_ReadU16(address)]
+		then
+			local resref = ZJSpellParty_Private_ReadResref(address + 0x14)
+			local header = resref ~= "" and EEex_Resource_Demand(resref, "SPL") or nil
+			local ability = header and (header:getAbilityForLevel(math.max(casterLevel, 1)) or header:getAbility(0))
+			if ability ~= nil then
+				longest = math.max(longest, ZJSpellParty_Private_GetAbilityDuration(
+					EEex_UDToPtr(header), EEex_UDToPtr(ability), depth + 1, casterLevel))
+			end
+		end
+	end
+
+	return longest
+end
+
+-- "10 turns", "3 rounds", "8 seconds", (a round is 6 seconds, a turn 10 rounds)
+function ZJSpellParty_Private_FormatDuration(seconds)
+	if seconds >= 60 and seconds % 60 == 0 then
+		return string.format(ZJSpellParty_Private_T(seconds == 60 and "Turn" or "Turns"), seconds / 60)
+	elseif seconds >= 6 and seconds % 6 == 0 then
+		return string.format(ZJSpellParty_Private_T(seconds == 6 and "Round" or "Rounds"), seconds / 6)
+	end
+	return string.format(ZJSpellParty_Private_T("Seconds"), seconds)
+end
+
+-- "Casting time 3" and "Duration 8 rounds", (at `casterLevel`), for the spell `resref`. The duration is left out
+-- when nothing it does lasts. An empty table if the spell can't be read.
+function ZJSpellParty_Private_GetCastingLines(resref, casterLevel)
+
+	local lines = {}
+	local header = EEex_Resource_Demand(resref, "SPL")
+	if header == nil then return lines end
+	local ability = header:getAbilityForLevel(math.max(casterLevel, 1)) or header:getAbility(0)
+	if ability == nil then return lines end
+
+	local headerAddress, abilityAddress = EEex_UDToPtr(header), EEex_UDToPtr(ability)
+
+	table.insert(lines, string.format(ZJSpellParty_Private_T("CastingTime"), EEex_ReadU16(abilityAddress + 0x12)))
+
+	local duration = ZJSpellParty_Private_GetAbilityDuration(headerAddress, abilityAddress, 0, casterLevel)
+	if duration > 0 then
+		table.insert(lines, string.format(ZJSpellParty_Private_T("Duration"), ZJSpellParty_Private_FormatDuration(duration)))
+	end
+
+	return lines
+end
+
 -- The lines about `sprite` casting the spell `resref`, or nil if it isn't a spell:
 --
+--   Casting time 1
+--   Duration 8 rounds
 --   Caster level 5
 --   Save vs. Spell -2
 --
@@ -487,6 +558,12 @@ function ZJSpellParty_GetCasterLine(sprite, resref)
 	local lines = {}
 
 	local casterLevel = ZJSpellParty_Private_GetCasterLevel(sprite, spell)
+
+	local okCasting, castingLines = pcall(ZJSpellParty_Private_GetCastingLines, spell.resref, casterLevel or 1)
+	if okCasting then
+		for _, line in ipairs(castingLines) do table.insert(lines, line) end
+	end
+
 	if casterLevel ~= nil then
 		table.insert(lines, string.format(ZJSpellParty_Private_T("CasterLevelLine"), casterLevel))
 	end

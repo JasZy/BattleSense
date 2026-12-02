@@ -41,7 +41,8 @@ All settings are in the game under **Options > EEex Options**:
 | [Timer](#timer) | Casting, attack round and other bars, and resistance rings, beside the portraits |
 | [Combat Log](#combat-log) | Log lines explaining effects ending, immunities, ineffective weapons and thieving outcomes |
 | [Item Info](#item-info) | An item's properties and how equipping or using it changes the character |
-| [Spell Info](#spell-info) | What a spell will do to the creature you are about to target, and its caster level and saves in the spellbook |
+| [Casting Info](#casting-info) | What a spell will do to the creature you are about to target, and the area it will hit |
+| [Spell Info](#spell-info) | A spell's casting time, duration and saves, and who in the party can cast it and how often today |
 | [Ability Info](#ability-info) | What an ability score gives, at character creation |
 | [Proficiency Info](#proficiency-info) | What proficiency points give, at character creation and level up |
 | [Container Info](#container-info) | Container outlines colored by whether you can open them, or are empty |
@@ -121,7 +122,7 @@ Hover an item in a store, an opened container, the quick loot bar or the invento
 
 More screenshots: [spell scroll and the party](docs/images/item-info-scroll-party.jpg), [potion in a quick slot](docs/images/item-info-potion-quick-slot.jpg), [enough lore to identify](docs/images/item-info-unidentified-enough-lore.jpg), [not enough lore](docs/images/item-info-unidentified-not-enough-lore.jpg), [settings](docs/images/item-info-settings.jpg)
 
-### Spell Info
+### Casting Info
 
 Pick a spell, wand, scroll or throwable potion, then hover the creature you want to target. Before you click, the popup shows:
 
@@ -133,11 +134,22 @@ Pick a spell, wand, scroll or throwable potion, then hover the creature you want
 
 The area the spell will hit is drawn on the ground, including cones.
 
-Hover a spell in the wizard or priest spellbook, in a quick spell slot of the action bar, or in [Bubb's Spell Menu](https://github.com/Bubb13/Bubbs-Spell-Menu-Extended), to see its school (green when it is the character's specialist school), the character's caster level for it, and the saving throws it allows with their total bonus or penalty, including a specialist's -2 for their own school: `Save vs. Death -3`. Below that, the same party list as a spell scroll: who knows the spell and how many times they can still cast it today (`6/7 usable today`), and who can learn it or from which level.
+![Casting Info: a skeleton immune to Sleep](docs/images/casting-info-immune.jpg)
 
-![Spell Info: a skeleton immune to Sleep](docs/images/spell-info-immune.jpg)
+More screenshots: [level limit](docs/images/casting-info-level-limit.jpg), [race exclusion and magic resistance](docs/images/casting-info-race-excluded-and-magic-resistance.jpg), [out of range](docs/images/casting-info-out-of-range.jpg), [Find Traps area](docs/images/casting-info-find-traps-area.jpg), [settings](docs/images/casting-info-settings.jpg)
 
-More screenshots: [spellbook, save penalty](docs/images/spell-info-spellbook-save-penalty.jpg), [spellbook, specialist school](docs/images/spell-info-spellbook-specialist-school.jpg), [Bubb's Spell Menu](docs/images/spell-info-bubbs-spell-menu.jpg), [level limit](docs/images/spell-info-level-limit.jpg), [race exclusion and magic resistance](docs/images/spell-info-race-excluded-and-magic-resistance.jpg), [out of range](docs/images/spell-info-out-of-range.jpg), [Find Traps area](docs/images/spell-info-find-traps-area.jpg), [settings](docs/images/spell-info-settings.jpg)
+### Spell Info
+
+Hover a spell in the wizard or priest spellbook, in a quick spell slot of the action bar, or in [Bubb's Spell Menu](https://github.com/Bubb13/Bubbs-Spell-Menu-Extended). The popup shows:
+
+- Its school, green when it is the character's specialist school
+- Its casting time, and its duration at the character's caster level: `Duration 8 rounds`
+- The character's caster level for it, and the saving throws it allows with their total bonus or penalty, including a specialist's -2 for their own school: `Save vs. Death -3`
+- The same party list as a spell scroll: who knows the spell and how many times they can still cast it today (`6/7 usable today`), who can learn it, from which level, or why they never can
+
+![Spell Info in the spellbook](docs/images/spell-info-spellbook-specialist-school.jpg)
+
+More screenshots: [quick spell slot, save penalty](docs/images/spell-info-spellbook-save-penalty.jpg), [Bubb's Spell Menu](docs/images/spell-info-bubbs-spell-menu.jpg)
 
 ### Ability Info
 

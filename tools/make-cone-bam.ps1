@@ -1,11 +1,11 @@
-# Builds BattleSense/copy/spellinfo/ZJSPLCON.BAM, the cone shaped areas the Spell Info module draws on the ground.
+# Builds BattleSense/copy/castinginfo/ZJCSTCON.BAM, the cone shaped areas the Casting Info module draws on the ground.
 #
 # A cone starts at the caster and points where the spell is aimed. The engine measures its radius and angle with the
-# vertical axis stretched by 4/3, so on screen it is a slice of a 4:3 ellipse, (like ZJSPLARE.BAM's circles). A menu
+# vertical axis stretched by 4/3, so on screen it is a slice of a 4:3 ellipse, (like ZJCSTARE.BAM's circles). A menu
 # can't rotate an image, so every frame is the whole 192x144 ellipse box, centered on the caster, with the slice
 # pointing in one of `directions` directions drawn in.
 #
-# One sequence per cone width, (ZJSpellInfo_Private_ConeWidths in ZJSplInf.lua, the widths of the game's cone
+# One sequence per cone width, (ZJCastingInfo_Private_ConeWidths in ZJCstInf.lua, the widths of the game's cone
 # projectiles), with `directions` frames: frame d points at d * 360 / directions degrees, 0 = east, counting clockwise
 # on screen, (towards south), in the stretched space.
 #
@@ -14,7 +14,7 @@
 # Run from anywhere: powershell -ExecutionPolicy Bypass -File tools\make-cone-bam.ps1
 
 $widths = [int[]]@(45, 90, 120, 140)
-$color = [byte[]](255, 255, 255) # White, ZJSplInf.menu tints it with the color of the spell area option
+$color = [byte[]](255, 255, 255) # White, ZJCstInf.menu tints it with the color of the spell area option
 
 $source = @'
 using System; using System.IO; using System.Text; using System.Collections.Generic;
@@ -117,6 +117,6 @@ public static class ZJConeBam {
 '@
 
 Add-Type -TypeDefinition $source
-$out = Join-Path $PSScriptRoot "..\BattleSense\copy\spellinfo\ZJSPLCON.BAM"
+$out = Join-Path $PSScriptRoot "..\BattleSense\copy\castinginfo\ZJCSTCON.BAM"
 $size = [ZJConeBam]::Make([IO.Path]::GetFullPath($out), $widths, $color)
 "Wrote $out ($size bytes)"

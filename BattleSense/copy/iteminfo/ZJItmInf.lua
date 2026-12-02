@@ -18,7 +18,7 @@
 
 -- The popup and its key, (shared by every module with a popup)
 Infinity_DoFile("ZJPopup")
--- The colors, and the button that steps through them, (shared with Timer, Creature Info and Spell Info)
+-- The colors, and the button that steps through them, (shared with Timer, Creature Info and Casting Info)
 Infinity_DoFile("ZJBarCol")
 -- How an item casts its spell, and who in the party knows / can learn it, (shared with Spell Info)
 Infinity_DoFile("ZJSplPty")
@@ -1487,7 +1487,7 @@ end
 -------------------
 
 -- ITM ability targets that use the item on its user, (a potion is drunk, not aimed). An ability aimed at a creature or
--- a point, (a wand, a thrown potion), is described by the Spell Info module once a target is under the cursor.
+-- a point, (a wand, a thrown potion), is described by the Casting Info module once a target is under the cursor.
 ZJItemInfo_Private_SelfUseTargets = { [5] = true, [7] = true }
 
 -- Effect targets that land on the user of a self-used item: self, preset, party, everyone, original caster
@@ -1644,11 +1644,11 @@ function ZJItemInfo_Private_GetUseLines(sprite, use)
 	-- The item's own exclusion --
 	------------------------------
 
-	-- op324: the item does nothing to a creature that matches a SPLPROT.2DA row, (worked out by the Spell Info module)
-	if type(ZJSpellInfo_Private_CheckSplprot) == "function" then
+	-- op324: the item does nothing to a creature that matches a SPLPROT.2DA row, (worked out by the Casting Info module)
+	if type(ZJCastingInfo_Private_CheckSplprot) == "function" then
 		for _, effect in ipairs(effects) do
 			if effect.opcode == 324 then
-				local ok, matches, label = pcall(ZJSpellInfo_Private_CheckSplprot, sprite, effect.param2, effect.param1)
+				local ok, matches, label = pcall(ZJCastingInfo_Private_CheckSplprot, sprite, effect.param2, effect.param1)
 				if ok and matches then
 					table.insert(lines, bad..string.format(ZJItemInfo_Private_T("Use_Excluded"), label or "")..colorEnd)
 					return lines

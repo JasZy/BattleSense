@@ -239,7 +239,7 @@ end
 ZJThievingInfo_Private_ActionbarMenuName = "WORLD_ACTIONBAR"
 ZJThievingInfo_Private_ActionbarButtons = nil -- Array of { item, index }, the buttons of the action bar
 
--- The buttons of the action bar, (the ones with an "actionBar <index>"), see Spell Info's version
+-- The buttons of the action bar, (the ones with an "actionBar <index>"), see Casting Info's version
 function ZJThievingInfo_Private_GetActionbarButtons()
 	local buttons = ZJThievingInfo_Private_ActionbarButtons
 	if buttons ~= nil then return buttons end
@@ -463,7 +463,7 @@ end)
 -- Panel --
 -----------
 
--- Before Spell Info: a snare is aimed like a spell, and the thieving cursor would otherwise show the last spell used
+-- Before Casting Info: a snare is aimed like a spell, and the thieving cursor would otherwise show the last spell used
 ZJPopup_AddPanel({
 	["name"]         = "Thieving Info",
 	["priority"]     = 8,

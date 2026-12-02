@@ -425,7 +425,7 @@ end
 
 -- Returns " (needed 12+)" for the save `group` was let through by, or "" if it can't be read.
 --
--- The creature saves when its d20 roll plus the effect's save bonus reaches its save, (the same sum Spell Info shows
+-- The creature saves when its d20 roll plus the effect's save bonus reaches its save, (the same sum Casting Info shows
 -- before casting). The roll itself isn't shown: the one the engine keeps on the creature has often been rerolled by
 -- the time the effect turns up in the list. The engine's own "Save vs. Death : 12" line is a different thing: it is
 -- only printed when the creature *makes* its save, and shows the roll plus the save bonus, (CGameEffect::CheckSave
@@ -724,9 +724,9 @@ function ZJCombatLog_Private_Screen(effect, sprite)
 
 	local reason, blockerResref, blockerSourceType
 	if isExclusion then
-		-- The target is immune to the spell when it matches the SPLPROT.2DA row, (worked out by the Spell Info module)
-		if type(ZJSpellInfo_Private_CheckSplprot) ~= "function" then return end
-		local ok, matches, rowLabel = pcall(ZJSpellInfo_Private_CheckSplprot, sprite, effect.m_dWFlags, effect.m_effectAmount)
+		-- The target is immune to the spell when it matches the SPLPROT.2DA row, (worked out by the Casting Info module)
+		if type(ZJCastingInfo_Private_CheckSplprot) ~= "function" then return end
+		local ok, matches, rowLabel = pcall(ZJCastingInfo_Private_CheckSplprot, sprite, effect.m_dWFlags, effect.m_effectAmount)
 		if not ok or not matches then return end
 		reason = string.format("the spell excludes %s", rowLabel or "it")
 	else

@@ -1,0 +1,261 @@
+
+-- Always open while a game is running, updates the area below, (the popup's panel is asked for by the popup itself)
+menu
+{
+	name "ZJCastingInfo_Menu_Ticker"
+	ignoreesc
+
+	label
+	{
+		opacity lua "ZJCastingInfo_Private_Tick()"
+	}
+}
+
+-- The area of the spell being aimed / the action bar button under the cursor, on the ground, (always open, area set in
+-- ZJCastingInfo_Private_UpdateArea()). Over an enabled item the engine doesn't pick the creature under the cursor, and a
+-- spell can't be cast on it. So the area is only enabled while this menu is drawn: the labels before and after it mark
+-- that, (opacity is only asked for while drawing), and the engine finds it disabled whenever it checks the mouse.
+--
+-- ZJCSTARE.BAM and ZJCSTCON.BAM are white: every color has its own label, tinted with `overlayTint`, (the colors of
+-- ZJBarColors_Colors in ZJBarCol.lua, in the same order: change a color there too), and only the label of the color
+-- of the area's option is enabled.
+menu
+{
+	name "ZJCastingInfo_Menu_Area"
+	ignoreesc
+
+	label
+	{
+		opacity lua "ZJCastingInfo_Private_Menu_AreaDrawBegin()"
+	}
+
+	label
+	{
+		name "ZJCastingInfo_Menu_AreaLabel1"
+		area -1 -1 -1 -1
+		enabled "ZJCastingInfo_Private_Menu_Area_Enabled(1)"
+		bam "ZJCSTARE"
+		scaleToClip
+		opacity lua "ZJCastingInfo_Private_Menu_AreaOpacity"
+		useOverlayTint "true"
+		overlayTint 230 0 0
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJCastingInfo_Menu_AreaLabel2"
+		area -1 -1 -1 -1
+		enabled "ZJCastingInfo_Private_Menu_Area_Enabled(2)"
+		bam "ZJCSTARE"
+		scaleToClip
+		opacity lua "ZJCastingInfo_Private_Menu_AreaOpacity"
+		useOverlayTint "true"
+		overlayTint 255 145 0
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJCastingInfo_Menu_AreaLabel3"
+		area -1 -1 -1 -1
+		enabled "ZJCastingInfo_Private_Menu_Area_Enabled(3)"
+		bam "ZJCSTARE"
+		scaleToClip
+		opacity lua "ZJCastingInfo_Private_Menu_AreaOpacity"
+		useOverlayTint "true"
+		overlayTint 255 225 0
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJCastingInfo_Menu_AreaLabel4"
+		area -1 -1 -1 -1
+		enabled "ZJCastingInfo_Private_Menu_Area_Enabled(4)"
+		bam "ZJCSTARE"
+		scaleToClip
+		opacity lua "ZJCastingInfo_Private_Menu_AreaOpacity"
+		useOverlayTint "true"
+		overlayTint 0 210 0
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJCastingInfo_Menu_AreaLabel5"
+		area -1 -1 -1 -1
+		enabled "ZJCastingInfo_Private_Menu_Area_Enabled(5)"
+		bam "ZJCSTARE"
+		scaleToClip
+		opacity lua "ZJCastingInfo_Private_Menu_AreaOpacity"
+		useOverlayTint "true"
+		overlayTint 0 225 225
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJCastingInfo_Menu_AreaLabel6"
+		area -1 -1 -1 -1
+		enabled "ZJCastingInfo_Private_Menu_Area_Enabled(6)"
+		bam "ZJCSTARE"
+		scaleToClip
+		opacity lua "ZJCastingInfo_Private_Menu_AreaOpacity"
+		useOverlayTint "true"
+		overlayTint 40 110 255
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJCastingInfo_Menu_AreaLabel7"
+		area -1 -1 -1 -1
+		enabled "ZJCastingInfo_Private_Menu_Area_Enabled(7)"
+		bam "ZJCSTARE"
+		scaleToClip
+		opacity lua "ZJCastingInfo_Private_Menu_AreaOpacity"
+		useOverlayTint "true"
+		overlayTint 175 80 255
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJCastingInfo_Menu_AreaLabel8"
+		area -1 -1 -1 -1
+		enabled "ZJCastingInfo_Private_Menu_Area_Enabled(8)"
+		bam "ZJCSTARE"
+		scaleToClip
+		opacity lua "ZJCastingInfo_Private_Menu_AreaOpacity"
+		useOverlayTint "true"
+		overlayTint 255 100 200
+		ignoreEvents
+	}
+
+	-- A cone, (one sequence per width, one frame per direction)
+	label
+	{
+		name "ZJCastingInfo_Menu_AreaCone1"
+		area -1 -1 -1 -1
+		enabled "ZJCastingInfo_Private_Menu_Cone_Enabled(1)"
+		bam "ZJCSTCON"
+		scaleToClip
+		sequence lua "ZJCastingInfo_Private_Menu_Cone.sequence"
+		frame lua "ZJCastingInfo_Private_Menu_Cone.frame"
+		opacity lua "ZJCastingInfo_Private_Menu_AreaOpacity"
+		useOverlayTint "true"
+		overlayTint 230 0 0
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJCastingInfo_Menu_AreaCone2"
+		area -1 -1 -1 -1
+		enabled "ZJCastingInfo_Private_Menu_Cone_Enabled(2)"
+		bam "ZJCSTCON"
+		scaleToClip
+		sequence lua "ZJCastingInfo_Private_Menu_Cone.sequence"
+		frame lua "ZJCastingInfo_Private_Menu_Cone.frame"
+		opacity lua "ZJCastingInfo_Private_Menu_AreaOpacity"
+		useOverlayTint "true"
+		overlayTint 255 145 0
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJCastingInfo_Menu_AreaCone3"
+		area -1 -1 -1 -1
+		enabled "ZJCastingInfo_Private_Menu_Cone_Enabled(3)"
+		bam "ZJCSTCON"
+		scaleToClip
+		sequence lua "ZJCastingInfo_Private_Menu_Cone.sequence"
+		frame lua "ZJCastingInfo_Private_Menu_Cone.frame"
+		opacity lua "ZJCastingInfo_Private_Menu_AreaOpacity"
+		useOverlayTint "true"
+		overlayTint 255 225 0
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJCastingInfo_Menu_AreaCone4"
+		area -1 -1 -1 -1
+		enabled "ZJCastingInfo_Private_Menu_Cone_Enabled(4)"
+		bam "ZJCSTCON"
+		scaleToClip
+		sequence lua "ZJCastingInfo_Private_Menu_Cone.sequence"
+		frame lua "ZJCastingInfo_Private_Menu_Cone.frame"
+		opacity lua "ZJCastingInfo_Private_Menu_AreaOpacity"
+		useOverlayTint "true"
+		overlayTint 0 210 0
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJCastingInfo_Menu_AreaCone5"
+		area -1 -1 -1 -1
+		enabled "ZJCastingInfo_Private_Menu_Cone_Enabled(5)"
+		bam "ZJCSTCON"
+		scaleToClip
+		sequence lua "ZJCastingInfo_Private_Menu_Cone.sequence"
+		frame lua "ZJCastingInfo_Private_Menu_Cone.frame"
+		opacity lua "ZJCastingInfo_Private_Menu_AreaOpacity"
+		useOverlayTint "true"
+		overlayTint 0 225 225
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJCastingInfo_Menu_AreaCone6"
+		area -1 -1 -1 -1
+		enabled "ZJCastingInfo_Private_Menu_Cone_Enabled(6)"
+		bam "ZJCSTCON"
+		scaleToClip
+		sequence lua "ZJCastingInfo_Private_Menu_Cone.sequence"
+		frame lua "ZJCastingInfo_Private_Menu_Cone.frame"
+		opacity lua "ZJCastingInfo_Private_Menu_AreaOpacity"
+		useOverlayTint "true"
+		overlayTint 40 110 255
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJCastingInfo_Menu_AreaCone7"
+		area -1 -1 -1 -1
+		enabled "ZJCastingInfo_Private_Menu_Cone_Enabled(7)"
+		bam "ZJCSTCON"
+		scaleToClip
+		sequence lua "ZJCastingInfo_Private_Menu_Cone.sequence"
+		frame lua "ZJCastingInfo_Private_Menu_Cone.frame"
+		opacity lua "ZJCastingInfo_Private_Menu_AreaOpacity"
+		useOverlayTint "true"
+		overlayTint 175 80 255
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJCastingInfo_Menu_AreaCone8"
+		area -1 -1 -1 -1
+		enabled "ZJCastingInfo_Private_Menu_Cone_Enabled(8)"
+		bam "ZJCSTCON"
+		scaleToClip
+		sequence lua "ZJCastingInfo_Private_Menu_Cone.sequence"
+		frame lua "ZJCastingInfo_Private_Menu_Cone.frame"
+		opacity lua "ZJCastingInfo_Private_Menu_AreaOpacity"
+		useOverlayTint "true"
+		overlayTint 255 100 200
+		ignoreEvents
+	}
+
+	label
+	{
+		opacity lua "ZJCastingInfo_Private_Menu_AreaDrawEnd()"
+	}
+}

@@ -27,6 +27,7 @@ ZJBattleSense_Modules = {
 	["ZJCmbLog"] = false,
 	["ZJCntCol"] = false,
 	["ZJCreInf"] = false,
+	["ZJCstInf"] = false,
 	["ZJItmInf"] = false,
 	["ZJLckInf"] = false,
 	["ZJPrfInf"] = false,
@@ -36,7 +37,7 @@ ZJBattleSense_Modules = {
 }
 
 -- The order the modules are started in
-ZJBattleSense_Private_ModuleOrder = { "ZJAblInf", "ZJCmbLog", "ZJCntCol", "ZJCreInf","ZJItmInf", "ZJLckInf", "ZJPrfInf", "ZJSplInf", "ZJThfInf", "ZJTimer" }
+ZJBattleSense_Private_ModuleOrder = { "ZJAblInf", "ZJCmbLog", "ZJCntCol", "ZJCreInf", "ZJCstInf", "ZJItmInf", "ZJLckInf", "ZJPrfInf", "ZJSplInf", "ZJThfInf", "ZJTimer" }
 
 -- Four of the modules are extended versions of a module that ships with EEex, (the Combat Log one only with the EEex
 -- fork Battle Sense started in). Running both versions at once would draw / print everything twice, so the EEex
@@ -200,6 +201,7 @@ ZJBattleSense_Private_ModuleToggles = {
 	["ZJCmbLog"] = { ["optionID"] = "ZJCombatLog_Enable",       ["key"] = "Combat Log",       ["name"] = "CombatLog"                                                        },
 	["ZJCntCol"] = { ["optionID"] = "ZJContainerColors_Enable", ["key"] = "Container Colors", ["name"] = "ContainerColors"                                                  },
 	["ZJCreInf"] = { ["optionID"] = "ZJCreatureInfo_Enable",    ["key"] = "Creature Info",    ["name"] = "CreatureInfo",    ["openOn"] = "Creature Info Module: Open On"    },
+	["ZJCstInf"] = { ["optionID"] = "ZJCastingInfo_Enable",     ["key"] = "Casting Info",     ["name"] = "CastingInfo",     ["openOn"] = "Spell Info Module: Open On"       },
 	["ZJItmInf"] = { ["optionID"] = "ZJItemInfo_Enable",        ["key"] = "Item Info",        ["name"] = "ItemInfo",        ["openOn"] = "Item Info Module: Open On"        },
 	["ZJLckInf"] = { ["optionID"] = "ZJLockInfo_Enable",        ["key"] = "Lock Info",        ["name"] = "LockInfo",        ["openOn"] = "Lock Info Module: Open On"        },
 	["ZJPrfInf"] = { ["optionID"] = "ZJProficiencyInfo_Enable", ["key"] = "Proficiency Info", ["name"] = "ProficiencyInfo", ["openOn"] = "Proficiency Info Module: Open On" },

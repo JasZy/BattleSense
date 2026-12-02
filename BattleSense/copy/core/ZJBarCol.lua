@@ -18,7 +18,7 @@ ZJBarColors_Loaded = true
 
 -- [option value] = The color, option value 0 is Off.
 -- The menus that draw a white / grey BAM in these colors have a label per color, in this order, with the color as its
--- `overlayTint`: ZJTimer.menu, (resistance rings), ZJCreInf.menu, (weapon icons) and ZJSplInf.menu, (areas). Change a
+-- `overlayTint`: ZJTimer.menu, (resistance rings), ZJCreInf.menu, (weapon icons) and ZJCstInf.menu, (areas). Change a
 -- color there too. The bars are fills, (ZJBarColors_Fill()).
 ZJBarColors_Colors = {
 	{ ["name"] = "ZJBattleSense_TRANSLATION_BarColor_Red",    ["r"] = 230, ["g"] = 0,   ["b"] = 0   },

@@ -20,7 +20,7 @@ The key of the Battle Sense popup: left / right Ctrl, Alt or Shift. Click to pic
 
 With "Show popups automatically" off, the popup only opens while the key is held down, and letting go of it closes it. With it on, the popup opens by itself, and holding the key hides it.
 
-The popup describes what is under the cursor: a creature, (Creature Info, or Spell Info while a spell waits for a target), a locked container or door, (Lock Info), an item, (Item Info), or an ability or proficiency at character creation, (Ability Info, Proficiency Info). Each of these modules is switched on or off below.
+The popup describes what is under the cursor: a creature, (Creature Info, or Casting Info while a spell waits for a target), a spell in the spellbook, (Spell Info), a locked container or door, (Lock Info), an item, (Item Info), or an ability or proficiency at character creation, (Ability Info, Proficiency Info). Each of these modules is switched on or off below.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_PopupAutomatic"] = "Show popups automatically"
@@ -45,7 +45,8 @@ Item Info: a value that is better than that of the item it replaces, or than bef
 Ability Info and Proficiency Info: a value that gets better with one point more or less.
 Creature Info: the icons of what the creature does to the party.
 Timer: the resisted part of a resistance ring.
-Creature Info and Spell Info: a resistance that adds damage, and a saving throw that can't be made.
+Creature Info and Casting Info: a resistance that adds damage, and a saving throw that can't be made.
+Spell Info: the character's specialist school, a save penalty for the target, and who can learn the spell.
 Container Info: a locked container that a selected character has a chance to pick or force open.
 ]]
 
@@ -58,7 +59,8 @@ Item Info: a value that is worse than that of the item it replaces, or than befo
 Ability Info and Proficiency Info: a value that gets worse with one point more or less.
 Creature Info: the icons of the party's attacks on the creature.
 Timer: the rest of a resistance ring.
-Creature Info and Spell Info: a resistance that takes damage away, magic resistance, a saving throw that is always made, why a spell won't work, and how far to walk.
+Creature Info and Casting Info: a resistance that takes damage away, magic resistance, a saving throw that is always made, why a spell won't work, and how far to walk.
+Spell Info: a save bonus for the target, who can never learn the spell, and no casts left today.
 Container Info: a locked container, (with "Show Pickable / Forceable" on: one that no selected character can pick or force open).
 ]]
 
@@ -163,8 +165,16 @@ uiStrings["ZJBattleSense_TRANSLATION_BarColor_Pink"]   = "Pink"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRange"] = "Show Range"
 
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRange_Off"] = "Off"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRange_Enemies"] = "Enemies"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRange_Neutrals"] = "Enemies And Neutrals"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRange_All"] = "All Creatures"
+
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowRange_Description"] = [[
-Shades the ground around the creature under the cursor that its weapon reaches: it attacks anyone standing in it without walking first.
+Shades the ground around the creature under the cursor that its weapon reaches: it attacks anyone standing in it without walking first. Click to pick the creatures it is shown for: "Enemies", "Enemies And Neutrals", "All Creatures", (your own side too), or "Off". It isn't shown while you hover a portrait.
 
 The game measures attack distance in squares, (16 wide and 12 high), and takes the larger of the two, so the reach is a rectangle. It includes the size of the creature and of a man-sized target, as the "walk" of "Show Distance" does, and is cut down to the creature's sight.
 
@@ -225,23 +235,23 @@ After the spells come the lasting conditions, the portrait icons of equipped ite
 Last comes a line for every resistance the creature has: the total, with its element's icon, and what each spell and item gives, e.g. "Fire 90%: Resist Fire and Cold 50%, Batalista's Passport 40%". What they don't account for, (the creature's own resistance, how they stack), is "other". A resistance can't go above 127%, it then shows "(max)".
 ]]
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_TabTitle"] = "Battle Sense: Spell Info"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_TabTitle"] = "Battle Sense: Casting Info"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_Enable"] = "Enable Spell Info Module"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_Enable"] = "Enable Casting Info Module"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_Enable_Description"] = [[
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_Enable_Description"] = [[
 While a spell, wand, scroll or other item ability is waiting for a target, the popup of a hovered creature shows what it will do to that creature: its magic resistance, the saving throws it gets and the roll it needs, the damage with its resistance to each element, and why it would be unaffected, (immunities, the spell's own exclusions and level limits).
 ]]
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_FontPoint"] = "Font Point"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_FontPoint"] = "Font Point"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_FontPoint_Description"] = [[
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_FontPoint_Description"] = [[
 The size of the popup's text.
 ]]
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_SaveDisplayType"] = "Save Display Type"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_SaveDisplayType"] = "Save Display Type"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_SaveDisplayType_Description"] = [[
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_SaveDisplayType_Description"] = [[
 How the popup displays the creature's odds of making its saving throw.
 
 'Roll' - The minimum d20 roll the creature needs to save, e.g. "saves on 14+".
@@ -251,39 +261,39 @@ How the popup displays the creature's odds of making its saving throw.
 'Both' - The roll followed by the chance, e.g. "saves on 14+ (35%)".
 ]]
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_SaveDisplayType_Roll"] = "Roll"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_SaveDisplayType_Roll"] = "Roll"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_SaveDisplayType_Percentage"] = "Percentage"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_SaveDisplayType_Percentage"] = "Percentage"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_SaveDisplayType_Both"] = "Both"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_SaveDisplayType_Both"] = "Both"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowMagicResistance"] = "Show Magic Resistance"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowMagicResistance"] = "Show Magic Resistance"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowMagicResistance_Description"] = [[
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowMagicResistance_Description"] = [[
 Displays the creature's magic resistance, and whether the spell ignores it.
 ]]
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowSavingThrows"] = "Show Saving Throws"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowSavingThrows"] = "Show Saving Throws"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowSavingThrows_Description"] = [[
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowSavingThrows_Description"] = [[
 Displays the saving throws the creature gets against the spell, with the spell's bonus or penalty to them, and the creature's odds of saving, (see "Save Display Type").
 ]]
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowDamage"] = "Show Damage"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDamage"] = "Show Damage"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowDamage_Description"] = [[
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDamage_Description"] = [[
 Displays the damage the spell does, per element, with the creature's resistance to that element.
 ]]
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowImmunities"] = "Show Immunities"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowImmunities"] = "Show Immunities"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowImmunities_Description"] = [[
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowImmunities_Description"] = [[
 Displays why the creature would be unaffected by the spell: its immunities to the effect, the spell, the spell's level or school, the spell's own exclusions, (e.g. Sleep doesn't affect elves), and level limits.
 ]]
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowDistance"] = "Show Distance"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDistance"] = "Show Distance"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowDistance_Description"] = [[
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDistance_Description"] = [[
 Shows how far the creature is from the caster, next to the range of the spell / item, e.g. "Distance: 12 (range 20)". When the creature is out of range, also shows by how much: the caster walks at least that far before casting, (usually a bit further, the caster walks along the area's walking grid).
 
 The caster also has to see the creature, so a range longer than the caster's sight range is cut down to it, e.g. "Distance: 26 (range 35, sight 28)". Sight is 28 for most creatures.
@@ -293,17 +303,17 @@ With the cursor over the ground instead of a creature, the popup shows only this
 Distances are measured from the caster's center to the creature's center, in the same units as the range.
 ]]
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowOnParty"] = "Show On Party Members"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowOnParty"] = "Show On Party Members"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowOnParty_Description"] = [[
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowOnParty_Description"] = [[
 Also opens the popup when the creature under the cursor is a party member, or one of the party's summons / allies.
 
 Turn this off to keep the popup out of the way while healing or buffing the party.
 ]]
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowAreas"] = "Show Areas"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowAreas"] = "Show Areas"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowAreas_Description"] = [[
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowAreas_Description"] = [[
 Marks the ground a spell / item will affect, while the popup may show, (the "Popup Key" in the "Battle Sense Modules" tab).
 
 While a spell / item with an area waits for a target, its area is marked around the creature under the cursor, or around the cursor. A spell that affects the area around the caster, like Chant, is marked around the caster.
@@ -319,59 +329,67 @@ An area affects whoever stands in it when the spell is released, it doesn't stay
 The colors are set by "Spell Area Color" and "Turn Undead / Find Traps Area Color".
 ]]
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_SpellAreaColor"] = "Spell Area Color"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_SpellAreaColor"] = "Spell Area Color"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_SpellAreaColor_Description"] = [[
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_SpellAreaColor_Description"] = [[
 The color of the area of a spell / item, and of a cone, (see "Show Areas"). Click to pick the next color.
 
 Pick the color of the "Cast Timer", (Timer), to match it.
 ]]
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ModalAreaColor"] = "Turn Undead / Find Traps Area Color"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ModalAreaColor"] = "Turn Undead / Find Traps Area Color"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ModalAreaColor_Description"] = [[
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ModalAreaColor_Description"] = [[
 The color of the area of turn undead and find traps, (see "Show Areas"). Click to pick the next color.
 
 Pick the color of the "Modal Timer", (Timer), to match it.
 ]]
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowInSpellbook"] = "Show In Spellbook"
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_TabTitle"] = "Battle Sense: Spell Info"
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowInSpellbook_Description"] = [[
-Opens a popup when hovering a spell in the wizard or priest spellbook, (known or memorized), in a quick spell slot of the action bar, or in Bubb's Spell Menu: the caster level that character casts it at, and the saving throws it allows with their total bonus or penalty, (the spell's own, and a specialist's -2 for its school).
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_Enable"] = "Enable Spell Info Module"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_Enable_Description"] = [[
+Opens the popup when hovering a spell in the wizard or priest spellbook, (known or memorized), in a quick spell slot of the action bar, or in Bubb's Spell Menu: its school, casting time and duration, the caster level that character casts it at, and the saving throws it allows with their total bonus or penalty, (the spell's own, and a specialist's -2 for its school).
 
 Below that, each party member who casts that kind of spell: whether they know it, can learn it, (or from which class level), with their caster level and saves, and for those who know it how many times they can still cast it today, ("1/3 usable today", for a sorcerer the slots of that level left).
 
-A spell scroll also shows its description, (Item Info).
+A spell scroll shows the same list, (Item Info). What a spell will do to a creature, while it waits for a target, is shown by Casting Info.
 ]]
 
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_Title"]              = "%s on %s"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_Distance"]           = "Distance: %d (range %d)"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_DistanceSight"]      = "Distance: %d (range %d, sight %d)"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_OutOfRange"]         = "%d out of range"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_MagicResistance"]    = "Magic resistance"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_Bypassed"]           = "this spell ignores it"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_SaveVs"]             = "Save vs."
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_SaveSpell"]          = "Spell"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_SaveBreath"]         = "Breath"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_SaveDeath"]          = "Death"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_SaveWand"]           = "Wand"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_SavePolymorph"]      = "Polymorph"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_SavesOn"]            = "saves on %d+ (%d%%)"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_SavesOnRoll"]        = "saves on %d+"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_SavesChance"]        = "%d%% to save"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_AlwaysSaves"]        = "always saves"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_CannotSave"]         = "cannot save"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_Damage"]             = "%s damage"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_Immune"]             = "Immune"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_AboveLevel"]         = "Unaffected by %s: level %d is above the limit of %d"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_BelowLevel"]         = "Unaffected by %s: level %d is below the minimum of %d"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_ImmuneTo"]           = "Immune to %s"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_ImmuneToLevel"]      = "Immune to level %d spells"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_ImmuneToSchool"]     = "Immune to %s spells"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_ImmuneToType"]       = "Immune to this type of spell"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_ProtectedFromSpell"] = "Protected from this spell"
-uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_Excludes"]           = "Unaffected: the spell excludes %s"
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_FontPoint"] = "Font Point"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_FontPoint_Description"] = [[
+The size of the popup's text.
+]]
+
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Title"]              = "%s on %s"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Distance"]           = "Distance: %d (range %d)"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_DistanceSight"]      = "Distance: %d (range %d, sight %d)"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_OutOfRange"]         = "%d out of range"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_MagicResistance"]    = "Magic resistance"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Bypassed"]           = "this spell ignores it"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SaveVs"]             = "Save vs."
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SaveSpell"]          = "Spell"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SaveBreath"]         = "Breath"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SaveDeath"]          = "Death"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SaveWand"]           = "Wand"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SavePolymorph"]      = "Polymorph"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SavesOn"]            = "saves on %d+ (%d%%)"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SavesOnRoll"]        = "saves on %d+"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SavesChance"]        = "%d%% to save"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_AlwaysSaves"]        = "always saves"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_CannotSave"]         = "cannot save"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Damage"]             = "%s damage"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Immune"]             = "Immune"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_AboveLevel"]         = "Unaffected by %s: level %d is above the limit of %d"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_BelowLevel"]         = "Unaffected by %s: level %d is below the minimum of %d"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_ImmuneTo"]           = "Immune to %s"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_ImmuneToLevel"]      = "Immune to level %d spells"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_ImmuneToSchool"]     = "Immune to %s spells"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_ImmuneToType"]       = "Immune to this type of spell"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_ProtectedFromSpell"] = "Protected from this spell"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Excludes"]           = "Unaffected: the spell excludes %s"
 
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Immune"] = "Immune"
 
@@ -643,7 +661,7 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowOnQuickItems"] = "Show
 uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowOnQuickItems_Description"] = [[
 Opens a popup when hovering a quick item on the action bar that is used on its owner, (a potion): what drinking it does to the selected character, its hit points, stats, and the effects it gains.
 
-Items aimed at a creature, (a wand, a thrown potion), are described by Spell Info once a target is under the cursor.
+Items aimed at a creature, (a wand, a thrown potion), are described by Casting Info once a target is under the cursor.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowSpells"] = "Show Spells"
@@ -744,6 +762,13 @@ uiStrings["ZJBattleSense_TRANSLATION_SpellParty_WizardSpell"]      = "Wizard spe
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_PriestSpell"]      = "Priest spell, level %d"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_CasterLevel"]      = "caster level %d"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_CasterLevelLine"]  = "Caster level %d"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_CastingTime"]      = "Casting time %d"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Duration"]         = "Duration %s"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Turn"]             = "%d turn"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Turns"]            = "%d turns"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Round"]            = "%d round"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Rounds"]           = "%d rounds"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Seconds"]          = "%d seconds"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_CasterSave"]       = "save vs. %s %s"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_School1"]          = "Abjuration"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_School2"]          = "Conjuration"
