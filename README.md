@@ -137,7 +137,7 @@ Hover a spell in the wizard or priest spellbook, in a quick spell slot of the ac
 
 ![Spell Info: a skeleton immune to Sleep](docs/images/spell-info-immune.jpg)
 
-More screenshots: [spellbook, save penalty](docs/images/spell-info-spellbook-save-penalty.jpg), [spellbook, specialist school](docs/images/spell-info-spellbook-specialist-school.jpg), [level limit](docs/images/spell-info-level-limit.jpg), [race exclusion and magic resistance](docs/images/spell-info-race-excluded-and-magic-resistance.jpg), [out of range](docs/images/spell-info-out-of-range.jpg), [Find Traps area](docs/images/spell-info-find-traps-area.jpg), [settings](docs/images/spell-info-settings.jpg)
+More screenshots: [spellbook, save penalty](docs/images/spell-info-spellbook-save-penalty.jpg), [spellbook, specialist school](docs/images/spell-info-spellbook-specialist-school.jpg), [Bubb's Spell Menu](docs/images/spell-info-bubbs-spell-menu.jpg), [level limit](docs/images/spell-info-level-limit.jpg), [race exclusion and magic resistance](docs/images/spell-info-race-excluded-and-magic-resistance.jpg), [out of range](docs/images/spell-info-out-of-range.jpg), [Find Traps area](docs/images/spell-info-find-traps-area.jpg), [settings](docs/images/spell-info-settings.jpg)
 
 ### Ability Info
 
