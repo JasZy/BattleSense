@@ -742,8 +742,9 @@ function ZJSpellParty_Private_GetSaveLines(saves)
 end
 
 -- The spells the abilities of the item `resref` cast: an array of { resref, level }, (level nil = the user's caster
--- level), in the order of the abilities, each spell once
-function ZJSpellParty_Private_GetItemCasts(resref)
+-- level), in the order of the abilities, each spell once. The abilities in `skip`, ([index] = true, may be nil), are
+-- left out.
+function ZJSpellParty_Private_GetItemCasts(resref, skip)
 
 	local casts = {}
 	local header = EEex_Resource_Demand(resref, "ITM")
@@ -758,6 +759,7 @@ function ZJSpellParty_Private_GetItemCasts(resref)
 		local abilityAddress = headerAddress + header.abilityOffset + 0x38 * abilityIndex
 		local count = EEex_ReadU16(abilityAddress + 0x1E)
 		local first = EEex_ReadU16(abilityAddress + 0x20)
+		if skip ~= nil and skip[abilityIndex] then count = 0 end
 
 		for i = first, first + count - 1 do
 			local address = effectsAddress + 0x30 * i
@@ -824,11 +826,12 @@ end
 --   Save vs. Breath (-2)
 --
 -- Spells without a name, (the engine's own helper spells), are left out. Returns an empty table if it casts none.
-function ZJSpellParty_GetItemCastLines(resref, sprite)
+-- The abilities in `skip`, ([index] = true, may be nil), are left out, (ZJSpellParty_GetItemChargeParts() has them).
+function ZJSpellParty_GetItemCastLines(resref, sprite, skip)
 
 	local lines = {}
 
-	for _, cast in ipairs(ZJSpellParty_Private_GetItemCasts(resref)) do
+	for _, cast in ipairs(ZJSpellParty_Private_GetItemCasts(resref, skip)) do
 
 		local spell = ZJSpellParty_GetSpell(cast.resref)
 
@@ -1211,4 +1214,65 @@ function ZJSpellParty_GetItemAbilityParts(resref, abilityNum, sprite)
 	end
 
 	return parts
+end
+
+-- ITM ability types of an item's charges, (not a weapon's attack: 1 melee, 2 ranged, 4 launcher)
+ZJSpellParty_Private_ChargeAbilityTypes = { [3] = true }
+
+-- ITM ability targets that use the item on its user, (a potion), the item's own popup lists those
+ZJSpellParty_Private_SelfUseTargets = { [5] = true, [7] = true }
+
+-- What each aimed ability of the item `resref`, (a wand, a staff, a scroll cast at a creature), does, see
+-- ZJSpellParty_GetItemAbilityParts(). With several abilities, each one's parts start with "Ability 1:". Returns the
+-- parts, (an empty table if none could be worked out), and the set of the abilities they are about, [index] = true.
+function ZJSpellParty_GetItemChargeParts(resref, sprite)
+
+	local parts, handled = {}, {}
+	local header = EEex_Resource_Demand(resref, "ITM")
+	if header == nil then return parts, handled end
+
+	local headerAddress = EEex_UDToPtr(header)
+	local byAbility = {}
+
+	for abilityIndex = 0, header.abilityCount - 1 do
+		local abilityAddress = headerAddress + header.abilityOffset + 0x38 * abilityIndex
+		if ZJSpellParty_Private_ChargeAbilityTypes[EEex_ReadU8(abilityAddress)]
+			and not ZJSpellParty_Private_SelfUseTargets[EEex_ReadU8(abilityAddress + 0xC)]
+		then
+			local abilityParts = ZJSpellParty_GetItemAbilityParts(resref, abilityIndex, sprite)
+			if #abilityParts > 0 then
+				handled[abilityIndex] = true
+				table.insert(byAbility, { ["index"] = abilityIndex, ["parts"] = abilityParts })
+			end
+		end
+	end
+
+	for number, entry in ipairs(byAbility) do
+		if #byAbility > 1 then
+			entry.parts[1] = ZJSpellParty_DimColorStr..string.format(ZJSpellParty_Private_T("AbilityNumber"), number)
+				..ZJSpellParty_ColorEndStr.."\n"..entry.parts[1]
+		end
+		for _, part in ipairs(entry.parts) do table.insert(parts, part) end
+	end
+
+	return parts, handled
+end
+
+-- What the spell `resref` does to the creature it is aimed at when `sprite`, (may be nil), casts it: its damage and
+-- statuses at `sprite`'s caster level, (no saves, the caster line has them), then at the higher caster levels where
+-- that changes, (dimmed). An empty table if it does neither.
+function ZJSpellParty_GetSpellEffectLines(resref, sprite)
+
+	local level = ZJSpellParty_Private_ResolveLevel(resref, nil, sprite)
+
+	local outcome = ZJSpellParty_Private_NewOutcome()
+	ZJSpellParty_Private_ReadSpellOutcome(resref, level, outcome, 1, sprite)
+	local lines = ZJSpellParty_Private_GetOutcomeEffectLines(outcome, false)
+
+	local okSteps, stepLines = pcall(ZJSpellParty_Private_GetLevelStepLines, resref, level, sprite)
+	if okSteps then
+		for _, line in ipairs(stepLines) do table.insert(lines, line) end
+	end
+
+	return lines
 end

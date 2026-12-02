@@ -2786,13 +2786,16 @@ function ZJItemInfo_Private_BuildAbilityText(hovered)
 	return table.concat(parts, "\n\n")
 end
 
--- The parts of the popup about the spells of the item `resref`: the spells it casts, at which caster level and with
--- which saving throws, and for a scroll, who in the party knows its spell or can learn it
+-- The parts of the popup about the abilities and spells of the item `resref`: what its aimed abilities do, (damage,
+-- statuses, saves), the spells it casts, at which caster level and with which saving throws, and for a scroll, who in
+-- the party knows its spell or can learn it
 function ZJItemInfo_Private_GetSpellParts(resref, info, sprite)
 
-	local parts = {}
+	-- What each aimed ability does, (a wand's damage, the spell a staff casts and what it does at that caster level),
+	-- the spells of the other abilities are only named, with their caster level and saves
+	local parts, handled = ZJSpellParty_GetItemChargeParts(resref, sprite)
 
-	local castLines = ZJSpellParty_GetItemCastLines(resref, sprite)
+	local castLines = ZJSpellParty_GetItemCastLines(resref, sprite, handled)
 	if #castLines > 0 then
 		table.insert(parts, table.concat(castLines, "\n"))
 	end

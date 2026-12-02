@@ -4,8 +4,9 @@
 +--------------------------------------------------------------------------------------------------+
 |   Hovering a spell in the wizard / priest spellbook, a quick spell slot of the action bar, or     |
 |   Bubb's Spell Menu shows the spell's school, its casting time and duration, the caster level     |
-|   and saves the character casts it with, and the party: who knows it, how many times they can     |
-|   still cast it today, and who can learn it, (ZJSplPty.lua, shared with Item Info's scrolls).     |
+|   and saves the character casts it with, its damage at that level and at the higher levels, and  |
+|   the party: who knows it, how many times they can still cast it today, and who can learn it,    |
+|   (ZJSplPty.lua, shared with Item Info's scrolls).                                               |
 |                                                                                                  |
 |   What a spell will do to a creature, while it waits for a target, is Casting Info's.            |
 +--------------------------------------------------------------------------------------------------+
@@ -50,6 +51,7 @@ local registerToggle = function(name, key)
 end
 
 ZJSpellInfo_Private_ShowCasting      = registerToggle("ShowCasting",      "Show Casting Time and Duration")
+ZJSpellInfo_Private_ShowDamage       = registerToggle("ShowDamage",       "Show Damage")
 ZJSpellInfo_Private_ShowParty        = registerToggle("ShowParty",        "Show Party List")
 ZJSpellInfo_Private_ShowInSpellbook  = registerToggle("ShowInSpellbook",  "Show In Spellbook")
 ZJSpellInfo_Private_ShowInQuickSpell = registerToggle("ShowInQuickSpell", "Show In Quick Spell Slots")
@@ -98,6 +100,7 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_SpellInfo_TabTitle", func
 			}),
 		}),
 		toggleEntry("ShowCasting"),
+		toggleEntry("ShowDamage"),
 		toggleEntry("ShowParty"),
 		toggleEntry("ShowInSpellbook"),
 		toggleEntry("ShowInQuickSpell"),
@@ -434,6 +437,17 @@ function ZJSpellInfo_Private_BuildSpellbookText(resref, sprite)
 		["saveDisplayType"] = saveDisplayType,
 	}) or nil
 	if casterLine ~= nil then text = text.."\n\n"..casterLine end
+
+	-- Its damage and statuses at the caster level, and at the higher caster levels where they change
+	if ZJSpellInfo_Private_ShowDamage:get() ~= 0 then
+		local okEffects, effectLines = pcall(ZJSpellParty_GetSpellEffectLines, resref, sprite)
+		if okEffects and #effectLines > 0 then
+			text = text.."\n\n"..table.concat(effectLines, "\n")
+		elseif not okEffects and not ZJSpellInfo_Private_SpellbookErrorReported then
+			ZJSpellInfo_Private_SpellbookErrorReported = true
+			Infinity_DisplayString("[Battle Sense] Spell Info, damage: "..tostring(effectLines))
+		end
+	end
 
 	if ZJSpellInfo_Private_ShowParty:get() ~= 0 then
 		local partyLines = ZJSpellParty_GetPartyLines(resref, saveDisplayType)

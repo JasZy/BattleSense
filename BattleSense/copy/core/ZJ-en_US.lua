@@ -453,6 +453,12 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowCasting_Description"]
 Displays the spell's casting time, and how long it lasts at the character's caster level.
 ]]
 
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowDamage"] = "Show Damage"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowDamage_Description"] = [[
+Displays what the spell does to its target at the character's caster level: its damage, (Magic Missile's number of missiles), and what it inflicts. Then, dimmed, what it does at the higher caster levels where that changes.
+]]
+
 uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowParty"] = "Show Party List"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowParty_Description"] = [[
@@ -824,7 +830,9 @@ What it does to the creature under the cursor, (its resistances and immunities),
 uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowSpells"] = "Show Spells"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowSpells_Description"] = [[
-For an item that casts a spell, (a scroll, a wand), adds the caster level it casts the spell at and the saving throws the spell allows, with their bonus or penalty.
+For an item with charges aimed at a creature, (a wand, a staff), adds what each ability does: its damage, (with the number of missiles), what it inflicts, and the saving throws. For a spell it casts: the caster level, what the spell does at that level, and for a spell cast at the user's own level, what it does at the higher caster levels.
+
+For any other item that casts a spell, (a scroll, a weapon that casts on a hit), adds the caster level it casts the spell at and the saving throws the spell allows, with their bonus or penalty.
 
 For a spell scroll, also lists each party member who casts that kind of spell: whether they know it, can learn it, (with their chance), from which class level they can, or why they never can.
 ]]
@@ -966,6 +974,7 @@ uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Inflicts"]         = "Inflicts %
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Save"]             = "Save vs. %s%s"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_SaveForHalf"]      = "Save vs. %s%s for half damage"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_HalfOnSave"]       = "%s, half on a save"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_AbilityNumber"]    = "Ability %d:"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_SaveSpell"]        = "Spell"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_SaveBreath"]       = "Breath"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_SaveDeath"]        = "Death"
