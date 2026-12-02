@@ -46,6 +46,32 @@ ZJLockInfo_Private_FontPoint = EEex_Options_Register("ZJLockInfo_FontPoint", EEe
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Lock Info Module: Font Point" }),
 }))
 
+-- An on / off option of this module, "Lock Info Module: <key>" in the ini
+local registerToggle = function(name, key, default)
+	return EEex_Options_Register("ZJLockInfo_"..name, EEex_Options_Option.new({
+		["default"]  = default,
+		["type"]     = EEex_Options_ToggleType.new(),
+		["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+		["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Lock Info Module: "..key }),
+	}))
+end
+
+ZJLockInfo_Private_ShowPick   = registerToggle("ShowPick",   "Show Pick Chance",      1)
+ZJLockInfo_Private_ShowForce  = registerToggle("ShowForce",  "Show Force Chance",     1)
+ZJLockInfo_Private_ShowTraps  = registerToggle("ShowTraps",  "Show Traps",            1)
+ZJLockInfo_Private_ShowSkill  = registerToggle("ShowSkill",  "Show Skill",            1)
+ZJLockInfo_Private_BestOnly   = registerToggle("BestOnly",   "Best Character Only",   0)
+
+-- The entry of an on / off option of this module
+local toggleEntry = function(name)
+	return EEex_Options_DisplayEntry.new({
+		["optionID"]    = "ZJLockInfo_"..name,
+		["label"]       = "ZJBattleSense_Options_TRANSLATION_LockInfo_"..name,
+		["description"] = "ZJBattleSense_Options_TRANSLATION_LockInfo_"..name.."_Description",
+		["widget"]      = EEex_Options_ToggleWidget.new(),
+	})
+end
+
 EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_LockInfo_TabTitle", function() return {
 	{
 		EEex_Options_DisplayEntry.new({
@@ -57,6 +83,11 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_LockInfo_TabTitle", funct
 				["number"]        = true,
 			}),
 		}),
+		toggleEntry("ShowPick"),
+		toggleEntry("ShowForce"),
+		toggleEntry("ShowTraps"),
+		toggleEntry("ShowSkill"),
+		toggleEntry("BestOnly"),
 	},
 } end)
 
@@ -117,14 +148,46 @@ end
 ZJLockInfo_Private_Chance     = ZJSprite_GetLockChance
 ZJLockInfo_Private_ForceSkill = ZJSprite_GetForceSkill
 
--- "pick 60% (45 + d10)", the chance of `skill` against `difficulty`, with the roll it makes, (Good / Bad Color)
+-- "pick 60% (45 + d10)", the chance of `skill` against `difficulty`, with the roll it makes unless "Show Skill" is off,
+-- (Good / Bad Color)
 function ZJLockInfo_Private_FormatChance(key, skill, luck, difficulty)
 	local chance = ZJLockInfo_Private_Chance(skill, luck, difficulty)
-	local roll = luck ~= 0 and string.format(ZJLockInfo_Private_T("RollLuck"), skill, luck)
-		or string.format(ZJLockInfo_Private_T("Roll"), skill)
-	local text = string.format(ZJLockInfo_Private_T(key), chance).." "..roll
+	local text = string.format(ZJLockInfo_Private_T(key), chance)
+	if ZJLockInfo_Private_ShowSkill:get() ~= 0 then
+		local roll = luck ~= 0 and string.format(ZJLockInfo_Private_T("RollLuck"), skill, luck)
+			or string.format(ZJLockInfo_Private_T("Roll"), skill)
+		text = text.." "..roll
+	end
 	-- No chance in the "Bad Color", any chance in the "Good Color", (ZJBarCol.lua)
 	return (chance == 0 and ZJBarColors_WorseColorStr() or ZJBarColors_BetterColorStr())..text.."^-"
+end
+
+-- With "Best Character Only": [sprite] = true for the first of `characters` with the best chance of `skillOf`,
+-- (a function(stats) giving the skill, or nil if the character can't try). Without it every character who can try.
+function ZJLockInfo_Private_GetShown(characters, skillOf, difficulty)
+	local shown = {}
+	local best, bestChance = nil, -1
+	for _, sprite in ipairs(characters) do
+		local stats = sprite:getActiveStats()
+		local skill = skillOf(stats)
+		if skill ~= nil then
+			shown[sprite] = true
+			local chance = ZJLockInfo_Private_Chance(skill, stats.m_nLuck, difficulty)
+			if chance > bestChance then best, bestChance = sprite, chance end
+		end
+	end
+	if ZJLockInfo_Private_BestOnly:get() ~= 0 then
+		return best ~= nil and { [best] = true } or {}
+	end
+	return shown
+end
+
+-- The skills of the chances, nil if the character can't try, (picking needs Open Locks, disarming Remove Traps)
+function ZJLockInfo_Private_PickSkill(stats)
+	return stats.m_nLockPicking > 0 and stats.m_nLockPicking or nil
+end
+function ZJLockInfo_Private_DisarmSkill(stats)
+	return stats.m_nTraps > 0 and stats.m_nTraps or nil
 end
 
 -- The selected characters, (in selection order)
@@ -149,15 +212,24 @@ function ZJLockInfo_Private_DescribeLock(lines, difficulty, characters)
 
 	table.insert(lines, string.format(ZJLockInfo_Private_T("Lock"), difficulty))
 
+	local showPick = ZJLockInfo_Private_ShowPick:get() ~= 0
+		and ZJLockInfo_Private_GetShown(characters, ZJLockInfo_Private_PickSkill, difficulty) or {}
+	local showForce = ZJLockInfo_Private_ShowForce:get() ~= 0
+		and ZJLockInfo_Private_GetShown(characters, ZJLockInfo_Private_ForceSkill, difficulty) or {}
+
 	for _, sprite in ipairs(characters) do
 		local stats = sprite:getActiveStats()
 		local luck = stats.m_nLuck
 		local parts = {}
-		if stats.m_nLockPicking > 0 then
+		if showPick[sprite] then
 			table.insert(parts, ZJLockInfo_Private_FormatChance("Pick", stats.m_nLockPicking, luck, difficulty))
 		end
-		table.insert(parts, ZJLockInfo_Private_FormatChance("Force", ZJLockInfo_Private_ForceSkill(stats), luck, difficulty))
-		table.insert(lines, string.format("%s: %s", sprite:getName(), table.concat(parts, ", ")))
+		if showForce[sprite] then
+			table.insert(parts, ZJLockInfo_Private_FormatChance("Force", ZJLockInfo_Private_ForceSkill(stats), luck, difficulty))
+		end
+		if #parts > 0 then
+			table.insert(lines, string.format("%s: %s", sprite:getName(), table.concat(parts, ", ")))
+		end
 	end
 end
 
@@ -170,9 +242,11 @@ function ZJLockInfo_Private_DescribeTrap(lines, difficulty, characters)
 
 	table.insert(lines, string.format(ZJLockInfo_Private_T("Trap"), difficulty))
 
+	local shown = ZJLockInfo_Private_GetShown(characters, ZJLockInfo_Private_DisarmSkill, difficulty)
+
 	for _, sprite in ipairs(characters) do
 		local stats = sprite:getActiveStats()
-		if stats.m_nTraps > 0 then
+		if shown[sprite] then
 			table.insert(lines, string.format("%s: %s", sprite:getName(),
 				ZJLockInfo_Private_FormatChance("Disarm", stats.m_nTraps, stats.m_nLuck, difficulty)))
 		end
@@ -189,7 +263,7 @@ function ZJLockInfo_Private_GetText()
 	if object == nil then return nil end
 
 	local lockDifficulty = ZJLockInfo_Private_GetLockDifficulty(object)
-	local trapDifficulty = ZJLockInfo_Private_GetTrapDifficulty(object)
+	local trapDifficulty = ZJLockInfo_Private_ShowTraps:get() ~= 0 and ZJLockInfo_Private_GetTrapDifficulty(object) or nil
 	if lockDifficulty == nil and trapDifficulty == nil then return nil end
 
 	local characters = ZJLockInfo_Private_GetCharacters()

@@ -434,11 +434,20 @@ function ZJSpellParty_GetDescription(resref)
 end
 
 -- A save bonus for the popups: "0", or a bonus in the "Bad" color, (it helps the target), and a penalty in the "Good"
--- color, ("+2" / "-2")
-function ZJSpellParty_Private_FormatSaveMod(saveMod)
+-- color. `displayType`, (Spell Info's "Save Display Type", nil = 0), shows it as the bonus to the d20 roll, ("-2"), as
+-- what it does to the target's chance to save, ("-10%", 5% a point), or both, ("-2 (-10%)").
+function ZJSpellParty_Private_FormatSaveMod(saveMod, displayType)
 	if saveMod == 0 then return "0" end
 	local color = saveMod > 0 and ZJBarColors_WorseColorStr() or ZJBarColors_BetterColorStr()
-	return color..string.format("%+d", saveMod)..ZJSpellParty_ColorEndStr
+	local text
+	if displayType == 1 then
+		text = string.format("%+d%%", saveMod * 5)
+	elseif displayType == 2 then
+		text = string.format("%+d (%+d%%)", saveMod, saveMod * 5)
+	else
+		text = string.format("%+d", saveMod)
+	end
+	return color..text..ZJSpellParty_ColorEndStr
 end
 
 -- The saving throws `spell` allows when `sprite` casts it at `casterLevel`, with their total bonus / penalty, (the
@@ -464,11 +473,11 @@ function ZJSpellParty_Private_GetCasterSaves(sprite, spell, casterLevel)
 end
 
 -- "save vs. Spell -2", (several joined by ", "), for the party lines, or nil if the spell allows no save
-function ZJSpellParty_Private_GetCasterSaveText(sprite, spell, casterLevel)
+function ZJSpellParty_Private_GetCasterSaveText(sprite, spell, casterLevel, saveDisplayType)
 	local parts = {}
 	for _, save in ipairs(ZJSpellParty_Private_GetCasterSaves(sprite, spell, casterLevel)) do
 		table.insert(parts, string.format(ZJSpellParty_Private_T("CasterSave"), save[1],
-			ZJSpellParty_Private_FormatSaveMod(save[2])))
+			ZJSpellParty_Private_FormatSaveMod(save[2], saveDisplayType)))
 	end
 	if #parts == 0 then return nil end
 	return table.concat(parts, ", ")
@@ -550,16 +559,22 @@ end
 --   Caster level 5
 --   Save vs. Spell -2
 --
-function ZJSpellParty_GetCasterLine(sprite, resref)
+-- `options`, (may be nil): "hideCasting" leaves out the casting time and duration, "saveDisplayType" is passed to
+-- ZJSpellParty_Private_FormatSaveMod()
+function ZJSpellParty_GetCasterLine(sprite, resref, options)
 
 	local spell = ZJSpellParty_GetSpell(resref)
 	if spell == nil then return nil end
 
+	options = options or {}
 	local lines = {}
 
 	local casterLevel = ZJSpellParty_Private_GetCasterLevel(sprite, spell)
 
-	local okCasting, castingLines = pcall(ZJSpellParty_Private_GetCastingLines, spell.resref, casterLevel or 1)
+	local okCasting, castingLines = true, {}
+	if not options.hideCasting then
+		okCasting, castingLines = pcall(ZJSpellParty_Private_GetCastingLines, spell.resref, casterLevel or 1)
+	end
 	if okCasting then
 		for _, line in ipairs(castingLines) do table.insert(lines, line) end
 	end
@@ -572,7 +587,7 @@ function ZJSpellParty_GetCasterLine(sprite, resref)
 	if okSaves then
 		for _, save in ipairs(saves) do
 			table.insert(lines, string.format(ZJSpellParty_Private_T("Save"), save[1],
-				ZJSpellParty_Private_FormatSaveMod(save[2])))
+				ZJSpellParty_Private_FormatSaveMod(save[2], options.saveDisplayType)))
 		end
 	end
 
@@ -592,7 +607,8 @@ end
 --   Xan: can learn it from mage level 5 (now 3)
 --
 -- Returns an empty table if the spell isn't a wizard / priest spell, or nobody in the party has anything to do with it.
-function ZJSpellParty_GetPartyLines(resref)
+-- `saveDisplayType`, (may be nil), is passed to ZJSpellParty_Private_FormatSaveMod().
+function ZJSpellParty_GetPartyLines(resref, saveDisplayType)
 
 	local lines = {}
 	local spell = ZJSpellParty_GetSpell(resref)
@@ -629,7 +645,7 @@ function ZJSpellParty_GetPartyLines(resref)
 				if casterLevel ~= nil then
 					who = string.format("%s (%s)", name, string.format(ZJSpellParty_Private_T("CasterLevel"), casterLevel))
 				end
-				local okSaves, saveText = pcall(ZJSpellParty_Private_GetCasterSaveText, sprite, spell, casterLevel or 1)
+				local okSaves, saveText = pcall(ZJSpellParty_Private_GetCasterSaveText, sprite, spell, casterLevel or 1, saveDisplayType)
 				if okSaves and saveText ~= nil then
 					saves = ", "..saveText
 				end

@@ -48,6 +48,34 @@ ZJThievingInfo_Private_FontPoint = EEex_Options_Register("ZJThievingInfo_FontPoi
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Thieving Info Module: Font Point" }),
 }))
 
+-- An on / off option of this module, (on by default), "Thieving Info Module: <key>" in the ini
+local registerToggle = function(name, key)
+	return EEex_Options_Register("ZJThievingInfo_"..name, EEex_Options_Option.new({
+		["default"]  = 1,
+		["type"]     = EEex_Options_ToggleType.new(),
+		["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+		["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Thieving Info Module: "..key }),
+	}))
+end
+
+ZJThievingInfo_Private_ShowPickPockets = registerToggle("ShowPickPockets", "Show Pick Pockets")
+ZJThievingInfo_Private_ShowSlots       = registerToggle("ShowSlots",       "Show Reachable Slots")
+ZJThievingInfo_Private_ShowSnare       = registerToggle("ShowSnare",       "Show Set Snare")
+ZJThievingInfo_Private_ShowHide        = registerToggle("ShowHide",        "Show Hide in Shadows")
+ZJThievingInfo_Private_ShowFindTraps   = registerToggle("ShowFindTraps",   "Show Find Traps")
+ZJThievingInfo_Private_ShowSteal       = registerToggle("ShowSteal",       "Show Steal")
+ZJThievingInfo_Private_ColorChances    = registerToggle("ColorChances",    "Color Chances")
+
+-- The entry of an on / off option of this module
+local toggleEntry = function(name)
+	return EEex_Options_DisplayEntry.new({
+		["optionID"]    = "ZJThievingInfo_"..name,
+		["label"]       = "ZJBattleSense_Options_TRANSLATION_ThievingInfo_"..name,
+		["description"] = "ZJBattleSense_Options_TRANSLATION_ThievingInfo_"..name.."_Description",
+		["widget"]      = EEex_Options_ToggleWidget.new(),
+	})
+end
+
 EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_ThievingInfo_TabTitle", function() return {
 	{
 		EEex_Options_DisplayEntry.new({
@@ -59,6 +87,13 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_ThievingInfo_TabTitle", f
 				["number"]        = true,
 			}),
 		}),
+		toggleEntry("ShowPickPockets"),
+		toggleEntry("ShowSlots"),
+		toggleEntry("ShowSnare"),
+		toggleEntry("ShowHide"),
+		toggleEntry("ShowFindTraps"),
+		toggleEntry("ShowSteal"),
+		toggleEntry("ColorChances"),
 	},
 } end)
 
@@ -77,14 +112,17 @@ function ZJThievingInfo_Private_Color(text, good)
 	return (good and ZJBarColors_BetterColorStr() or ZJBarColors_WorseColorStr())..text.."^-"
 end
 
--- A chance in percent, 0% in the "Bad Color", any other chance in the "Good Color"
+-- A chance in percent, 0% in the "Bad Color", any other chance in the "Good Color", (no color with "Color Chances" off)
 function ZJThievingInfo_Private_FormatChance(chance)
+	if ZJThievingInfo_Private_ColorChances:get() == 0 then return string.format("%d%%", chance) end
 	return ZJThievingInfo_Private_Color(string.format("%d%%", chance), chance > 0)
 end
 
 -- A chance in percent for a try where one failure costs something, (the victim turns hostile, a snare hurts the
--- thief): up to 50% in the "Bad Color", from there blending into the "Good Color" at 100%
+-- thief): up to 50% in the "Bad Color", from there blending into the "Good Color" at 100%, (no color with "Color
+-- Chances" off)
 function ZJThievingInfo_Private_FormatRiskyChance(chance)
+	if ZJThievingInfo_Private_ColorChances:get() == 0 then return string.format("%d%%", chance) end
 	return ZJBarColors_BlendColorStr((chance - 50) / 50)..string.format("%d%%", chance).."^-"
 end
 
@@ -172,7 +210,7 @@ function ZJThievingInfo_Private_DescribePickPockets(target)
 			local roll = targetSkill ~= 0 and string.format(ZJThievingInfo_Private_T("PickPocketsRollTarget"), skill, targetSkill)
 				or string.format(ZJThievingInfo_Private_T("PickPocketsRoll"), skill)
 			local line = string.format("%s: %s %s", sprite:getName(), ZJThievingInfo_Private_FormatRiskyChance(chance), roll)
-			local slots = ZJThievingInfo_Private_DescribeSlots(skill)
+			local slots = ZJThievingInfo_Private_ShowSlots:get() ~= 0 and ZJThievingInfo_Private_DescribeSlots(skill) or nil
 			if slots ~= nil then
 				line = line..", "..string.format(ZJThievingInfo_Private_T("PickPocketsSlots"), slots)
 			end
@@ -407,6 +445,7 @@ function ZJThievingInfo_Private_GetText()
 
 	-- Over the Steal button of a store
 	if ZJThievingInfo_Private_IsOverStealButton() then
+		if ZJThievingInfo_Private_ShowSteal:get() == 0 then return nil end
 		return ZJThievingInfo_Private_DescribeSteal()
 	end
 
@@ -418,15 +457,18 @@ function ZJThievingInfo_Private_GetText()
 		local sprite = EEex_Sprite_GetSelected()
 		if not EEex_GameObject_IsSprite(sprite) then return nil end
 		if buttonType == EEex_Actionbar_ButtonType.STEALTH then
+			if ZJThievingInfo_Private_ShowHide:get() == 0 then return nil end
 			return ZJThievingInfo_Private_DescribeHide(sprite)
 		elseif buttonType == EEex_Actionbar_ButtonType.FIND_TRAPS then
+			if ZJThievingInfo_Private_ShowFindTraps:get() == 0 then return nil end
 			return ZJThievingInfo_Private_DescribeFindTraps(sprite)
 		end
 		return nil
 	end
 
-	-- A creature with the thieving cursor
+	-- A creature with the thieving cursor, (Casting Info stays closed for it either way)
 	if ZJThievingInfo_Private_IsThieving() then
+		if ZJThievingInfo_Private_ShowPickPockets:get() == 0 then return nil end
 		local target = EEex_GameObject_GetUnderCursor()
 		if not EEex_GameObject_IsSprite(target) then return nil end
 		return ZJThievingInfo_Private_DescribePickPockets(target)
@@ -439,7 +481,7 @@ function ZJThievingInfo_Private_GetText()
 	end)
 	if caster == nil then return nil end
 	local snare = ZJThievingInfo_Private_GetAimedSnare(caster)
-	if snare ~= nil then
+	if snare ~= nil and ZJThievingInfo_Private_ShowSnare:get() ~= 0 then
 		return ZJThievingInfo_Private_DescribeSnare(caster, snare)
 	end
 

@@ -30,10 +30,10 @@ ZJCreatureInfo_Private_FontPoint = EEex_Options_Register("ZJCreatureInfo_FontPoi
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Font Point" }),
 }))
 
--- 0 = Minimum d20 roll needed to hit, 1 = Hit chance percentage
+-- 0 = Minimum d20 roll needed to hit, 1 = Hit chance percentage, 2 = Both
 ZJCreatureInfo_Private_HitDisplayType = EEex_Options_Register("ZJCreatureInfo_HitDisplayType", EEex_Options_Option.new({
 	["default"]  = 0,
-	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 2 }),
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Hit Display Type" }),
 }))
 
@@ -211,6 +211,10 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CreatureInfo_TabTitle", f
 					{
 						["label"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_HitDisplayType_Percentage",
 						["data"] = { ["toggleValue"] = 1 },
+					},
+					{
+						["label"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_HitDisplayType_Both",
+						["data"] = { ["toggleValue"] = 2 },
 					},
 				},
 			}),
@@ -2367,6 +2371,8 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 			local minimumRoll = ZJCreatureInfo_Private_GetMinimumHitRoll(chance)
 			if minimumRoll > 20 then
 				rollStr = "-" -- No roll can hit
+			elseif hitDisplayType == 2 then
+				rollStr = string.format("%d+ (%d%%)", minimumRoll, chance)
 			else
 				rollStr = string.format("%d+", minimumRoll)
 			end

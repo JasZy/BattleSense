@@ -53,7 +53,7 @@ All settings are in the game under **Options > EEex Options**:
 
 Hover an enemy, or a neutral creature with the attack cursor. The popup shows the creature's THAC0 and damage at the top left, its armor class, mirror images, stoneskins and the spells affecting it at the top right. Below that is a row for each selected character:
 
-- The roll they need to hit (or the chance as a percentage), with their weapon's damage type as an icon
+- The roll they need to hit (or the chance as a percentage, or both: `14+ (35%)`), with their weapon's damage type as an icon
 - Their damage per hit and extra on-hit damage, with the creature's resistance to each
 - `Immune` when the creature can't be hurt by that weapon
 - How far they have to walk before they can attack, when out of reach: `walk 13`
@@ -147,6 +147,8 @@ Hover a spell in the wizard or priest spellbook, in a quick spell slot of the ac
 - The character's caster level for it, and the saving throws it allows with their total bonus or penalty, including a specialist's -2 for their own school: `Save vs. Death -3`
 - The same party list as a spell scroll: who knows the spell and how many times they can still cast it today (`6/7 usable today`), who can learn it, from which level, or why they never can
 
+The casting time and duration and the party list can each be switched off, and so can each place the popup opens. The save bonus can be shown as the roll, as a percentage (`-15%`), or both.
+
 ![Spell Info in the spellbook](docs/images/spell-info-spellbook-specialist-school.jpg)
 
 More screenshots: [quick spell slot, save penalty](docs/images/spell-info-spellbook-save-penalty.jpg), [Bubb's Spell Menu](docs/images/spell-info-bubbs-spell-menu.jpg)
@@ -200,6 +202,8 @@ Hover a locked container or door to see its lock difficulty and each selected ch
 
 A trap you have found, on a container, a door or the floor, shows its difficulty and the chance to disarm it. Traps you haven't found are never mentioned.
 
+The pick chance, the force chance, the traps and the skills can each be switched off. Without a thief in the party, switch off the pick chance. With "Best Character Only", only the selected character with the best chance is listed, for picking, forcing and disarming each.
+
 ![Lock Info on a chest](docs/images/lock-info-pick-and-force.jpg)
 
 More screenshots: [no chance](docs/images/lock-info-no-chance.jpg), [floor trap](docs/images/lock-info-floor-trap.jpg), [settings](docs/images/lock-info-settings.jpg)
@@ -217,6 +221,8 @@ The chances of the thieving skills, before you use them:
 The game doesn't let you hide or set a snare while an enemy can see you, and the popup says when that is the case.
 
 A failed pickpocket or theft turns the victim hostile, and a failed snare can hurt the thief, so one failure counts. Their chances are in the "Bad Color" up to 50%, and from there blend into the "Good Color" at 100%. Hiding can be tried again, so any chance above 0% is in the "Good Color".
+
+Each skill can be switched off, and so can the reachable slots of Pick Pockets and the coloring of the chances.
 
 The rules come from the community's tests of the 2.6 engine in "A Guide to Thieving Abilities" on the Beamdog forums.
 

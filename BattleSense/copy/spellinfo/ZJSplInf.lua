@@ -32,6 +32,39 @@ ZJSpellInfo_Private_FontPoint = EEex_Options_Register("ZJSpellInfo_FontPoint", E
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Spell Info Module: Font Point" }),
 }))
 
+-- 0 = The bonus to the d20 roll, 1 = What it does to the chance to save, 2 = Both
+ZJSpellInfo_Private_SaveDisplayType = EEex_Options_Register("ZJSpellInfo_SaveDisplayType", EEex_Options_Option.new({
+	["default"]  = 0,
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 2 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Spell Info Module: Save Display Type" }),
+}))
+
+-- An on / off option of this module, (on by default), "Spell Info Module: <key>" in the ini
+local registerToggle = function(name, key)
+	return EEex_Options_Register("ZJSpellInfo_"..name, EEex_Options_Option.new({
+		["default"]  = 1,
+		["type"]     = EEex_Options_ToggleType.new(),
+		["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+		["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Spell Info Module: "..key }),
+	}))
+end
+
+ZJSpellInfo_Private_ShowCasting      = registerToggle("ShowCasting",      "Show Casting Time and Duration")
+ZJSpellInfo_Private_ShowParty        = registerToggle("ShowParty",        "Show Party List")
+ZJSpellInfo_Private_ShowInSpellbook  = registerToggle("ShowInSpellbook",  "Show In Spellbook")
+ZJSpellInfo_Private_ShowInQuickSpell = registerToggle("ShowInQuickSpell", "Show In Quick Spell Slots")
+ZJSpellInfo_Private_ShowInBubbMenu   = registerToggle("ShowInBubbMenu",   "Show In Bubb's Spell Menu")
+
+-- The entry of an on / off option of this module
+local toggleEntry = function(name)
+	return EEex_Options_DisplayEntry.new({
+		["optionID"]    = "ZJSpellInfo_"..name,
+		["label"]       = "ZJBattleSense_Options_TRANSLATION_SpellInfo_"..name,
+		["description"] = "ZJBattleSense_Options_TRANSLATION_SpellInfo_"..name.."_Description",
+		["widget"]      = EEex_Options_ToggleWidget.new(),
+	})
+end
+
 EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_SpellInfo_TabTitle", function() return {
 	{
 		EEex_Options_DisplayEntry.new({
@@ -43,6 +76,32 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_SpellInfo_TabTitle", func
 				["number"]        = true,
 			}),
 		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJSpellInfo_SaveDisplayType",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_SpellInfo_SaveDisplayType",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_SpellInfo_SaveDisplayType_Description",
+			["widget"]      = EEex_Options_HorizontalMultiToggleWidget.new({
+				["toggles"] = {
+					{
+						["label"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_SaveDisplayType_Roll",
+						["data"] = { ["toggleValue"] = 0 },
+					},
+					{
+						["label"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_SaveDisplayType_Percentage",
+						["data"] = { ["toggleValue"] = 1 },
+					},
+					{
+						["label"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_SaveDisplayType_Both",
+						["data"] = { ["toggleValue"] = 2 },
+					},
+				},
+			}),
+		}),
+		toggleEntry("ShowCasting"),
+		toggleEntry("ShowParty"),
+		toggleEntry("ShowInSpellbook"),
+		toggleEntry("ShowInQuickSpell"),
+		toggleEntry("ShowInBubbMenu"),
 	},
 } end)
 
@@ -295,13 +354,19 @@ end
 -- popup above, the action bar button's index for a quick spell, and whether it is the selected character's, (not that
 -- of the open spellbook), or nil
 function ZJSpellInfo_Private_FindHoveredSpell()
-	local resref, area = ZJSpellInfo_Private_FindHoveredSpellbookSpell()
-	if resref ~= nil then return resref, area, nil, false end
-	local buttonIndex
-	resref, area, buttonIndex = ZJSpellInfo_Private_FindHoveredQuickSpell()
-	if resref ~= nil then return resref, area, buttonIndex, true end
-	resref, area = ZJSpellInfo_Private_FindHoveredBubbSpell()
-	if resref ~= nil then return resref, area, nil, true end
+	local resref, area, buttonIndex
+	if ZJSpellInfo_Private_ShowInSpellbook:get() ~= 0 then
+		resref, area = ZJSpellInfo_Private_FindHoveredSpellbookSpell()
+		if resref ~= nil then return resref, area, nil, false end
+	end
+	if ZJSpellInfo_Private_ShowInQuickSpell:get() ~= 0 then
+		resref, area, buttonIndex = ZJSpellInfo_Private_FindHoveredQuickSpell()
+		if resref ~= nil then return resref, area, buttonIndex, true end
+	end
+	if ZJSpellInfo_Private_ShowInBubbMenu:get() ~= 0 then
+		resref, area = ZJSpellInfo_Private_FindHoveredBubbSpell()
+		if resref ~= nil then return resref, area, nil, true end
+	end
 	return nil
 end
 
@@ -329,11 +394,18 @@ function ZJSpellInfo_Private_BuildSpellbookText(resref, sprite)
 	local schoolLine = ZJSpellParty_GetSchoolLine(resref, sprite)
 	if schoolLine ~= nil then text = text.."\n"..schoolLine end
 
-	local casterLine = sprite ~= nil and ZJSpellParty_GetCasterLine(sprite, resref) or nil
+	local saveDisplayType = ZJSpellInfo_Private_SaveDisplayType:get()
+
+	local casterLine = sprite ~= nil and ZJSpellParty_GetCasterLine(sprite, resref, {
+		["hideCasting"]     = ZJSpellInfo_Private_ShowCasting:get() == 0,
+		["saveDisplayType"] = saveDisplayType,
+	}) or nil
 	if casterLine ~= nil then text = text.."\n\n"..casterLine end
 
-	local partyLines = ZJSpellParty_GetPartyLines(resref)
-	if #partyLines > 0 then text = text.."\n\n"..table.concat(partyLines, "\n") end
+	if ZJSpellInfo_Private_ShowParty:get() ~= 0 then
+		local partyLines = ZJSpellParty_GetPartyLines(resref, saveDisplayType)
+		if #partyLines > 0 then text = text.."\n\n"..table.concat(partyLines, "\n") end
+	end
 
 	return text
 end

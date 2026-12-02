@@ -127,11 +127,15 @@ How the popup displays an attacker's odds of hitting.
 'Roll' - The minimum d20 roll needed to land the attack, e.g. "14+". A dash means no roll can hit.
 
 'Percentage' - The chance to hit as a percentage, e.g. "35%".
+
+'Both' - The roll followed by the chance, e.g. "14+ (35%)".
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_HitDisplayType_Roll"] = "Roll"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_HitDisplayType_Percentage"] = "Percentage"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_HitDisplayType_Both"] = "Both"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ResistanceColor"] = "Show Resistances"
 
@@ -361,6 +365,48 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_FontPoint"] = "Font Point
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_FontPoint_Description"] = [[
 The size of the popup's text.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_SaveDisplayType"] = "Save Display Type"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_SaveDisplayType_Description"] = [[
+How the popup displays the bonus or penalty to the saving throws the spell allows. A penalty helps the caster, a bonus helps the target.
+
+'Roll' - The bonus to the target's d20 roll, e.g. "Save vs. Death -3".
+
+'Percentage' - What it does to the target's chance to save, 5% a point, e.g. "Save vs. Death -15%".
+
+'Both' - The bonus followed by the chance, e.g. "Save vs. Death -3 (-15%)".
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowCasting"] = "Show Casting Time and Duration"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowCasting_Description"] = [[
+Displays the spell's casting time, and how long it lasts at the character's caster level.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowParty"] = "Show Party List"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowParty_Description"] = [[
+Displays each party member who casts that kind of spell: whether they know it, how many times they can still cast it today, or whether they can learn it, (and from which level).
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowInSpellbook"] = "Show In Spellbook"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowInSpellbook_Description"] = [[
+Opens the popup when hovering a spell in the wizard or priest spellbook.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowInQuickSpell"] = "Show In Quick Spell Slots"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowInQuickSpell_Description"] = [[
+Opens the popup when hovering a quick spell slot of the action bar.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowInBubbMenu"] = "Show In Bubb's Spell Menu"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowInBubbMenu_Description"] = [[
+Opens the popup when hovering a spell in Bubb's Spell Menu, (if it is installed).
 ]]
 
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Title"]              = "%s on %s"
@@ -1002,6 +1048,36 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_FontPoint_Description"] = 
 The size of the text in the lock popup.
 ]]
 
+uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_ShowPick"] = "Show Pick Chance"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_ShowPick_Description"] = [[
+Displays the chance to pick the lock, for each selected character with Open Locks.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_ShowForce"] = "Show Force Chance"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_ShowForce_Description"] = [[
+Displays the chance to force the lock open, (with Strength), for each selected character.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_ShowTraps"] = "Show Traps"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_ShowTraps_Description"] = [[
+Displays the difficulty of a trap you have found, on a container, a door or the floor, and the chance to disarm it for each selected character with Remove Traps.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_ShowSkill"] = "Show Skill"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_ShowSkill_Description"] = [[
+Displays the character's skill after each chance, so you can see how far off they are, e.g. "pick 40% (25 + d10)".
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_BestOnly"] = "Best Character Only"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_BestOnly_Description"] = [[
+Of the selected characters, displays only the one with the best chance to pick, the one with the best chance to force, and the one with the best chance to disarm, instead of every character.
+]]
+
 uiStrings["ZJBattleSense_TRANSLATION_LockInfo_Lock"]           = "Lock difficulty %d"
 uiStrings["ZJBattleSense_TRANSLATION_LockInfo_LockImpossible"] = "Lock difficulty 100: can't be picked or forced"
 uiStrings["ZJBattleSense_TRANSLATION_LockInfo_Trap"]           = "Trap difficulty %d"
@@ -1041,6 +1117,48 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_FontPoint"] = "Font Po
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_FontPoint_Description"] = [[
 The size of the text in the thieving popup.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowPickPockets"] = "Show Pick Pockets"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowPickPockets_Description"] = [[
+Opens the popup when hovering a creature with the thieving cursor, with each selected character's chance to pick its pockets.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowSlots"] = "Show Reachable Slots"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowSlots_Description"] = [[
+With Pick Pockets, displays the slots each thief's skill can steal from, e.g. "backpack, quick items, rings".
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowSnare"] = "Show Set Snare"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowSnare_Description"] = [[
+Opens the popup while a snare waits for its spot, with the chance to set it.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowHide"] = "Show Hide in Shadows"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowHide_Description"] = [[
+Opens the popup when hovering the Stealth button, with the chance to hide in the dark and in daylight.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowFindTraps"] = "Show Find Traps"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowFindTraps_Description"] = [[
+Opens the popup when hovering the Find Traps button, with the trap difficulty the skill finds.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowSteal"] = "Show Steal"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowSteal_Description"] = [[
+Opens the popup when hovering a store's Steal button, with the chance to steal from that store.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ColorChances"] = "Color Chances"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ColorChances_Description"] = [[
+Colors the chances: a chance where one failure costs something, (pick pockets, steal, set snare), is in the "Bad Color" up to 50%, and from there blends into the "Good Color" at 100%. Hiding can be tried again, so any chance above 0% is in the "Good Color". Off, the chances are in the popup's normal text color.
 ]]
 
 uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_PickPocketsOn"]         = "Pick Pockets on %s"
