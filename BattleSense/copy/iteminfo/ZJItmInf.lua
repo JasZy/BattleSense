@@ -9,7 +9,9 @@
 |   they equipped it, (not for an item the character is already wearing).                          |
 |                                                                                                  |
 |   Hovering a quick item on the action bar that is used on its owner, (a potion), lists what     |
-|   using it does to the selected character: hit points, stat changes, effects and duration.       |
+|   using it does to the selected character: hit points, stat changes, effects and duration. One   |
+|   aimed at a creature, (a wand, a staff), lists its damage, what it inflicts, its saves, and the |
+|   spells it casts at which caster level, (and for the user's own level, the higher levels).      |
 |                                                                                                  |
 |   Nothing in UI.menu is changed: the item under the cursor is worked out from the areas of the   |
 |   game's own lists / buttons, so this also works with UI mods that keep those lists / buttons.   |
@@ -1487,7 +1489,8 @@ end
 -------------------
 
 -- ITM ability targets that use the item on its user, (a potion is drunk, not aimed). An ability aimed at a creature or
--- a point, (a wand, a thrown potion), is described by the Casting Info module once a target is under the cursor.
+-- a point, (a wand, a thrown potion), gets ZJSpellParty_GetItemAbilityParts() on the action bar, and is described
+-- against the creature by the Casting Info module once a target is under the cursor.
 ZJItemInfo_Private_SelfUseTargets = { [5] = true, [7] = true }
 
 -- Effect targets that land on the user of a self-used item: self, preset, party, everyone, original caster
@@ -2453,12 +2456,14 @@ function ZJItemInfo_Private_GetActionbarButtons()
 	return buttons
 end
 
--- Returns the item in a quick item slot of the action bar that is under the cursor, if using it means using it on the
--- character itself, (a potion), see ZJItemInfo_Private_FindHoveredQuickLootItem(). It also has:
+-- Returns the item in a quick item slot of the action bar that is under the cursor, see
+-- ZJItemInfo_Private_FindHoveredQuickLootItem(). If the button's ability is used on the character itself, (a potion),
+-- it is in `use`, otherwise, (aimed at a creature or a point: a wand, a staff), in `ability`. Both have:
 --
---   use.sprite         => The character whose action bar it is
---   use.headerAddress  => The address of the item's header
---   use.abilityAddress => The address of the ability the button uses
+--   sprite         => The character whose action bar it is
+--   headerAddress  => The address of the item's header
+--   abilityAddress => The address of the ability the button uses
+--   abilityNum     => The index of that ability
 --
 function ZJItemInfo_Private_FindHoveredQuickItem()
 
@@ -2478,48 +2483,70 @@ function ZJItemInfo_Private_FindHoveredQuickItem()
 			local sprite = EEex_Sprite_GetSelected()
 			if not EEex_GameObject_IsSprite(sprite) then return nil end
 
-			-- The quick item buttons use the quick item slots of the inventory, in order. Which of the item's abilities a
-			-- button uses isn't readable here, (the engine's quick item data isn't in EEex's bindings), the first one that
-			-- is used on the character itself is taken, which is the only one for a potion.
-			local slot = ZJItemInfo_Private_Slot_QuickItemFirst + quickItemIndex
+			-- The slot and the ability the button uses: the quick item buttons are kept with the character's save data,
+			-- (CGameSaveCharacter, like the quick spells), an array of the buttons' data itself, which the bindings index
+			-- with getReference(). Should that not be readable: the quick item slots of the inventory, in order, and the
+			-- first ability used on the character itself, (the only one of a potion).
+			local slot, abilityNum = nil, nil
+			pcall(function()
+				local quickItems = sprite.m_gameSaveData.m_quickItems
+				local buttonData = quickItems.getReference ~= nil and quickItems:getReference(quickItemIndex)
+					or quickItems:get(quickItemIndex)
+				local abilityId = buttonData.m_abilityId
+				if abilityId.m_itemNum >= 0 then
+					slot, abilityNum = abilityId.m_itemNum, abilityId.m_abilityNum
+				end
+			end)
+			if slot == nil then slot = ZJItemInfo_Private_Slot_QuickItemFirst + quickItemIndex end
 
 			local item = sprite.m_equipment.m_items:get(slot)
 			if item == nil then return nil end
 
 			local resref = item.cResRef:get():upper()
 			local header = EEex_Resource_Demand(resref, "ITM")
-			if header == nil then return nil end
+			if header == nil or header.abilityCount < 1 then return nil end
 
 			local headerAddress = EEex_UDToPtr(header)
-			local abilityNum, abilityAddress = nil, nil
 
-			for i = 0, header.abilityCount - 1 do
-				local address = headerAddress + header.abilityOffset + 0x38 * i
-				if ZJItemInfo_Private_SelfUseTargets[EEex_ReadU8(address + 0xC)] then
-					abilityNum, abilityAddress = i, address
-					break
+			if abilityNum == nil or abilityNum < 0 or abilityNum >= header.abilityCount then
+				abilityNum = 0
+				for i = 0, header.abilityCount - 1 do
+					local address = headerAddress + header.abilityOffset + 0x38 * i
+					if ZJItemInfo_Private_SelfUseTargets[EEex_ReadU8(address + 0xC)] then
+						abilityNum = i
+						break
+					end
 				end
 			end
 
-			if abilityNum == nil then return nil end
+			local abilityAddress = headerAddress + header.abilityOffset + 0x38 * abilityNum
 
 			local info = ZJItemInfo_Private_GetItemInfo(resref)
 			if info == nil then return nil end
 
-			return {
+			local hovered = {
 				["resref"]      = resref,
 				["info"]        = info,
 				["identified"]  = EEex_BAnd(item.m_flags, 0x1) ~= 0 or info.lore == 0,
 				["area"]        = { x, y, w, h },
 				["placement"]   = "above",
 				["buttonIndex"] = button.index,
-				["use"]         = {
-					["sprite"]         = sprite,
-					["headerAddress"]  = headerAddress,
-					["abilityAddress"] = abilityAddress,
-					["abilityNum"]     = abilityNum,
-				},
 			}
+
+			local abilityData = {
+				["sprite"]         = sprite,
+				["headerAddress"]  = headerAddress,
+				["abilityAddress"] = abilityAddress,
+				["abilityNum"]     = abilityNum,
+			}
+
+			if ZJItemInfo_Private_SelfUseTargets[EEex_ReadU8(abilityAddress + 0xC)] then
+				hovered.use = abilityData
+			else
+				hovered.ability = abilityData
+			end
+
+			return hovered
 		end
 	end
 
@@ -2723,6 +2750,42 @@ function ZJItemInfo_Private_BuildUseText(hovered)
 	return table.concat(parts, "\n\n")
 end
 
+-- The popup of a quick item that is aimed at a creature or a point, (a wand, a staff): the damage of the ability the
+-- button uses, what it inflicts, its saves, and the spells it casts, at which caster level, (ZJSplPty.lua)
+function ZJItemInfo_Private_BuildAbilityText(hovered)
+
+	local info = hovered.info
+	local identified = hovered.identified
+
+	local parts = { ZJItemInfo_Private_TitleColorStr..ZJItemInfo_Private_GetItemName(info, identified)..ZJItemInfo_Private_ColorEndStr }
+
+	-- What an unidentified item does isn't known to the party yet
+	if not identified then
+		table.insert(parts, ZJItemInfo_Private_GetUnidentifiedText(info))
+		return table.concat(parts, "\n\n")
+	end
+
+	local ability = hovered.ability
+	local ok, abilityParts = pcall(ZJSpellParty_GetItemAbilityParts, hovered.resref, ability.abilityNum, ability.sprite)
+
+	if not ok and not ZJItemInfo_Private_QuickItemErrorReported then
+		ZJItemInfo_Private_QuickItemErrorReported = true
+		Infinity_DisplayString("[Battle Sense] Item Info, quick items: "..tostring(abilityParts))
+	end
+
+	if ok and #abilityParts > 0 then
+		for _, part in ipairs(abilityParts) do table.insert(parts, part) end
+	else
+		-- Nothing it does could be worked out, its description says it instead
+		local okDescription, description = pcall(ZJItemInfo_Private_GetItemDescription, info, identified)
+		if okDescription and description ~= "" then
+			table.insert(parts, description)
+		end
+	end
+
+	return table.concat(parts, "\n\n")
+end
+
 -- The parts of the popup about the spells of the item `resref`: the spells it casts, at which caster level and with
 -- which saving throws, and for a scroll, who in the party knows its spell or can learn it
 function ZJItemInfo_Private_GetSpellParts(resref, info, sprite)
@@ -2753,6 +2816,10 @@ function ZJItemInfo_Private_BuildText(hovered, sprite)
 
 	if hovered.use ~= nil then
 		return ZJItemInfo_Private_BuildUseText(hovered)
+	end
+
+	if hovered.ability ~= nil then
+		return ZJItemInfo_Private_BuildAbilityText(hovered)
 	end
 
 	local info = hovered.info
@@ -2827,12 +2894,13 @@ function ZJItemInfo_Private_GetPanelText()
 
 	local sprite = ZJItemInfo_Private_GetSelectedSprite()
 
-	if hovered.use ~= nil then sprite = hovered.use.sprite end
+	local abilityData = hovered.use or hovered.ability
+	if abilityData ~= nil then sprite = abilityData.sprite end
 	-- A quick item button's own tooltip, (the item's name), would sit under the popup
 	if hovered.buttonIndex ~= nil then ZJPopup_HideActionbarTooltip(hovered.buttonIndex) end
 
 	local key = string.format("%s|%s|%s|%s|%s", hovered.resref, tostring(hovered.identified), tostring(hovered.tint),
-		sprite and sprite.m_id or -1, hovered.use and hovered.use.abilityNum or "")
+		sprite and sprite.m_id or -1, abilityData and abilityData.abilityNum or "")
 	local curTick = Infinity_GetClockTicks()
 
 	if key ~= ZJItemInfo_Private_PanelKey or curTick - ZJItemInfo_Private_PanelBuiltAt >= ZJItemInfo_Private_RefreshInterval then

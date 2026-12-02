@@ -812,9 +812,13 @@ An item the character is wearing, (or the weapon in hand), has no stat changes l
 uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowOnQuickItems"] = "Show On Quick Items"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowOnQuickItems_Description"] = [[
-Opens a popup when hovering a quick item on the action bar that is used on its owner, (a potion): what drinking it does to the selected character, its hit points, stats, and the effects it gains.
+Opens a popup when hovering a quick item on the action bar.
 
-Items aimed at a creature, (a wand, a thrown potion), are described by Casting Info once a target is under the cursor.
+An item used on its owner, (a potion): what drinking it does to the selected character, its hit points, stats, and the effects it gains.
+
+An item aimed at a creature, (a wand, a staff): the damage it does, (with the number of missiles), what it inflicts, and the saving throws. For a spell it casts: the caster level, what the spell does at that level, and for a spell cast at the user's own level, what it does at the higher caster levels.
+
+What it does to the creature under the cursor, (its resistances and immunities), is Casting Info's, once a target is picked.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowSpells"] = "Show Spells"
@@ -922,7 +926,7 @@ uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Turns"]            = "%d turns"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Round"]            = "%d round"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Rounds"]           = "%d rounds"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Seconds"]          = "%d seconds"
-uiStrings["ZJBattleSense_TRANSLATION_SpellParty_CasterSave"]       = "save vs. %s %s"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_CasterSave"]       = "save vs. %s%s"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_School1"]          = "Abjuration"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_School2"]          = "Conjuration"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_School3"]          = "Divination"
@@ -953,7 +957,15 @@ uiStrings["ZJBattleSense_TRANSLATION_SpellParty_ClassRanger"]      = "ranger"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_ClassShaman"]      = "shaman"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_CastsAtLevel"]     = "Casts %s at caster level %d"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_CastsAtUserLevel"] = "Casts %s at the user's caster level"
-uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Save"]             = "Save vs. %s %s"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_CastsAtLevelOf"]   = "Casts %s at %s's caster level, %d"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_AtCasterLevel"]    = "Caster level %d: %s"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_DamageAmount"]     = "%s %s damage"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_DamageAmountUntyped"] = "%s damage"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Missiles"]         = "%d missiles, %s each"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Inflicts"]         = "Inflicts %s"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Save"]             = "Save vs. %s%s"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_SaveForHalf"]      = "Save vs. %s%s for half damage"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_HalfOnSave"]       = "%s, half on a save"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_SaveSpell"]        = "Spell"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_SaveBreath"]       = "Breath"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_SaveDeath"]        = "Death"

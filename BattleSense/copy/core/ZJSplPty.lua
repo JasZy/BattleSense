@@ -433,11 +433,12 @@ function ZJSpellParty_GetDescription(resref)
 	return ZJSpellParty_Private_Trim(cut):gsub("[,;:%.]+$", "").."..."
 end
 
--- A save bonus for the popups: "0", or a bonus in the "Bad" color, (it helps the target), and a penalty in the "Good"
--- color. `displayType`, (Spell Info's "Save Display Type", nil = 0), shows it as the bonus to the d20 roll, ("-2"), as
--- what it does to the target's chance to save, ("-10%", 5% a point), or both, ("-2 (-10%)").
+-- A save bonus for the popups, to put right after the save's name, (it starts with a space): nothing for no bonus,
+-- a bonus in the "Bad" color, (it helps the target), and a penalty in the "Good" color. `displayType`, (Spell Info's
+-- "Save Display Type", nil = 0), shows it as the bonus to the d20 roll, (" -2"), as what it does to the target's
+-- chance to save, (" -10%", 5% a point), or both, (" -2 (-10%)").
 function ZJSpellParty_Private_FormatSaveMod(saveMod, displayType)
-	if saveMod == 0 then return "0" end
+	if saveMod == 0 then return "" end
 	local color = saveMod > 0 and ZJBarColors_WorseColorStr() or ZJBarColors_BetterColorStr()
 	local text
 	if displayType == 1 then
@@ -447,7 +448,7 @@ function ZJSpellParty_Private_FormatSaveMod(saveMod, displayType)
 	else
 		text = string.format("%+d", saveMod)
 	end
-	return color..text..ZJSpellParty_ColorEndStr
+	return " "..color..text..ZJSpellParty_ColorEndStr
 end
 
 -- The saving throws `spell` allows when `sprite` casts it at `casterLevel`, with their total bonus / penalty, (the
@@ -856,4 +857,358 @@ function ZJSpellParty_GetItemCastLines(resref, sprite)
 	end
 
 	return lines
+end
+
+-------------------------------
+-- What an aimed ability does --
+-------------------------------
+
+-- Effect targets that land on the creature an ability is aimed at, (not on its user: self, original caster)
+ZJSpellParty_Private_AimedEffectTargets = { [2] = true, [3] = true, [4] = true, [5] = true, [6] = true, [7] = true, [8] = true }
+
+-- Projectiles, (MISSILE.IDS, the projectile field of an ability), that are several missiles, each one doing the
+-- ability's damage: Magic Missile's, one more every other caster level
+ZJSpellParty_Private_MissileCounts = { [68] = 1, [69] = 2, [70] = 3, [71] = 4, [72] = 5, [73] = 6 }
+
+-- op12 damage type, (the high word of the second parameter) => its name
+ZJSpellParty_Private_DamageTypeNames = {
+	[0x0]   = "crushing",  [0x1]   = "acid",       [0x2]   = "cold",       [0x4]   = "electricity",
+	[0x8]   = "fire",      [0x10]  = "piercing",   [0x20]  = "poison",     [0x40]  = "magic",
+	[0x80]  = "missile",   [0x100] = "slashing",   [0x200] = "magic fire", [0x400] = "magic cold",
+	[0x800] = "stunning",
+}
+
+-- Opcodes that do something to the target worth naming, (as Casting Info names them)
+ZJSpellParty_Private_StatusNames = {
+	[  3] = "berserk",        [  5] = "charm",          [ 13] = "instant death",  [ 24] = "fear",
+	[ 25] = "poison",         [ 38] = "silence",        [ 39] = "sleep",          [ 40] = "slow",
+	[ 45] = "stun",           [ 55] = "instant death",  [ 74] = "blindness",      [ 76] = "feeblemind",
+	[ 78] = "disease",        [ 80] = "deafness",       [109] = "hold",           [128] = "confusion",
+	[134] = "petrification",  [135] = "polymorph",      [154] = "entangle",       [157] = "web",
+	[158] = "grease",         [175] = "hold",           [185] = "hold",           [209] = "instant death",
+	[211] = "imprisonment",   [213] = "maze",           [216] = "level drain",    [238] = "disintegration",
+}
+
+-- Steps of a spell's damage at higher caster levels that are listed, at most
+ZJSpellParty_Private_MaxLevelSteps = 5
+
+function ZJSpellParty_Private_NewOutcome()
+	return { ["damage"] = {}, ["statuses"] = {}, ["seenStatuses"] = {}, ["saves"] = {}, ["halfSaves"] = {}, ["casts"] = {} }
+end
+
+-- How many missiles the projectile `projectile` is, (1 for any other projectile)
+function ZJSpellParty_Private_GetMissiles(projectile)
+	return ZJSpellParty_Private_MissileCounts[projectile] or 1
+end
+
+-- The caster level the spell `resref` is cast at: `level`, or if that is nil, `sprite`'s own caster level for it
+function ZJSpellParty_Private_ResolveLevel(resref, level, sprite)
+	if level ~= nil then return level end
+	if sprite ~= nil then
+		local spell = ZJSpellParty_GetSpell(resref)
+		local casterLevel = spell ~= nil and ZJSpellParty_Private_GetCasterLevel(sprite, spell) or nil
+		if casterLevel ~= nil then return casterLevel end
+	end
+	return 1
+end
+
+-- Adds what the ability at `abilityAddress`, (an SPL or ITM ability), does to the creature it is aimed at to
+-- `outcome`, (see ZJSpellParty_Private_NewOutcome()):
+--
+--   damage   => array of { type, amount, (the dice: "1D4+1"), missiles }
+--   statuses => array of the names of what it inflicts, with their duration
+--   saves     => [save bit] = the lowest save bonus of the damage / statuses, (a penalty is negative)
+--   halfSaves => [save bit] = true if every effect with that save is damage that a save halves, (not negates)
+--   casts    => array of { resref, level }, the named spells an item ability casts, (level nil = the user's)
+--
+-- `missiles` multiplies the damage, (the ability's projectile). `level` is the caster level the ability is used at,
+-- nil for an item's own ability, (a spell it casts at level 0 is cast at the user's level). The spells it casts are
+-- followed: a named spell an item casts is kept in `casts`, (its lines are listed under its name), any other spell's
+-- outcome is added to this one.
+function ZJSpellParty_Private_ReadAbilityOutcome(headerAddress, abilityAddress, missiles, outcome, depth, level, sprite)
+
+	local effectsAddress = headerAddress + EEex_ReadU32(headerAddress + 0x6A)
+	local count = EEex_ReadU16(abilityAddress + 0x1E)
+	local first = EEex_ReadU16(abilityAddress + 0x20)
+
+	for i = first, first + count - 1 do
+
+		local address = effectsAddress + 0x30 * i
+		local opcode = EEex_ReadU16(address)
+		local target = EEex_ReadU8(address + 0x2)
+		local param1 = EEex_Read32(address + 0x4)
+		local param2 = EEex_ReadU32(address + 0x8)
+
+		if ZJSpellParty_Private_AimedEffectTargets[target] then
+
+			local hasSave = false -- Whether the effect's saving throw is one worth listing
+			local halfOnSave = false
+
+			if opcode == 12 then
+				-- The special field's bit 8: a save halves the damage, instead of negating it, (EE)
+				halfOnSave = EEex_BAnd(EEex_ReadU32(address + 0x2C), 0x100) ~= 0
+				-- Only the normal mode, (the low word 0), is a number of hit points
+				if EEex_BAnd(param2, 0xFFFF) == 0 then
+					local numDice, diceSize = EEex_ReadU32(address + 0x1C), EEex_ReadU32(address + 0x20)
+					local amount = nil
+					if numDice > 0 and diceSize > 0 then
+						amount = string.format("%dD%d", numDice, diceSize)
+						if param1 ~= 0 then amount = amount..string.format("%+d", param1) end
+					elseif param1 > 0 then
+						amount = tostring(param1)
+					end
+					if amount ~= nil then
+						table.insert(outcome.damage, {
+							["type"]     = EEex_RShift(param2, 16),
+							["amount"]   = amount,
+							["missiles"] = missiles,
+							["half"]     = halfOnSave,
+						})
+						hasSave = true
+					end
+				end
+
+			elseif ZJSpellParty_Private_StatusNames[opcode] ~= nil then
+				local name = ZJSpellParty_Private_StatusNames[opcode]
+				if not outcome.seenStatuses[name] then
+					outcome.seenStatuses[name] = true
+					local timing, duration = EEex_ReadU8(address + 0xC), EEex_ReadU32(address + 0xE)
+					if timing == 0 and duration > 0 then
+						name = string.format("%s (%s)", name, ZJSpellParty_Private_FormatDuration(duration))
+					end
+					table.insert(outcome.statuses, name)
+				end
+				hasSave = true
+
+			elseif ZJSpellParty_Private_CastSpellOpcodes[opcode] and depth < ZJSpellParty_Private_MaxDepth then
+				local resref = ZJSpellParty_Private_ReadResref(address + 0x14)
+				if resref ~= "" then
+					-- op146 / op148: parameter 1 is the casting level, parameter 2 the mode, (1 = the caster's level, as a
+					-- casting level of 0 is). op326 applies the spell's effects as they are, at the level of this one.
+					local castLevel = level
+					if opcode ~= 326 and param2 ~= 1 and param1 > 0 then castLevel = param1 end
+					local spell = ZJSpellParty_GetSpell(resref)
+					if depth == 0 and spell ~= nil and spell.name ~= "" then
+						table.insert(outcome.casts, { ["resref"] = resref, ["level"] = castLevel })
+					else
+						ZJSpellParty_Private_ReadSpellOutcome(resref,
+							ZJSpellParty_Private_ResolveLevel(resref, castLevel, sprite), outcome, depth + 1, sprite)
+					end
+				end
+			end
+
+			if hasSave then
+				local saveType, saveMod = EEex_ReadU32(address + 0x24), EEex_Read32(address + 0x28)
+				for _, entry in ipairs(ZJSpellParty_Private_SaveTypes) do
+					local bit = entry[1]
+					if EEex_BAnd(saveType, bit) ~= 0 then
+						if outcome.saves[bit] == nil or saveMod < outcome.saves[bit] then
+							outcome.saves[bit] = saveMod
+						end
+						outcome.halfSaves[bit] = halfOnSave and outcome.halfSaves[bit] ~= false
+					end
+				end
+			end
+		end
+	end
+end
+
+-- Adds what the ability `abilityAddress` of the spell at `headerAddress` does to `outcome`, at caster level `level`
+function ZJSpellParty_Private_ReadSpellAbilityOutcome(headerAddress, abilityAddress, outcome, depth, level, sprite)
+	ZJSpellParty_Private_ReadAbilityOutcome(headerAddress, abilityAddress,
+		ZJSpellParty_Private_GetMissiles(EEex_ReadU16(abilityAddress + 0x26)), outcome, depth, level, sprite)
+end
+
+-- Adds what the spell `resref` does when cast at caster level `level` to `outcome`
+function ZJSpellParty_Private_ReadSpellOutcome(resref, level, outcome, depth, sprite)
+	local header = EEex_Resource_Demand(resref, "SPL")
+	if header == nil then return end
+	local ability = header:getAbilityForLevel(math.max(level, 1)) or header:getAbility(0)
+	if ability == nil then return end
+	ZJSpellParty_Private_ReadSpellAbilityOutcome(EEex_UDToPtr(header), EEex_UDToPtr(ability), outcome, depth, level, sprite)
+end
+
+-- Whether every saving throw of `outcome` only halves damage, (its save lines then say "for half damage")
+function ZJSpellParty_Private_AreAllSavesHalf(outcome)
+	for _, half in pairs(outcome.halfSaves) do
+		if not half then return false end
+	end
+	return true
+end
+
+-- The damage and statuses of `outcome`, one line each, (no saves):
+--
+--   1D4+1 magic damage
+--   3 missiles, 1D4+1 magic damage each
+--   8D6 cold damage, half on a save
+--   Inflicts fear (15 rounds)
+--
+-- `savesListed`: the save lines follow, (ZJSpellParty_Private_GetOutcomeSaveLines()), damage a save halves only says
+-- so itself when the save lines can't, (a save that also negates a status)
+function ZJSpellParty_Private_GetOutcomeEffectLines(outcome, savesListed)
+
+	local lines = {}
+	local markHalf = not savesListed or not ZJSpellParty_Private_AreAllSavesHalf(outcome)
+
+	-- The same damage more than once is said once, with how many times
+	local order, byKey = {}, {}
+	for _, damage in ipairs(outcome.damage) do
+		local key = string.format("%d|%s|%d|%s", damage.type, damage.amount, damage.missiles, tostring(damage.half))
+		local entry = byKey[key]
+		if entry == nil then
+			entry = { ["damage"] = damage, ["count"] = 0 }
+			byKey[key] = entry
+			table.insert(order, entry)
+		end
+		entry.count = entry.count + 1
+	end
+
+	for _, entry in ipairs(order) do
+		local damage = entry.damage
+		local typeName = ZJSpellParty_Private_DamageTypeNames[damage.type]
+		local text = typeName ~= nil and string.format(ZJSpellParty_Private_T("DamageAmount"), damage.amount, typeName)
+			or string.format(ZJSpellParty_Private_T("DamageAmountUntyped"), damage.amount)
+		if entry.count > 1 then
+			text = string.format("%s x%d", text, entry.count)
+		end
+		if damage.missiles > 1 then
+			text = string.format(ZJSpellParty_Private_T("Missiles"), damage.missiles, text)
+		end
+		if damage.half and markHalf then
+			text = string.format(ZJSpellParty_Private_T("HalfOnSave"), text)
+		end
+		table.insert(lines, text)
+	end
+
+	if #outcome.statuses > 0 then
+		table.insert(lines, string.format(ZJSpellParty_Private_T("Inflicts"), table.concat(outcome.statuses, ", ")))
+	end
+
+	return lines
+end
+
+-- "Save vs. Wand for half damage", "Save vs. Spell -2", one line per saving throw of `outcome`
+function ZJSpellParty_Private_GetOutcomeSaveLines(outcome)
+	local lines = {}
+	local allHalf = ZJSpellParty_Private_AreAllSavesHalf(outcome)
+	for _, entry in ipairs(ZJSpellParty_Private_SaveTypes) do
+		local saveMod = outcome.saves[entry[1]]
+		if saveMod ~= nil then
+			table.insert(lines, string.format(ZJSpellParty_Private_T(allHalf and "SaveForHalf" or "Save"),
+				ZJSpellParty_Private_T("Save"..entry[2]), ZJSpellParty_Private_FormatSaveMod(saveMod)))
+		end
+	end
+	return lines
+end
+
+-- The damage and statuses of `outcome`, and the saving throws they allow
+function ZJSpellParty_Private_GetOutcomeLines(outcome)
+	local lines = ZJSpellParty_Private_GetOutcomeEffectLines(outcome, true)
+	if #lines > 0 then
+		for _, saveLine in ipairs(ZJSpellParty_Private_GetOutcomeSaveLines(outcome)) do
+			table.insert(lines, saveLine)
+		end
+	end
+	return lines
+end
+
+-- What the spell `resref` does at the caster levels above `level` where that changes, (dimmed):
+--
+--   Caster level 5: 3 missiles, 1D4+1 magic damage each
+--   Caster level 7: 4 missiles, 1D4+1 magic damage each
+--
+function ZJSpellParty_Private_GetLevelStepLines(resref, level, sprite)
+
+	local lines = {}
+	local header = EEex_Resource_Demand(resref, "SPL")
+	if header == nil then return lines end
+
+	local headerAddress = EEex_UDToPtr(header)
+	local abilitiesAddress = headerAddress + EEex_ReadU32(headerAddress + 0x64)
+	local abilityCount = EEex_ReadU16(headerAddress + 0x68)
+
+	-- What it does now, a step is only listed when it is something else
+	local current = ZJSpellParty_Private_NewOutcome()
+	ZJSpellParty_Private_ReadSpellOutcome(resref, level, current, 1, sprite)
+	local previous = table.concat(ZJSpellParty_Private_GetOutcomeEffectLines(current), ", ")
+
+	-- The abilities are in the order of their minimum level, (0x10)
+	for abilityIndex = 0, abilityCount - 1 do
+		local abilityAddress = abilitiesAddress + 0x28 * abilityIndex
+		local minLevel = EEex_ReadU16(abilityAddress + 0x10)
+		if minLevel > level then
+			local outcome = ZJSpellParty_Private_NewOutcome()
+			ZJSpellParty_Private_ReadSpellAbilityOutcome(headerAddress, abilityAddress, outcome, 1, minLevel, sprite)
+			local text = table.concat(ZJSpellParty_Private_GetOutcomeEffectLines(outcome), ", ")
+			if text ~= "" and text ~= previous then
+				if #lines >= ZJSpellParty_Private_MaxLevelSteps then break end
+				table.insert(lines, ZJSpellParty_DimColorStr..string.format(ZJSpellParty_Private_T("AtCasterLevel"),
+					minLevel, text)..ZJSpellParty_ColorEndStr)
+				previous = text
+			end
+		end
+	end
+
+	return lines
+end
+
+-- What the ability `abilityNum` of the item `resref` does to the creature it is aimed at, when `sprite`, (may be nil),
+-- uses it. Its own damage and statuses, then each spell it casts, the caster level it is cast at and what it does at
+-- that level; for a spell cast at the user's own level, also what it does at the higher caster levels:
+--
+--   1D4+1 magic damage
+--
+--   Casts Magic Missile at Edwin's caster level, 3
+--   2 missiles, 1D4+1 magic damage each
+--   Caster level 5: 3 missiles, 1D4+1 magic damage each
+--
+-- Returns an array of parts, (each a few lines), empty if nothing could be worked out.
+function ZJSpellParty_GetItemAbilityParts(resref, abilityNum, sprite)
+
+	local parts = {}
+	local header = EEex_Resource_Demand(resref, "ITM")
+	if header == nil or abilityNum < 0 or abilityNum >= header.abilityCount then return parts end
+
+	local headerAddress = EEex_UDToPtr(header)
+	local abilityAddress = headerAddress + header.abilityOffset + 0x38 * abilityNum
+
+	local outcome = ZJSpellParty_Private_NewOutcome()
+	ZJSpellParty_Private_ReadAbilityOutcome(headerAddress, abilityAddress,
+		ZJSpellParty_Private_GetMissiles(EEex_ReadU16(abilityAddress + 0x2A)), outcome, 0, nil, sprite)
+
+	local ownLines = ZJSpellParty_Private_GetOutcomeLines(outcome)
+	if #ownLines > 0 then table.insert(parts, table.concat(ownLines, "\n")) end
+
+	local okName, spriteName = pcall(function() return sprite:getName() end)
+
+	for _, cast in ipairs(outcome.casts) do
+
+		local spell = ZJSpellParty_GetSpell(cast.resref)
+		local level = ZJSpellParty_Private_ResolveLevel(cast.resref, cast.level, sprite)
+		local lines = {}
+
+		if cast.level ~= nil then
+			table.insert(lines, string.format(ZJSpellParty_Private_T("CastsAtLevel"), spell.name, level))
+		elseif sprite ~= nil and okName then
+			table.insert(lines, string.format(ZJSpellParty_Private_T("CastsAtLevelOf"), spell.name, spriteName, level))
+		else
+			table.insert(lines, string.format(ZJSpellParty_Private_T("CastsAtUserLevel"), spell.name))
+		end
+
+		local spellOutcome = ZJSpellParty_Private_NewOutcome()
+		ZJSpellParty_Private_ReadSpellOutcome(cast.resref, level, spellOutcome, 1, sprite)
+		for _, line in ipairs(ZJSpellParty_Private_GetOutcomeLines(spellOutcome)) do table.insert(lines, line) end
+
+		-- Cast at the user's level: what a higher level does
+		if cast.level == nil then
+			local okSteps, stepLines = pcall(ZJSpellParty_Private_GetLevelStepLines, cast.resref, level, sprite)
+			if okSteps then
+				for _, line in ipairs(stepLines) do table.insert(lines, line) end
+			end
+		end
+
+		table.insert(parts, table.concat(lines, "\n"))
+	end
+
+	return parts
 end
