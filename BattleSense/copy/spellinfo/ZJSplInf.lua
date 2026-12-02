@@ -1156,19 +1156,67 @@ function ZJSpellInfo_Private_WrapActionBarTooltip()
 	getActionBarTooltip = ZJSpellInfo_Private_ActionBarTooltipWrapper
 end
 
--- The spell under the cursor, in a spellbook or a quick spell slot: its resref, the area to put the popup above, and
--- the action bar button's index for a quick spell, or nil
+-- Bubb's Spell Menu, (bubb_spell_menu_extended): its spell buttons are instances of a template, each with the spell
+-- in B3Spell_InstanceIDs[menu][template].instanceData[instanceId].spellData
+ZJSpellInfo_Private_BubbMenuName = "B3Spell_Menu"
+ZJSpellInfo_Private_BubbActionTemplate = "B3Spell_Menu_TEMPLATE_Action"
+
+-- The instance data of Bubb's spell buttons, or nil if the mod isn't there
+function ZJSpellInfo_Private_GetBubbInstances()
+	if type(B3Spell_InstanceIDs) ~= "table" then return nil end
+	local menuEntry = B3Spell_InstanceIDs[ZJSpellInfo_Private_BubbMenuName]
+	local templateEntry = menuEntry and menuEntry[ZJSpellInfo_Private_BubbActionTemplate]
+	return templateEntry and templateEntry.instanceData or nil
+end
+
+-- The spell of Bubb's Spell Menu under the cursor: its resref and the area of its button, (x, y, w, h), or nil
+function ZJSpellInfo_Private_FindHoveredBubbSpell()
+
+	if not Infinity_IsMenuOnStack(ZJSpellInfo_Private_BubbMenuName) then return nil end
+	local instances = ZJSpellInfo_Private_GetBubbInstances()
+	if instances == nil then return nil end
+
+	local menu = EEex_Menu_Find(ZJSpellInfo_Private_BubbMenuName)
+	if menu == nil then return nil end
+
+	local item = menu.items
+	while item do
+		if item.templateName:get() == ZJSpellInfo_Private_BubbActionTemplate then
+			local x, y, w, h = item:getArea()
+			if EEex_Menu_IsCursorWithinRect(x, y, w, h) then
+				-- An inline header, (a spell level's button), has no spell
+				local instance = instances[item.instanceId]
+				local spellData = instance and instance.enabled and instance.spellData
+				local resref = spellData and spellData.spellResref
+				if type(resref) ~= "string" or resref == "" then return nil end
+				return resref:upper(), { x, y, w, h }
+			end
+		end
+		item = item.next
+	end
+
+	return nil
+end
+
+-- The spell under the cursor, in a spellbook, a quick spell slot or Bubb's Spell Menu: its resref, the area to put the
+-- popup above, the action bar button's index for a quick spell, and whether it is the selected character's, (not that
+-- of the open spellbook), or nil
 function ZJSpellInfo_Private_FindHoveredSpell()
 	local resref, area = ZJSpellInfo_Private_FindHoveredSpellbookSpell()
-	if resref ~= nil then return resref, area end
-	return ZJSpellInfo_Private_FindHoveredQuickSpell()
+	if resref ~= nil then return resref, area, nil, false end
+	local buttonIndex
+	resref, area, buttonIndex = ZJSpellInfo_Private_FindHoveredQuickSpell()
+	if resref ~= nil then return resref, area, buttonIndex, true end
+	resref, area = ZJSpellInfo_Private_FindHoveredBubbSpell()
+	if resref ~= nil then return resref, area, nil, true end
+	return nil
 end
 
 -- The character a hovered spell belongs to: the one whose spellbook is open, (UI.menu's global `id`), or for a quick
--- spell slot, the selected one. nil if there is none.
-function ZJSpellInfo_Private_GetSpellbookSprite(isQuickSpell)
+-- spell slot / Bubb's Spell Menu, the selected one. nil if there is none.
+function ZJSpellInfo_Private_GetSpellbookSprite(ofSelected)
 	local sprite = nil
-	if not isQuickSpell and type(id) == "number" then
+	if not ofSelected and type(id) == "number" then
 		local ok, bookSprite = pcall(EEex_GameObject_Get, id)
 		if ok then sprite = bookSprite end
 	end
@@ -1177,19 +1225,24 @@ function ZJSpellInfo_Private_GetSpellbookSprite(isQuickSpell)
 end
 
 -- The text of the spellbook panel for the spell `resref` of `sprite`: its name and level, and the caster level and
--- saves `sprite` casts it with, (a scroll also shows its description and who in the party knows it, Item Info)
+-- saves `sprite` casts it with, and who in the party knows it, can learn it, and how many times they can still cast it
+-- today, (a scroll also shows its description, Item Info)
 function ZJSpellInfo_Private_BuildSpellbookText(resref, sprite)
 
 	local spell = ZJSpellParty_GetSpell(resref)
 	local name = spell ~= nil and spell.name ~= "" and spell.name or resref
 
-	local title = ZJSpellInfo_Private_TitleColorStr..name.."^-"
+	local text = ZJSpellInfo_Private_TitleColorStr..name.."^-"
 	local schoolLine = ZJSpellParty_GetSchoolLine(resref, sprite)
-	if schoolLine ~= nil then title = title.."\n"..schoolLine end
+	if schoolLine ~= nil then text = text.."\n"..schoolLine end
 
 	local casterLine = sprite ~= nil and ZJSpellParty_GetCasterLine(sprite, resref) or nil
-	if casterLine == nil then return title end
-	return title.."\n\n"..casterLine
+	if casterLine ~= nil then text = text.."\n\n"..casterLine end
+
+	local partyLines = ZJSpellParty_GetPartyLines(resref)
+	if #partyLines > 0 then text = text.."\n\n"..table.concat(partyLines, "\n") end
+
+	return text
 end
 
 -- The text of the spellbook panel, (see ZJPopup_AddPanel()), and the cell to put it above, or nil
@@ -1199,7 +1252,7 @@ function ZJSpellInfo_Private_GetSpellbookText()
 
 	if not ZJSpellInfo_Private_Enabled or ZJSpellInfo_Private_ShowInSpellbook:get() == 0 then return nil end
 
-	local ok, resref, area, buttonIndex = pcall(ZJSpellInfo_Private_FindHoveredSpell)
+	local ok, resref, area, buttonIndex, ofSelected = pcall(ZJSpellInfo_Private_FindHoveredSpell)
 	ZJSpellInfo_Private_HoveredQuickSpellIndex = ok and buttonIndex or nil
 	if not ok then
 		if not ZJSpellInfo_Private_SpellbookErrorReported then
@@ -1210,7 +1263,7 @@ function ZJSpellInfo_Private_GetSpellbookText()
 	end
 	if resref == nil then return nil end
 
-	local sprite = ZJSpellInfo_Private_GetSpellbookSprite(buttonIndex ~= nil)
+	local sprite = ZJSpellInfo_Private_GetSpellbookSprite(ofSelected)
 	local key = resref.."|"..(sprite and sprite.m_id or -1)
 
 	local curTick = Infinity_GetClockTicks()
@@ -1246,6 +1299,29 @@ function ZJSpellInfo_Private_WrapSpellTooltip()
 	end
 
 	spellTooltip = ZJSpellInfo_Private_SpellTooltipWrapper
+end
+
+-- Bubb's Spell Menu: its button's tooltip, (the spell's name), would sit under the popup too. And it can be modal, so
+-- the popup is also updated by the menu itself, every frame while it is open.
+function ZJSpellInfo_Private_WrapBubbMenu()
+
+	local originalTooltip = B3Spell_Menu_TEMPLATE_Action_Tooltip
+	if type(originalTooltip) == "function" and originalTooltip ~= ZJSpellInfo_Private_BubbTooltipWrapper then
+		ZJSpellInfo_Private_BubbTooltipWrapper = function(...)
+			if ZJPopup_GetCursorPanel() == "Spellbook" then return "" end
+			return originalTooltip(...)
+		end
+		B3Spell_Menu_TEMPLATE_Action_Tooltip = ZJSpellInfo_Private_BubbTooltipWrapper
+	end
+
+	local originalTick = B3Spell_Menu_Tick
+	if type(originalTick) == "function" and originalTick ~= ZJSpellInfo_Private_BubbTickWrapper then
+		ZJSpellInfo_Private_BubbTickWrapper = function(...)
+			ZJPopup_Tick()
+			return originalTick(...)
+		end
+		B3Spell_Menu_Tick = ZJSpellInfo_Private_BubbTickWrapper
+	end
 end
 
 -- The spellbook screens are on top of the game world, like an item
@@ -1622,6 +1698,7 @@ EEex_Menu_AddMainFileLoadedListener(function()
 	ZJSpellInfo_Private_SpellbookKey = nil
 	ZJSpellInfo_Private_WrapSpellTooltip()
 	ZJSpellInfo_Private_WrapActionBarTooltip()
+	ZJSpellInfo_Private_WrapBubbMenu()
 
 	-- The popup's ticker is opened when a game starts. Opening it again with the spellbooks makes sure it runs there,
 	-- should something have closed it.

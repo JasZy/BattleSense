@@ -338,9 +338,11 @@ Pick the color of the "Modal Timer", (Timer), to match it.
 uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowInSpellbook"] = "Show In Spellbook"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowInSpellbook_Description"] = [[
-Opens a popup when hovering a spell in the wizard or priest spellbook, (known or memorized), or in a quick spell slot of the action bar: the caster level that character casts it at, and the saving throws it allows with their total bonus or penalty, (the spell's own, and a specialist's -2 for its school).
+Opens a popup when hovering a spell in the wizard or priest spellbook, (known or memorized), in a quick spell slot of the action bar, or in Bubb's Spell Menu: the caster level that character casts it at, and the saving throws it allows with their total bonus or penalty, (the spell's own, and a specialist's -2 for its school).
 
-A spell scroll shows more, (Item Info): its description, and who in the party knows the spell or can learn it.
+Below that, each party member who casts that kind of spell: whether they know it, can learn it, (or from which class level), with their caster level and saves, and for those who know it how many times they can still cast it today, ("1/3 usable today", for a sorcerer the slots of that level left).
+
+A spell scroll also shows its description, (Item Info).
 ]]
 
 uiStrings["ZJBattleSense_TRANSLATION_SpellInfo_Title"]              = "%s on %s"
@@ -752,6 +754,9 @@ uiStrings["ZJBattleSense_TRANSLATION_SpellParty_School6"]          = "Evocation"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_School7"]          = "Necromancy"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_School8"]          = "Alteration"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_Knows"]            = "knows it"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_UsableToday"]      = "%d/%d usable today"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_SlotsLeft"]        = "%d/%d level %d slots left"
+uiStrings["ZJBattleSense_TRANSLATION_SpellParty_NotPrepared"]      = "not prepared"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_CanLearn"]         = "can learn it"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_CanLearnChance"]   = "can learn it, %d%%"
 uiStrings["ZJBattleSense_TRANSLATION_SpellParty_LearnFromLevel"]   = "can learn it from %s level %d (now %d)"

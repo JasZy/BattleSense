@@ -115,7 +115,7 @@ Hover an item in a store, an opened container, the quick loot bar or the invento
 - An unidentified item shows the lore needed to identify it and the party member with the most lore: `Lore to identify: 30 (Xzar has 27)`. The line is green when that is enough and red when it isn't.
 - A potion, or any item used on its owner, shows what using it would do: `Hit Points: 32/75 -> 41/75 (+9)`, the effects it gives and how long they last. This also works on the quick item slots of the action bar.
 - An item that casts a spell (a scroll, a wand) shows the caster level it casts at and the saving throws the spell allows: `Save vs. Spell +2`. A bonus for the target is red, a penalty green.
-- A spell scroll also lists each party member who casts that kind of spell: whether they know it, can learn it (with their chance, including a specialist's +15% / -15%), from which class level they can, or why they never can, with their caster level and the save the spell gets when they cast it. A specialist of the spell's school has their name in green.
+- A spell scroll also lists each party member who casts that kind of spell: whether they know it, can learn it (with their chance, including a specialist's +15% / -15%), from which class level they can, or why they never can, with their caster level and the save the spell gets when they cast it. Those who know it also show how many times they can still cast it today: `1/3 usable today` (a sorcerer: the slots of that level left). A specialist of the spell's school has their name in green.
 
 ![Item Info comparing a sword in a store](docs/images/item-info-store-compare.jpg)
 
@@ -133,7 +133,7 @@ Pick a spell, wand, scroll or throwable potion, then hover the creature you want
 
 The area the spell will hit is drawn on the ground, including cones.
 
-Hover a spell in the wizard or priest spellbook, or in a quick spell slot of the action bar, to see its school (green when it is the character's specialist school), the character's caster level for it, and the saving throws it allows with their total bonus or penalty, including a specialist's -2 for their own school: `Save vs. Death -3`.
+Hover a spell in the wizard or priest spellbook, in a quick spell slot of the action bar, or in [Bubb's Spell Menu](https://github.com/Bubb13/Bubbs-Spell-Menu-Extended), to see its school (green when it is the character's specialist school), the character's caster level for it, and the saving throws it allows with their total bonus or penalty, including a specialist's -2 for their own school: `Save vs. Death -3`. Below that, the same party list as a spell scroll: who knows the spell and how many times they can still cast it today (`6/7 usable today`), and who can learn it or from which level.
 
 ![Spell Info: a skeleton immune to Sleep](docs/images/spell-info-immune.jpg)
 

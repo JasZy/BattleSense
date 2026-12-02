@@ -245,6 +245,60 @@ function ZJSpellParty_Private_GetCasterLevel(sprite, spell)
 	return nil
 end
 
+-- The classes that cast any spell they know from the slots of its level, instead of preparing each spell: Sorcerer,
+-- Shaman. The engine memorizes each spell they know once per slot, and casting one uses a copy of every spell of
+-- that level, so the copies of one spell count the slots.
+ZJSpellParty_Private_SpontaneousClasses = { [19] = true, [21] = true }
+
+-- Entry `index`, (0-based), of an array of structs of the sprite, (m_memorizedSpellsMage). The bindings index an
+-- array of the structs themselves, (not of pointers), with getReference()
+function ZJSpellParty_Private_GetArrayEntry(array, index)
+	if array.getReference ~= nil then return array:getReference(index) end
+	return array:get(index)
+end
+
+-- How many copies of `spell` `sprite` has memorized, and how many of them it can still cast before resting.
+-- CCreatureFileMemorizedSpell: the resref at 0x0, the flags at 0x8, (bit 0: not cast yet).
+function ZJSpellParty_Private_GetMemorizedCount(sprite, spell)
+
+	local lists = spell.type == 1 and sprite.m_memorizedSpellsMage
+		or spell.type == 2 and sprite.m_memorizedSpellsPriest
+		or nil
+	if lists == nil then return 0, 0 end
+
+	local total, castable = 0, 0
+	EEex_Utility_IterateCPtrList(ZJSpellParty_Private_GetArrayEntry(lists, spell.level - 1), function(data)
+		local address = EEex_UDToPtr(data)
+		if ZJSpellParty_Private_ReadResref(address) == spell.resref then
+			total = total + 1
+			if EEex_BAnd(EEex_ReadU16(address + 0x8), 1) ~= 0 then castable = castable + 1 end
+		end
+	end)
+	return total, castable
+end
+
+-- "1/3 usable today", (or "2/5 level 1 slots left" for a sorcerer), "not prepared", or nil if it can't be read
+function ZJSpellParty_Private_GetMemorizedText(sprite, spell)
+
+	local ok, total, castable = pcall(ZJSpellParty_Private_GetMemorizedCount, sprite, spell)
+	if not ok then return nil end
+
+	if total == 0 then
+		return ZJSpellParty_DimColorStr..ZJSpellParty_Private_T("NotPrepared")..ZJSpellParty_ColorEndStr
+	end
+
+	local text
+	if ZJSpellParty_Private_SpontaneousClasses[sprite.m_typeAI.m_Class] then
+		text = string.format(ZJSpellParty_Private_T("SlotsLeft"), castable, total, spell.level)
+	else
+		text = string.format(ZJSpellParty_Private_T("UsableToday"), castable, total)
+	end
+	if castable == 0 then
+		text = ZJBarColors_WorseColorStr()..text..ZJSpellParty_ColorEndStr
+	end
+	return text
+end
+
 -- What `sprite` has to do with `spell`: { status, text } or nil if nothing, (it doesn't cast that kind of spell).
 -- status: "knows", "learn" = can learn / get it now, "later" = from a higher class level, "never".
 function ZJSpellParty_Private_GetStatus(sprite, spell)
@@ -456,7 +510,7 @@ end
 
 -- The lines about the spell `resref` for each party member who casts that kind of spell, or knows it:
 --
---   Edwin (caster level 7): knows it
+--   Edwin (caster level 7): knows it, 1/3 usable today
 --   Imoen (caster level 4): can learn it, 65%
 --   Xan: can learn it from mage level 5 (now 3)
 --
@@ -504,9 +558,16 @@ function ZJSpellParty_GetPartyLines(resref)
 				end
 			end
 
+			-- How many times they can still cast it today: Edwin: knows it, 1/3 usable today
+			local prepared = ""
+			if status == "knows" then
+				local memorizedText = ZJSpellParty_Private_GetMemorizedText(sprite, spell)
+				if memorizedText ~= nil then prepared = ", "..memorizedText end
+			end
+
 			local color = colors[status]
-			table.insert(lines, string.format("%s: %s%s%s%s", who, color, text,
-				color ~= "" and ZJSpellParty_ColorEndStr or "", saves))
+			table.insert(lines, string.format("%s: %s%s%s%s%s", who, color, text,
+				color ~= "" and ZJSpellParty_ColorEndStr or "", prepared, saves))
 		end
 	end
 
