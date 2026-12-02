@@ -2737,10 +2737,13 @@ function ZJItemInfo_Private_BuildUseText(hovered)
 		Infinity_DisplayString("[Battle Sense] Item Info, quick items: "..tostring(lines))
 	end
 
-	if ok and #lines > 1 then
+	local worked = ok and #lines > 1
+	if worked then
 		table.insert(parts, table.concat(lines, "\n"))
-	else
-		-- Nothing it does could be worked out, its description says it instead
+	end
+
+	-- The description: when nothing it does could be worked out, or the "Show Full Description" option asks for it
+	if not worked or ZJItemInfo_Private_ShowFullDescription:get() ~= 0 then
 		local okDescription, description = pcall(ZJItemInfo_Private_GetItemDescription, info, identified)
 		if okDescription and description ~= "" then
 			table.insert(parts, description)
@@ -2773,10 +2776,13 @@ function ZJItemInfo_Private_BuildAbilityText(hovered)
 		Infinity_DisplayString("[Battle Sense] Item Info, quick items: "..tostring(abilityParts))
 	end
 
-	if ok and #abilityParts > 0 then
+	local worked = ok and #abilityParts > 0
+	if worked then
 		for _, part in ipairs(abilityParts) do table.insert(parts, part) end
-	else
-		-- Nothing it does could be worked out, its description says it instead
+	end
+
+	-- The description: when nothing it does could be worked out, or the "Show Full Description" option asks for it
+	if not worked or ZJItemInfo_Private_ShowFullDescription:get() ~= 0 then
 		local okDescription, description = pcall(ZJItemInfo_Private_GetItemDescription, info, identified)
 		if okDescription and description ~= "" then
 			table.insert(parts, description)

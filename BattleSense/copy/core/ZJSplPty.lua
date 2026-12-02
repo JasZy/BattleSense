@@ -402,14 +402,16 @@ function ZJSpellParty_GetSchoolLine(resref, sprite)
 end
 
 ZJSpellParty_MaxDescriptionLength = 700 -- The same as Item Info's, so a spell reads like its scroll
+ZJSpellParty_MaxFullDescriptionLength = 2500 -- A whole description, cut only so a very long one still fits the screen
 
 function ZJSpellParty_Private_Trim(str)
 	return (str:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
--- The description of the spell `resref`, as Item Info shows a scroll's: only the part under a heading in capitals,
--- ("STATISTICS:"), if it has one, and cut at the same length. "" if it has none.
-function ZJSpellParty_GetDescription(resref)
+-- The description of the spell `resref`. `full`: the whole description, (cut only when it is very long), otherwise as
+-- Item Info shows a scroll's: only the part under a heading in capitals, ("STATISTICS:"), if it has one, and cut at the
+-- same length. "" if it has none.
+function ZJSpellParty_GetDescription(resref, full)
 
 	local header = EEex_Resource_Demand(resref, "SPL")
 	if header == nil then return "" end
@@ -417,13 +419,15 @@ function ZJSpellParty_GetDescription(resref)
 	local description = ZJSpellParty_Private_Trim(
 		ZJSpellParty_Private_FetchString(EEex_Read32(EEex_UDToPtr(header) + 0x50))) -- The spell's description
 
-	local _, headingEnd = ("\n"..description):find("\n[%u\128-\255][%u%s\128-\255]*:[ \t\r]*\n")
-	if headingEnd ~= nil then
-		local statistics = ZJSpellParty_Private_Trim(description:sub(headingEnd))
-		if statistics ~= "" then description = statistics end
+	if not full then
+		local _, headingEnd = ("\n"..description):find("\n[%u\128-\255][%u%s\128-\255]*:[ \t\r]*\n")
+		if headingEnd ~= nil then
+			local statistics = ZJSpellParty_Private_Trim(description:sub(headingEnd))
+			if statistics ~= "" then description = statistics end
+		end
 	end
 
-	local maxLength = ZJSpellParty_MaxDescriptionLength
+	local maxLength = full and ZJSpellParty_MaxFullDescriptionLength or ZJSpellParty_MaxDescriptionLength
 	if #description <= maxLength then return description end
 	local cut = description:sub(1, maxLength)
 	local lastSpace = cut:match(".*()%s")

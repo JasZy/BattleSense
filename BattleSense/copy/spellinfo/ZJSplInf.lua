@@ -52,6 +52,14 @@ end
 
 ZJSpellInfo_Private_ShowCasting      = registerToggle("ShowCasting",      "Show Casting Time and Duration")
 ZJSpellInfo_Private_ShowDamage       = registerToggle("ShowDamage",       "Show Damage")
+
+-- Off by default: the description is long
+ZJSpellInfo_Private_ShowDescription = EEex_Options_Register("ZJSpellInfo_ShowDescription", EEex_Options_Option.new({
+	["default"]  = 0,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Spell Info Module: Show Description" }),
+}))
 ZJSpellInfo_Private_ShowParty        = registerToggle("ShowParty",        "Show Party List")
 ZJSpellInfo_Private_ShowInSpellbook  = registerToggle("ShowInSpellbook",  "Show In Spellbook")
 ZJSpellInfo_Private_ShowInQuickSpell = registerToggle("ShowInQuickSpell", "Show In Quick Spell Slots")
@@ -101,6 +109,7 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_SpellInfo_TabTitle", func
 		}),
 		toggleEntry("ShowCasting"),
 		toggleEntry("ShowDamage"),
+		toggleEntry("ShowDescription"),
 		toggleEntry("ShowParty"),
 		toggleEntry("ShowInSpellbook"),
 		toggleEntry("ShowInQuickSpell"),
@@ -452,6 +461,14 @@ function ZJSpellInfo_Private_BuildSpellbookText(resref, sprite)
 	if ZJSpellInfo_Private_ShowParty:get() ~= 0 then
 		local partyLines = ZJSpellParty_GetPartyLines(resref, saveDisplayType)
 		if #partyLines > 0 then text = text.."\n\n"..table.concat(partyLines, "\n") end
+	end
+
+	-- Last, it is long: the spell's whole description
+	if ZJSpellInfo_Private_ShowDescription:get() ~= 0 then
+		local okDescription, description = pcall(ZJSpellParty_GetDescription, resref, true)
+		if okDescription and description ~= "" then
+			text = text.."\n\n"..description
+		end
 	end
 
 	return text

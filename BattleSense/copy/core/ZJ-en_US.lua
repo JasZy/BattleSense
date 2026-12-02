@@ -453,6 +453,14 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowCasting_Description"]
 Displays the spell's casting time, and how long it lasts at the character's caster level.
 ]]
 
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowDescription"] = "Show Description"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowDescription_Description"] = [[
+Adds the spell's whole description at the bottom of the popup, as the spellbook's own spell screen shows it.
+
+Off by default, as it makes the popup much bigger.
+]]
+
 uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowDamage"] = "Show Damage"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowDamage_Description"] = [[
@@ -761,6 +769,8 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowFullDescription"] = "S
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowFullDescription_Description"] = [[
 Displays the whole description of the item, instead of only the part that lists its properties, (below "STATISTICS:").
+
+Also adds the description to the popup of a quick item on the action bar, (a potion, a wand), which otherwise only lists what using it does.
 
 A long description, (e.g. a scroll's spell), is cut off after about 700 characters, so the popup doesn't cover the item.
 ]]
