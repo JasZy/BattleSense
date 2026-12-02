@@ -1205,10 +1205,52 @@ function ZJCreatureInfo_Private_ReadActionArea(sprite)
 	end
 
 	if missileType ~= nil then
+		-- The ability's range field, (0x0E in both SPL and ITM abilities), for ZJCreatureInfo_Private_GetCastReachText()
+		cache.range = EEex_ReadU16(EEex_UDToPtr(ability) + 0x0E)
 		cache.area = ZJArea_ReadAbilityArea(EEex_UDToPtr(header), EEex_UDToPtr(ability), missileType)
 	end
 
 	return cache.area
+end
+
+-- Returns the range of the spell `sprite` is casting / the item it is using, (search map squares of 16 pixels), or nil
+-- if that can't be determined
+function ZJCreatureInfo_Private_GetActionRange(sprite)
+	ZJCreatureInfo_Private_ReadActionArea(sprite)
+	local cache = ZJCreatureInfo_Private_ActionAreaCaches[sprite.m_id]
+	return cache and cache.range or nil
+end
+
+-- Returns the text of the distance column for `sprite` casting a spell / using an item: how far it has to walk before
+-- it can cast, e.g. "walk 11", or "" if it can cast from where it is. It is measured to what the spell is aimed at,
+-- (a creature, or a point), the way Casting Info's "Show Distance" measures it: in pixels with the vertical axis
+-- stretched by 4/3, against the range, cut down to the caster's sight.
+function ZJCreatureInfo_Private_GetCastReachText(sprite, walkColorStr)
+
+	local ok, text = pcall(function()
+
+		local range = ZJCreatureInfo_Private_GetActionRange(sprite)
+		if range == nil then return "" end
+
+		local curAction = sprite.m_curAction
+		local aimX, aimY = curAction.m_dest.x, curAction.m_dest.y
+		if ZJCreatureInfo_Private_TargetedCastActions[curAction.m_actionID] then
+			local target = EEex_GameObject_Get(curAction.m_acteeID.m_Instance)
+			if not EEex_GameObject_IsSprite(target) then return "" end
+			aimX, aimY = target.m_pos.x, target.m_pos.y
+		end
+
+		local pos = sprite.m_pos
+		local offsetX = aimX - pos.x
+		local offsetY = (aimY - pos.y) * 4 / 3
+		local distance = math.floor(math.sqrt(offsetX * offsetX + offsetY * offsetY) / 16 + 0.5)
+
+		local reach = math.min(range, ZJCreatureInfo_Private_GetSightSquares(sprite))
+		if distance <= reach then return "" end
+		return walkColorStr..string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Walk"], distance - reach)
+	end)
+
+	return ok and text or ""
 end
 
 -- Returns true if `casterSprite` is currently executing a spell / item action that is aimed at `targetSprite`, or at a
@@ -2644,14 +2686,18 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 				entry[offHandColumnIndex]       = leftHandRollString
 				entry[offHandDamageEntryIndex]  = leftHandDamageString
 
-				-- The right panel ends with how far the creature is from the target, and how far it can attack it from
+				-- The right panel ends with how far the creature has to walk before it can attack the target. A creature that
+				-- is casting a spell / using an item, (its row shows the spell), how far before it can cast it, measured with
+				-- the spell's range to what the spell is aimed at.
 				if showDistance and not reverse and not compact then
 					-- Having to walk first is bad for the attacker: the "Bad Color" for the party's side
 					local attackerIsFriendly = ZJCreatureInfo_Private_IsCompactTarget(attackerSprite)
 					local walkColorStr = attackerIsFriendly
 						and (dim and dimWorseColorStr or worseColorStr)
 						or  (dim and dimBetterColorStr or betterColorStr)
-					local reachString = ZJCreatureInfo_Private_GetAttackReachText(attackerSprite, defenderSprite, walkColorStr)
+					local reachString = attackerIsCasting
+						and ZJCreatureInfo_Private_GetCastReachText(attackerSprite, walkColorStr)
+						or  ZJCreatureInfo_Private_GetAttackReachText(attackerSprite, defenderSprite, walkColorStr)
 					entry[reachEntryIndex] = reachString
 					if reachString ~= "" then
 						build.reachW = math.max(build.reachW, (measure(reachString)))

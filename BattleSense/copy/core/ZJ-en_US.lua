@@ -188,7 +188,7 @@ A ranged attack gets a to-hit penalty for the distance to its target, which the 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowDistance"] = "Show Distance"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowDistance_Description"] = [[
-Adds a column to the right panel, (with the attack cursor): for every listed creature that is out of reach of the creature under the cursor, how far it has to walk before it can attack, e.g. "walk 11", (usually a bit further, it walks along the area's walking grid). A creature that can attack from where it stands shows nothing.
+Adds a column to the right panel, (with the attack cursor): for every listed creature that is out of reach of the creature under the cursor, how far it has to walk before it can attack, e.g. "walk 11", (usually a bit further, it walks along the area's walking grid). A creature that can attack from where it stands shows nothing. A creature that is casting a spell or using an item shows how far it has to walk before it can cast, measured with the spell's range to what the spell is aimed at.
 
 The reach includes the size of both creatures, so it is a bit longer than the weapon's own range. A bow uses its own range or that of the arrows, whichever is longer.
 
