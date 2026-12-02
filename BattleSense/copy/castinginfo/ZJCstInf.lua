@@ -336,6 +336,10 @@ ZJCastingInfo_Private_DamageTypes = {
 	[0x800] = { "stunning",     nil                    },
 }
 
+-- Projectiles, (MISSILE.IDS, the projectile field of an ability: 0x26 in SPL, 0x2A in ITM), that are several missiles,
+-- each one doing the ability's damage: Magic Missile's, one more every other caster level
+ZJCastingInfo_Private_MissileCounts = { [68] = 1, [69] = 2, [70] = 3, [71] = 4, [72] = 5, [73] = 6 }
+
 -- SPLPROT.2DA stats above 0x100 that aren't plain creature stats => a function returning the creature's value
 ZJCastingInfo_Private_SplprotSpecialStats = {
 	[0x10a] = function(sprite) return sprite.m_typeAI.m_EnemyAlly end,
@@ -484,6 +488,7 @@ function ZJCastingInfo_Private_ReadAbilityEffects(headerAddress, abilityAddress,
 			["diceSize"]   = EEex_ReadU32(address + 0x20),
 			["saveType"]   = EEex_ReadU32(address + 0x24),
 			["saveMod"]    = EEex_Read32(address + 0x28),
+			["special"]    = EEex_ReadU32(address + 0x2C),
 			["origin"]     = origin,
 		}
 
@@ -531,6 +536,7 @@ function ZJCastingInfo_Private_ReadSpell(resref, caster, effects, depth, parent)
 
 	local headerAddress = EEex_UDToPtr(spellHeader)
 	local missileType = not (parent and parent.noProjectile) and ability.missileType or nil
+	local abilityAddress = EEex_UDToPtr(ability)
 
 	local origin = {
 		["resref"]        = resref,
@@ -541,9 +547,9 @@ function ZJCastingInfo_Private_ReadSpell(resref, caster, effects, depth, parent)
 		["filters"]       = ZJCastingInfo_Private_GetFilters(parent and parent.filters, missileType),
 		["hasArea"]       = (parent ~= nil and parent.hasArea) or ZJCastingInfo_Private_HasProjectileArea(missileType),
 		["castOnCaster"]  = parent ~= nil and parent.castOnCaster or false,
+		["missiles"]      = ZJCastingInfo_Private_MissileCounts[EEex_ReadU16(abilityAddress + 0x26)] or 1,
 	}
 
-	local abilityAddress = EEex_UDToPtr(ability)
 	ZJCastingInfo_Private_ReadAbilityEffects(headerAddress, abilityAddress, origin, effects, depth, caster)
 	return spellHeader, abilityAddress
 end
@@ -589,7 +595,8 @@ function ZJCastingInfo_Private_ReadUsed(caster)
 
 	local origin = { ["resref"] = itemResref, ["level"] = 0, ["school"] = 0, ["secondaryType"] = 0,
 		["filters"] = ZJCastingInfo_Private_GetFilters(nil, EEex_ReadU16(abilityAddress + 0x2A)),
-		["hasArea"] = ZJCastingInfo_Private_HasProjectileArea(EEex_ReadU16(abilityAddress + 0x2A)), ["castOnCaster"] = false }
+		["hasArea"] = ZJCastingInfo_Private_HasProjectileArea(EEex_ReadU16(abilityAddress + 0x2A)), ["castOnCaster"] = false,
+		["missiles"] = ZJCastingInfo_Private_MissileCounts[EEex_ReadU16(abilityAddress + 0x2A)] or 1 }
 	ZJCastingInfo_Private_ReadAbilityEffects(headerAddress, abilityAddress, origin, effects, 0, caster)
 
 	local name = ZJCastingInfo_Private_FetchString(itemHeader.identifiedName)
@@ -1430,11 +1437,15 @@ function ZJCastingInfo_Private_Describe(target, effects, compact, selfCast)
 
 			local entry = damageByType[damageType]
 			if entry == nil then
-				entry = { ["amounts"] = {}, ["seen"] = {}, ["count"] = 0 }
+				entry = { ["amounts"] = {}, ["seen"] = {}, ["count"] = 0, ["missiles"] = 1, ["half"] = false }
 				damageByType[damageType] = entry
 				table.insert(damageOrder, damageType)
 			end
 			entry.count = entry.count + 1
+			-- Each missile of Magic Missile's projectile does the damage, (the same effects, once per missile)
+			entry.missiles = math.max(entry.missiles, effect.origin.missiles or 1)
+			-- The special field's bit 8: a save halves the damage, instead of negating it, (EE)
+			if effect.special ~= nil and EEex_BAnd(effect.special, 0x100) ~= 0 then entry.half = true end
 			if amountStr ~= "" and not entry.seen[amountStr] then
 				entry.seen[amountStr] = true
 				table.insert(entry.amounts, amountStr)
@@ -1448,6 +1459,12 @@ function ZJCastingInfo_Private_Describe(target, effects, compact, selfCast)
 		local amountStr = table.concat(entry.amounts, "/")
 		if entry.count > #entry.amounts and entry.count > 1 then
 			amountStr = string.format("%s x%d", amountStr, entry.count)
+		end
+		if entry.missiles > 1 then
+			amountStr = string.format(ZJCastingInfo_Private_T("Missiles"), entry.missiles, amountStr)
+		end
+		if entry.half then
+			amountStr = string.format("%s %s(%s)^-", amountStr, grey, ZJCastingInfo_Private_T("HalfOnSave"))
 		end
 
 		local resistStr = ""
