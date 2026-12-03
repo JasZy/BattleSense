@@ -24,8 +24,11 @@ ALWAYS
 			     ~BattleSense/copy/core/ZJPopup.lua~ ~override~
 			     ~BattleSense/copy/core/ZJPopup.menu~ ~override~
 			     ~BattleSense/copy/core/ZJArea.lua~ ~override~
+			     ~BattleSense/copy/core/ZJArea.menu~ ~override~
 			     ~BattleSense/copy/core/ZJSplPty.lua~ ~override~
 			     ~BattleSense/copy/core/ZJCREELM.BAM~ ~override~
+			     ~BattleSense/copy/core/ZJCSTARE.BAM~ ~override~
+			     ~BattleSense/copy/core/ZJCSTCON.BAM~ ~override~
 		END
 	END
 

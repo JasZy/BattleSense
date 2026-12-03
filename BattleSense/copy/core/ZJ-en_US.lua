@@ -408,15 +408,13 @@ Marks the ground a spell / item will affect, while the popup may show, (the "Pop
 
 While a spell / item with an area waits for a target, its area is marked around the creature under the cursor, or around the cursor. A spell that affects the area around the caster, like Chant, is marked around the caster.
 
-Over a button of the action bar it marks:
-  - a spell that is cast on the caster, like Chant, around the character
-  - turn undead and find traps around the character, (half the character's sight; turn undead only affects the undead the character can see)
+Over the button of a spell that is cast on the caster, like Chant, it marks the spell's area around the character.
 
 A cone, like Burning Hands or Cone of Cold, is marked from the caster towards the creature under the cursor, or towards the cursor.
 
 An area affects whoever stands in it when the spell is released, it doesn't stay on the ground.
 
-The colors are set by "Spell Area Color" and "Turn Undead / Find Traps Area Color".
+The color is set by "Spell Area Color".
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_SpellAreaColor"] = "Spell Area Color"
@@ -425,14 +423,6 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_SpellAreaColor_Descript
 The color of the area of a spell / item, and of a cone, (see "Show Areas"). Click to pick the next color.
 
 Pick the color of the "Cast Timer", (Timer), to match it.
-]]
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ModalAreaColor"] = "Turn Undead / Find Traps Area Color"
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ModalAreaColor_Description"] = [[
-The color of the area of turn undead and find traps, (see "Show Areas"). Click to pick the next color.
-
-Pick the color of the "Modal Timer", (Timer), to match it.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_TabTitle"] = "Battle Sense: Spell Info"

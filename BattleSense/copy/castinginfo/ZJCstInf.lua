@@ -14,6 +14,9 @@
 |     * Why it would be unaffected: immunities to the effect / spell / level / school, the spell's own          |
 |       exclusions, (SPLPROT.2DA checks, e.g. Sleep doesn't affect elves), and level limits                     |
 |                                                                                                              |
+|   It also marks the area the spell / item will hit on the ground, (and the area of a spell button that is    |
+|   cast on the caster, like Chant), drawn by the shared area drawing, (ZJArea.lua).                           |
+|                                                                                                              |
 |   Hovering the Turn Undead button of the action bar shows who in the party turns undead, best first, and     |
 |   what the character whose button it is would do to the undead it can reach.                                 |
 |                                                                                                              |
@@ -23,7 +26,8 @@
 
 -- The popup this module adds its panel to, (shared by every module with a popup)
 Infinity_DoFile("ZJPopup")
--- The areas of spells / items, (shared with Creature Info)
+-- The areas of spells / items and their drawing on the ground, (shared with Creature Info, Thieving Info and Turn
+-- Undead Info)
 Infinity_DoFile("ZJArea")
 -- The colors, and the button that steps through them, (shared with Timer and Creature Info)
 Infinity_DoFile("ZJBarCol")
@@ -144,17 +148,10 @@ ZJCastingInfo_Private_ShowTurnUndead = EEex_Options_Register("ZJCastingInfo_Show
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Casting Info Module: Show Turn Undead" }),
 }))
 
--- The colors of the areas, one of the bar colors, (ZJBarCol.lua), so an area can match its timer bar. No Off: "Show
--- Areas" turns them off.
-local registerAreaColorOption = function(name, default)
-	return ZJBarColors_RegisterColorOption("ZJCastingInfo_"..name.."AreaColor", "Casting Info Module: "..name.." Area Color", default)
-end
-
--- [area type] = Its color option, "spell" = a spell / item ability, (and a cone), "modal" = turn undead / find traps
-ZJCastingInfo_Private_AreaColors = {
-	["spell"] = registerAreaColorOption("Spell", 6), -- Blue
-	["modal"] = registerAreaColorOption("Modal", 3), -- Yellow
-}
+-- The color of the areas, (and cones), one of the bar colors, (ZJBarCol.lua), so an area can match the "Cast Timer". No
+-- Off: "Show Areas" turns them off.
+ZJCastingInfo_Private_SpellAreaColor = ZJBarColors_RegisterColorOption("ZJCastingInfo_SpellAreaColor",
+	"Casting Info Module: Spell Area Color", 6) -- Blue
 
 EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CastingInfo_TabTitle", function() return {
 	{
@@ -272,12 +269,6 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CastingInfo_TabTitle", fu
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_SpellAreaColor_Description",
 			["widget"]      = ZJBarColors_ColorWidget.new(),
 		}),
-		EEex_Options_DisplayEntry.new({
-			["optionID"]    = "ZJCastingInfo_ModalAreaColor",
-			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ModalAreaColor",
-			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ModalAreaColor_Description",
-			["widget"]      = ZJBarColors_ColorWidget.new(),
-		}),
 	},
 } end)
 
@@ -388,7 +379,6 @@ ZJCastingInfo_Private_SplprotRelations = {
 -------------
 
 ZJCastingInfo_Private_Enabled       = false -- Set by the "ZJCastingInfo_Enable" option, (the "Battle Sense Modules" tab), once the file has loaded
-ZJCastingInfo_Private_ErrorReported = false
 ZJCastingInfo_Private_Splprot     = nil -- C2DArray, loaded the first time it is needed
 ZJCastingInfo_Private_NameCache   = {}  -- [resref] = display name ("" if none)
 
@@ -2209,32 +2199,13 @@ end
 -- Areas --
 -----------
 
--- The ground a spell / item ability will affect, drawn by ZJCastingInfo_Menu_Area:
+-- The ground a spell / item ability will affect, drawn by the shared area drawing, (ZJArea_AddAreaProvider()):
 --
 --   * While a spell / item waits for a target: around the creature under the cursor, (or the cursor itself), or around
 --     the caster if it casts its area on itself, (Chant)
---   * Over an action bar button: a spell cast on the caster, (Chant), around the character, and turn undead / find
---     traps around the character
+--   * Over an action bar button: a spell cast on the caster, (Chant), around the character
 --
--- Both only while the "Popup Key" allows the popup. A cone, (from the caster, while it is aimed), is drawn by its own label.
-
--- ZJCSTARE.BAM and ZJCSTCON.BAM are white. ZJCstInf.menu has one label for each of them per color, (the bar colors,
--- ZJBarCol.lua), that tints it with `overlayTint`, and only the label of the area's color is enabled.
-ZJCastingInfo_Private_Menu_Area = { ["enabled"] = false, ["color"] = 1 }
-
--- ZJCSTCON.BAM has one sequence per cone width, (the widths of the game's cone projectiles, a cone of any other width
--- uses the closest), with a frame per direction, (see tools/make-cone-bam.ps1)
-ZJCastingInfo_Private_ConeWidths = { 45, 90, 120, 140 }
-ZJCastingInfo_Private_ConeDirections = 64
-ZJCastingInfo_Private_Menu_Cone = { ["enabled"] = false, ["color"] = 1, ["sequence"] = 0, ["frame"] = 0 }
-ZJCastingInfo_Private_Menu_AreaDrawing = false -- True while ZJCastingInfo_Menu_Area is being drawn
-ZJCastingInfo_Private_Menu_AreaOpacity = 170 -- Of 255, on top of the see-through fill of ZJCSTARE.BAM
-
--- The action bar's button types, (EEex_Actionbar_ButtonType), whose modal action covers ZJArea_GetModalRange()
-ZJCastingInfo_Private_ModalButtonTypes = {
-	[4]  = true, -- FIND_TRAPS
-	[13] = true, -- TURN_UNDEAD
-}
+-- Both only while the "Popup Key" allows the popup. A cone is drawn from the caster, while it is aimed.
 
 -- An ability's target, (0x0C), that is the caster itself
 ZJCastingInfo_Private_SelfTargets = {
@@ -2290,8 +2261,7 @@ function ZJCastingInfo_Private_IsDrawableArea(area)
 	return area and area.range > 0 and not ZJArea_IsCone(area)
 end
 
--- The area of the spell / item waiting for a target: { gameX, gameY } or { uiX, uiY }, range, areaType, (a key of
--- ZJCastingInfo_Private_AreaColors); or nil.
+-- The area of the spell / item waiting for a target: { gameX, gameY } or { uiX, uiY }, and range; or nil.
 -- A cone also has coneSize and aimUIX, aimUIY, (the point it is aimed at), and gameX, gameY is the caster.
 function ZJCastingInfo_Private_GetAimArea()
 
@@ -2309,7 +2279,7 @@ function ZJCastingInfo_Private_GetAimArea()
 	local area = ZJArea_ReadAbilityArea(headerAddress, abilityAddress, missileType)
 	if not area or area.range <= 0 then return nil end
 
-	local result = { ["range"] = area.range, ["areaType"] = "spell" }
+	local result = { ["range"] = area.range }
 
 	-- 2 = aimed at a creature, 1 = at a point, (see ZJCastingInfo_Private_IsAimingAbility())
 	local state = EngineGlobals.g_pBaldurChitin.m_pObjectGame.m_nState
@@ -2513,13 +2483,11 @@ function ZJCastingInfo_Private_GetHoverArea()
 	if not EEex_GameObject_IsSprite(sprite) then return nil end
 	local pos = sprite.m_pos
 
+	-- The areas of the Find Traps and Turn Undead buttons are Thieving Info's and Turn Undead Info's, (the tooltip of the
+	-- thief's Find Traps would otherwise be read as the priest spell of the same name)
 	local buttonType = EEex_Actionbar_GetArray().m_buttonTypes:get(index)
-	if ZJCastingInfo_Private_ModalButtonTypes[buttonType] then
-		return {
-			["gameX"] = pos.x, ["gameY"] = pos.y,
-			["range"] = ZJArea_GetModalRange(sprite),
-			["areaType"] = "modal",
-		}
+	if buttonType == EEex_Actionbar_ButtonType.FIND_TRAPS or buttonType == EEex_Actionbar_ButtonType.TURN_UNDEAD then
+		return nil
 	end
 
 	local resref = ZJCastingInfo_Private_GetButtonSpell(sprite, index)
@@ -2541,136 +2509,39 @@ function ZJCastingInfo_Private_GetHoverArea()
 	return {
 		["gameX"] = pos.x, ["gameY"] = pos.y,
 		["range"] = area.range,
-		["areaType"] = "spell",
 	}
 end
 
--- Shows / hides the area label for this frame
-function ZJCastingInfo_Private_UpdateArea()
+-- The area to mark this frame, (see ZJArea_AddAreaProvider()), or nil. Only while the "Popup Key" allows the popup,
+-- like the popup.
+function ZJCastingInfo_Private_GetArea()
 
-	local entry = ZJCastingInfo_Private_Menu_Area
-	local cone = ZJCastingInfo_Private_Menu_Cone
-	local area = nil
-
-	entry.enabled = false
-	cone.enabled = false
-
-	-- Only while the "Popup Key" allows the popup, like the popup
-	if ZJCastingInfo_Private_Enabled and ZJCastingInfo_Private_ShowAreas:get() ~= 0 and e:GetActiveEngine() == worldScreen
-		and ZJPopup_IsOpenAllowed(ZJCastingInfo_Private_OpenOn)
+	if not ZJCastingInfo_Private_Enabled or ZJCastingInfo_Private_ShowAreas:get() == 0
+		or not ZJPopup_IsOpenAllowed(ZJCastingInfo_Private_OpenOn)
 	then
-		area = ZJCastingInfo_Private_GetAimArea() or ZJCastingInfo_Private_GetHoverArea()
+		return nil
 	end
 
-	if area == nil then return end
-
-	-- Game pixels to menu pixels, (the vertical axis is stretched by 4/3, so the engine's circles are 4:3 ellipses)
-	local originX = EEex_Menu_TranslateXYFromGame(0, 0)
-	local edgeX = EEex_Menu_TranslateXYFromGame(area.range, 0)
-	local radiusX = edgeX - originX
-	local radiusY = math.floor(radiusX * 3 / 4 + 0.5)
-
-	local centerX, centerY = area.uiX, area.uiY
-	if area.gameX ~= nil then
-		centerX, centerY = EEex_Menu_TranslateXYFromGame(area.gameX, area.gameY)
+	local area = ZJCastingInfo_Private_GetAimArea() or ZJCastingInfo_Private_GetHoverArea()
+	if area ~= nil then
+		area.color = ZJCastingInfo_Private_SpellAreaColor:get()
 	end
-
-	if radiusX <= 0 then return end
-	local x, y, w, h = centerX - radiusX, centerY - radiusY, radiusX * 2, radiusY * 2
-	local color = ZJCastingInfo_Private_AreaColors[area.areaType]:get()
-
-	if area.coneSize ~= nil then
-
-		-- The direction in the engine's stretched space, (the vertical axis stretched by 4/3)
-		local aimX = area.aimUIX - centerX
-		local aimY = (area.aimUIY - centerY) * 4 / 3
-
-		-- Aimed at the caster's own spot the engine has no direction, and treats the cone as a circle, (see
-		-- Creature Info's ZJCreatureInfo_Private_IsCastingSpellAt())
-		if aimX ~= 0 or aimY ~= 0 then
-
-			local angle = (math.atan2 or math.atan)(aimY, aimX)
-			local directions = ZJCastingInfo_Private_ConeDirections
-			cone.frame = math.floor(angle / (2 * math.pi) * directions + 0.5) % directions
-
-			local closest, closestDiff = 1, math.huge
-			for i, width in ipairs(ZJCastingInfo_Private_ConeWidths) do
-				local diff = math.abs(width - area.coneSize)
-				if diff < closestDiff then closest, closestDiff = i, diff end
-			end
-			cone.sequence = closest - 1
-
-			Infinity_SetArea("ZJCastingInfo_Menu_AreaCone"..color, x, y, w, h)
-			cone.enabled = true
-			cone.color = color
-			return
-		end
-	end
-
-	Infinity_SetArea("ZJCastingInfo_Menu_AreaLabel"..color, x, y, w, h)
-	entry.enabled = true
-	entry.color = color
+	return area
 end
 
--- Over an enabled item the engine doesn't pick the creature under the cursor, and a spell can't be cast on it. The
--- area is only enabled while its menu is being drawn, (see ZJCstInf.menu), so whenever the engine checks the mouse it
--- finds the area disabled.
-function ZJCastingInfo_Private_Menu_AreaDrawBegin()
-	ZJCastingInfo_Private_Menu_AreaDrawing = true
-	return 0
-end
-
-function ZJCastingInfo_Private_Menu_AreaDrawEnd()
-	ZJCastingInfo_Private_Menu_AreaDrawing = false
-	return 0
-end
-
--- Whether the area label of `color` is shown, (one label per color, see ZJCstInf.menu)
-function ZJCastingInfo_Private_Menu_Area_Enabled(color)
-	local entry = ZJCastingInfo_Private_Menu_Area
-	return ZJCastingInfo_Private_Menu_AreaDrawing and entry.enabled and entry.color == color
-end
-
-function ZJCastingInfo_Private_Menu_Cone_Enabled(color)
-	local cone = ZJCastingInfo_Private_Menu_Cone
-	return ZJCastingInfo_Private_Menu_AreaDrawing and cone.enabled and cone.color == color
-end
-
--- Called every frame by the ticker menu, (the popup's text is asked for by the popup itself, see ZJPopup_AddPanel())
-function ZJCastingInfo_Private_Tick()
-	local ok, err = pcall(ZJCastingInfo_Private_UpdateArea)
-	if not ok then
-		ZJCastingInfo_Private_Menu_Area.enabled = false
-		ZJCastingInfo_Private_Menu_Cone.enabled = false
-		-- This runs every frame, don't flood the log
-		if not ZJCastingInfo_Private_ErrorReported then
-			ZJCastingInfo_Private_ErrorReported = true
-			print("[Battle Sense] Casting Info: "..tostring(err))
-		end
-	end
-end
+-- First: a spell being aimed, (or a spell button cast on the caster), comes before the areas of modal actions
+ZJArea_AddAreaProvider({
+	["name"]     = "Casting Info",
+	["priority"] = 10,
+	["getArea"]  = ZJCastingInfo_Private_GetArea,
+})
 
 ---------------
 -- Listeners --
 ---------------
 
-function ZJCastingInfo_Private_PushTicker()
-	-- Pushed before the popup is opened, so the area is drawn below it
-	if not Infinity_IsMenuOnStack("ZJCastingInfo_Menu_Area") then
-		Infinity_PushMenu("ZJCastingInfo_Menu_Area")
-	end
-	if not Infinity_IsMenuOnStack("ZJCastingInfo_Menu_Ticker") then
-		Infinity_PushMenu("ZJCastingInfo_Menu_Ticker")
-	end
-end
-
 EEex_Menu_AddMainFileLoadedListener(function()
-	EEex_Menu_LoadFile("ZJCstInf")
 	-- The UI was (re)loaded, its items are new
 	ZJCastingInfo_Private_ActionbarButtons = nil
 	ZJCastingInfo_Private_WrapActionBarTooltip()
 end)
-
--- The ticker is always open while a game is running
-EEex_GameState_AddInitializedListener(ZJCastingInfo_Private_PushTicker)
-EEex_Menu_AddAfterMainFileReloadedListener(ZJCastingInfo_Private_PushTicker)

@@ -4733,7 +4733,7 @@ function ZJCreatureInfo_Private_Menu_RangeBandFill(id)
 end
 
 -- Over an enabled item the engine doesn't pick the creature under the cursor, so the range is only enabled while its
--- menu is being drawn, (as Casting Info's area, see ZJCastingInfo_Private_Menu_AreaDrawBegin())
+-- menu is being drawn, (as the areas of the modules, see ZJArea_Private_Menu_AreaDrawBegin())
 function ZJCreatureInfo_Private_Menu_RangeDrawBegin()
 	ZJCreatureInfo_Private_Menu_RangeDrawing = true
 	local ok, err = pcall(ZJCreatureInfo_Private_UpdateRange)
