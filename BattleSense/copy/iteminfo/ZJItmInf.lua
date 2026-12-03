@@ -2354,6 +2354,31 @@ function ZJItemInfo_Private_IsStoreOpen()
 	return activeEngine ~= nil and storeEngine ~= nil and EEex_UDToPtr(activeEngine) == EEex_UDToPtr(storeEngine)
 end
 
+-- The height of a list's rows. A list with "rowheight dynamic", (the store's Identify list), has none set: its rows are
+-- as tall as the bottom of the lowest item in its columns, (the same for every row of the store's lists).
+function ZJItemInfo_Private_GetListRowHeight(listItem)
+
+	local rowHeight = listItem.list.rowheight
+	if rowHeight > 0 then return rowHeight end
+
+	local ok, height = pcall(function()
+		local tallest = 0
+		local column = listItem.list.columns
+		while column ~= nil do
+			local item = column.items
+			while item ~= nil do
+				local bottom = item.area.y + item.area.h
+				if bottom > tallest then tallest = bottom end
+				item = item.next
+			end
+			column = column.next
+		end
+		return tallest
+	end)
+
+	return ok and height or 0
+end
+
 -- Returns the item of a store's list that is under the cursor, see ZJItemInfo_Private_FindHoveredQuickLootItem().
 -- A store's lists are the ones that show a table of the engine's "store" table, whose rows have an item.
 function ZJItemInfo_Private_FindHoveredStoreItem()
@@ -2365,7 +2390,7 @@ function ZJItemInfo_Private_FindHoveredStoreItem()
 	for _, listEntry in ipairs(ZJItemInfo_Private_GetLists()) do
 
 		local listItem = listEntry.item
-		local rowHeight = listItem.list.rowheight
+		local rowHeight = ZJItemInfo_Private_GetListRowHeight(listItem)
 
 		if rowHeight > 0 and Infinity_IsMenuOnStack(listEntry.menuName) then
 
