@@ -348,6 +348,15 @@ ZJCastingInfo_Private_SplprotSpecialStats = {
 	[0x10d] = function(sprite) return sprite.m_typeAI.m_Class     end,
 }
 
+-- The .IDS that names the values of a SPLPROT.2DA stat, (Hold Person excludes "GENERAL!=1", a creature that isn't a HUMANOID)
+ZJCastingInfo_Private_SplprotStatIDS = {
+	[0x10a] = "EA",
+	[0x10b] = "GENERAL",
+	[0x10c] = "RACE",
+	[0x10d] = "CLASS",
+}
+ZJCastingInfo_Private_LoadedIDS = {} -- [IDS name] = CAIIdList, loaded the first time it is needed
+
 -- SPLPROT.2DA relations that are simple comparisons, (the bitwise ones are left out, they decide nothing here)
 ZJCastingInfo_Private_SplprotRelations = {
 	[0] = function(a, b) return a <= b end,
@@ -608,9 +617,66 @@ end
 -- Checks --
 ------------
 
--- Returns whether `sprite` matches row `row` of SPLPROT.2DA, (`value` is used where the row's VALUE is -1),
--- the row's label, e.g. "race=elf", and false if the check can't be worked out here
+-- Returns the name `value` has in `stat`'s .IDS, ("humanoid", "half elf"), or nil
+function ZJCastingInfo_Private_SplprotValueName(stat, value)
+	local idsName = ZJCastingInfo_Private_SplprotStatIDS[stat]
+	if idsName == nil then return nil end
+	local ids = ZJCastingInfo_Private_LoadedIDS[idsName]
+	if ids == nil then
+		ids = EEex_Resource_LoadIDS(idsName)
+		ZJCastingInfo_Private_LoadedIDS[idsName] = ids
+	end
+	local symbol = ids and ids:getStart(value)
+	if symbol == nil or symbol == "" then return nil end
+	return ZJCastingInfo_Private_Plural((symbol:gsub("%s+", ""):gsub("_", " "):lower()))
+end
+
+-- Words that stay the same / don't follow the rules below
+ZJCastingInfo_Private_PluralExceptions = {
+	["undead"] = "undead", ["dead"] = "dead", ["frozen"] = "frozen", ["drow"] = "drow", ["sheep"] = "sheep",
+	["fish"] = "fish", ["dwarf"] = "dwarves", ["elf"] = "elves", ["thief"] = "thieves", ["wolf"] = "wolves",
+}
+
+-- "humanoid" -> "humanoids", "half elf" -> "half elves", "enemy" -> "enemies", (the last word of the name)
+function ZJCastingInfo_Private_Plural(name)
+	local head, word = name:match("^(.-)(%a+)$")
+	if word == nil then return name end
+	local plural = ZJCastingInfo_Private_PluralExceptions[word]
+	if plural == nil then
+		if word:match("man$") then
+			plural = word:sub(1, -4).."men"
+		elseif word:match("[^aeiou]y$") then
+			plural = word:sub(1, -2).."ies"
+		elseif word:match("[sxz]$") or word:match("[cs]h$") then
+			plural = word.."es"
+		else
+			plural = word.."s"
+		end
+	end
+	return head..plural
+end
+
+-- Returns whether `sprite` matches row `row` of SPLPROT.2DA, (`value` is used where the row's VALUE is -1), what that means
+-- for a spell that excludes the row, ("does not affect undead", "only affects humanoid", "excludes currenthp>=20"),
+-- and nil if the check can't be worked out here
 function ZJCastingInfo_Private_CheckSplprot(sprite, row, value)
+	local matches, info = ZJCastingInfo_Private_EvalSplprot(sprite, row, value)
+	if matches == nil then return nil end
+	local T = ZJCastingInfo_Private_T
+	local text
+	if info.only ~= nil then
+		text = string.format(T("SplprotOnly"), info.only)
+	elseif info.notName ~= nil then
+		text = string.format(T("SplprotNot"), info.notName)
+	else
+		text = string.format(T("SplprotExcludes"), info.raw)
+	end
+	return matches, text
+end
+
+-- Returns whether `sprite` matches row `row` of SPLPROT.2DA and what the row asks for: { notName = "undead" } for a
+-- "is X" row, { only = "humanoid" } for an "is not X" row, else { raw = "currenthp>=20" }. nil if it can't be worked out.
+function ZJCastingInfo_Private_EvalSplprot(sprite, row, value)
 
 	if ZJCastingInfo_Private_Splprot == nil then
 		ZJCastingInfo_Private_Splprot = EEex_Resource_Load2DA("SPLPROT")
@@ -626,16 +692,24 @@ function ZJCastingInfo_Private_CheckSplprot(sprite, row, value)
 	-- or neither of them. Larloch's Minor Drain excludes "ENTRIES=(1||27)", undead or golems.
 	if stat == 0x103 or stat == 0x104 then
 		if tableValue == row or relation == row then return nil end
-		local matchesA, labelA = ZJCastingInfo_Private_CheckSplprot(sprite, tableValue, value)
-		local matchesB, labelB = ZJCastingInfo_Private_CheckSplprot(sprite, relation, value)
+		local matchesA, infoA = ZJCastingInfo_Private_EvalSplprot(sprite, tableValue, value)
+		local matchesB, infoB = ZJCastingInfo_Private_EvalSplprot(sprite, relation, value)
 		if stat == 0x103 then
-			if matchesA then return true, labelA end
-			if matchesB then return true, labelB end
+			if matchesA then return true, infoA end
+			if matchesB then return true, infoB end
 			if matchesA == nil or matchesB == nil then return nil end
-			return false, labelA
+			return false, infoA
 		end
 		if matchesA == nil or matchesB == nil then return nil end
-		return not matchesA and not matchesB, string.format("not %s or %s", labelA, labelB)
+		-- Neither "is undead" nor "is a golem": the spell only affects undead or golems
+		local info
+		if infoA.notName ~= nil and infoB.notName ~= nil then
+			info = { ["only"] = string.format(ZJCastingInfo_Private_T("SplprotOr"), infoA.notName, infoB.notName) }
+		else
+			local describe = function(i) return i.raw or i.notName or ("!"..i.only) end
+			info = { ["raw"] = string.format("!(%s || %s)", describe(infoA), describe(infoB)) }
+		end
+		return not matchesA and not matchesB, info
 	end
 
 	if tableValue ~= -1 then value = tableValue end
@@ -655,12 +729,21 @@ function ZJCastingInfo_Private_CheckSplprot(sprite, row, value)
 		spriteValue = getter(sprite)
 	end
 
+	local matches = compare(spriteValue, value)
+
+	-- "GENERAL=n" with n = 4 is "is undead", "GENERAL!=n" with n = 1 is "isn't a humanoid"
+	local valueName = (relation == 1 or relation == 5) and ZJCastingInfo_Private_SplprotValueName(stat, value) or nil
+	if valueName ~= nil then
+		if relation == 1 then return matches, { ["notName"] = valueName } end
+		return matches, { ["only"] = valueName }
+	end
+
 	local label = EEex_Resource_Get2DARowLabel(array, row) or ""
 	label = label:gsub("^%d+_", ""):gsub("_", " "):lower()
 	-- A row that takes its value from the effect names it "n", ("currenthp>=n" -> "currenthp>=20")
 	label = label:gsub("([<>=])n$", "%1"..tostring(value))
 
-	return compare(spriteValue, value), label
+	return matches, { ["raw"] = label }
 end
 
 -- Returns why a creature of `level` is outside `effect`'s level range, or nil if the effect lands on it.

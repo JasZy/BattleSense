@@ -790,7 +790,7 @@ function ZJCombatLog_Private_ScreenImmunity(effect, sprite, sourceResref)
 		if type(ZJCastingInfo_Private_CheckSplprot) ~= "function" then return end
 		local ok, matches, rowLabel = pcall(ZJCastingInfo_Private_CheckSplprot, sprite, effect.m_dWFlags, effect.m_effectAmount)
 		if not ok or not matches then return end
-		reason = string.format("the spell excludes %s", rowLabel or "it")
+		reason = string.format("the spell %s", rowLabel or "excludes it")
 	else
 		reason, blockerResref, blockerSourceType = ZJCombatLog_Private_FindBlocker(sprite, effect, opcode, sourceResref)
 	end
