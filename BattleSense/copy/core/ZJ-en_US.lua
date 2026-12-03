@@ -564,6 +564,35 @@ uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SplprotNot"]         = "does no
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SplprotOr"]          = "%s or %s"            -- "only affects undead or golems"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SplprotExcludes"]    = "excludes %s"         -- "excludes currenthp>=20"
 
+-- Casting Info over the Turn Undead button of the action bar
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowTurnUndead"] = "Show Turn Undead"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowTurnUndead_Description"] = [[
+Hovering the Turn Undead button of the action bar shows the party members who can turn undead, highest turning level first, and what the character whose button it is would do to the undead it can reach.
+
+The turning level is the one the game uses: a cleric's level, or a paladin's level - 2, plus what items and spells add or take off, (shown after the class level, e.g. "cleric 6, +1"). Below level 1 the button can't be used yet.
+
+Turn undead tries every undead within half the character's sight that the character can see. Each try rolls 0 - 3 on top of the undead's level: a turning level at least that high turns it, 5 more destroys it, (an evil character takes control of it instead). The chances are for each try.
+]]
+
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Title"]       = "Turn Undead"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Member"]      = "%s: level %d (%s)"   -- "Branwen: level 7 (cleric 6, +1)"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Owner"]       = "> %s"                -- The character whose button it is
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Cleric"]      = "cleric %d"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Paladin"]     = "paladin %d"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_NotYet"]      = "can't turn yet"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_UndeadTitle"] = "Undead in reach of %s:"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_NoUndead"]    = "No undead in reach of %s"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Undead"]      = "%s (level %d): %s"   -- "Skeleton (level 3): turned 75%, destroyed 25%"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Turned"]      = "turned %d%%"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Destroyed"]   = "destroyed %d%%"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Controlled"]  = "controlled %d%%"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Fails"]       = "fails %d%%"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_TooStrong"]   = "too strong to turn"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Immune"]      = "cannot be turned"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_More"]        = "... and %d more"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_EachTry"]     = "Chances for each try"
+
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Immune"] = "Immune"
 
 -- The resistance lines of the effect list, "[fire icon] Fire -90%: Resist Fire and Cold -50%, Batalista's Passport -40%".
