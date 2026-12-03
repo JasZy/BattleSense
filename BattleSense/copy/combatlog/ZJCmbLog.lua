@@ -95,7 +95,7 @@ ZJCombatLog_Private_ReportIneffectiveWeapons = EEex_Options_Register("ZJCombatLo
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Combat Log Module: Report Ineffective Weapons" }),
 }))
 
--- Report how picking a pocket and setting a snare went, with the chance it had
+-- Report how picking a pocket, setting a snare, opening a lock and disarming a trap went, with the chance it had
 ZJCombatLog_Private_ReportThieving = EEex_Options_Register("ZJCombatLog_ReportThieving", EEex_Options_Option.new({
 	["default"]  = 1,
 	["type"]     = EEex_Options_ToggleType.new(),
@@ -1603,6 +1603,10 @@ end
 --   Pick Pockets - "Imoen- Stole Ring of Protection +1 from Guard (54% chance)", (the item the thief's inventory
 --                  gained), or "Imoen- Failed to pick Guard's pocket (54% chance)"
 --   Set Snare    - "Imoen- Set Snare succeeded (75% chance)" or "Imoen- Set Snare failed (75% chance)"
+--   Locks, traps - "Imoen- Picked the lock (60% chance: 45 + d10 vs 50)", (see ZJCombatLog_Private_LockActions)
+--
+-- The d10 itself is never shown: the engine rolls it inside the action and doesn't keep it. Finding traps isn't
+-- reported: it is a mode that keeps checking every trap nearby, not one roll.
 --
 -- An attempt the game refuses, (a hostile target, too heavy armor, an enemy in view, too many snares), gets no line: the
 -- game says why itself, and nothing was rolled.
@@ -1626,6 +1630,50 @@ ZJCombatLog_Private_SnareFeedback = {
 	["STRREF_FEEDBACK_SNAREFAILED"]    = "failed",
 }
 
+-- Picking a lock, forcing it and disarming a trap, by their ACTION.IDS number: PickLock(O:Object*),
+-- BashDoor(O:Object), RemoveTraps(O:Trap*). Each rolls once, (see ZJSprite_GetLockChance()):
+--
+--   "Imoen- Picked the lock (60% chance: 45 + d10 vs 50)"
+--   "Minsc- Failed to force the lock (20% chance: 42 + d10 vs 50)"
+--   "Imoen- Disarmed the trap (40% chance: 35 + d10 vs 40)"
+ZJCombatLog_Private_LockActions = {
+	[145] = {
+		["kind"]     = "pick",
+		["feedback"] = {
+			["STRREF_FEEDBACK_LOCKPICKSUCCEEDED"] = "succeeded",
+			["STRREF_FEEDBACK_LOCKPICKFAILED"]    = "failed",
+		},
+		["succeeded"] = "Picked the lock",
+		["failed"]    = "Failed to pick the lock",
+	},
+	[148] = {
+		["kind"]     = "force",
+		["feedback"] = {
+			["STRREF_FEEDBACK_BASHDOORSUCCEEDED"]  = "succeeded",
+			["STRREF_FEEDBACK_BASHCHESTSUCCEEDED"] = "succeeded",
+			["STRREF_FEEDBACK_BASHDOORFAILED"]     = "failed",
+			["STRREF_FEEDBACK_BASHCHESTFAILED"]    = "failed",
+		},
+		["succeeded"] = "Forced the lock",
+		["failed"]    = "Failed to force the lock",
+	},
+	[28] = {
+		["kind"]     = "disarm",
+		["feedback"] = {
+			["STRREF_FEEDBACK_TRAPDISARMED"]       = "succeeded",
+			["STRREF_FEEDBACK_TRAPDISARMEDFAILED"] = "failed",
+		},
+		["succeeded"] = "Disarmed the trap",
+		["failed"]    = "Failed to disarm the trap",
+	},
+}
+
+-- The locked flag of each object type's m_dwFlags, (the flags of the area file)
+ZJCombatLog_Private_LockedFlags = {
+	[CGameObjectType.CONTAINER] = 0x1, -- BIT0
+	[CGameObjectType.DOOR]      = 0x2, -- BIT1
+}
+
 ZJCombatLog_Private_EngineStrings = {} -- [ENGINEST.2DA name] = its text, "" if it has none
 
 -- The text of the engine string `name`, (ENGINEST.2DA)
@@ -1644,8 +1692,19 @@ function ZJCombatLog_Private_GetLogLength()
 end
 
 -- The outcome of the newest feedback line of `feedback`, (see above), that the log got for `sprite` since it had
--- `startLength` lines, or nil if there is none
-function ZJCombatLog_Private_FindFeedback(sprite, feedback, startLength)
+-- `startLength` lines, or nil if there is none. With `anyName`, a line without the sprite's name also counts when
+-- none has it, (forcing a lock: "You have failed to force the door.").
+function ZJCombatLog_Private_FindFeedback(sprite, feedback, startLength, anyName)
+	local outcome = ZJCombatLog_Private_SearchFeedback(sprite:getName(), feedback, startLength)
+	if outcome == nil and anyName then
+		outcome = ZJCombatLog_Private_SearchFeedback(nil, feedback, startLength)
+	end
+	return outcome
+end
+
+-- The outcome of the newest feedback line of `feedback` since the log had `startLength` lines, (with `name` in it,
+-- unless it is nil)
+function ZJCombatLog_Private_SearchFeedback(name, feedback, startLength)
 
 	if type(combatLog) ~= "table" then return nil end
 	local length = #combatLog
@@ -1655,10 +1714,9 @@ function ZJCombatLog_Private_FindFeedback(sprite, feedback, startLength)
 		first = math.max(1, length - ZJCombatLog_Private_LogSearchLines + 1)
 	end
 
-	local name = sprite:getName()
 	for index = length, first, -1 do
 		local line = combatLog[index]
-		if type(line) == "string" and line:find(name, 1, true) then
+		if type(line) == "string" and (name == nil or line:find(name, 1, true)) then
 			for key, outcome in pairs(feedback) do
 				local text = ZJCombatLog_Private_GetEngineString(key)
 				if text ~= "" and line:find(text, 1, true) then
@@ -1733,6 +1791,38 @@ function ZJCombatLog_Private_OnStartedAction(sprite, action)
 		return
 	end
 
+	local lockAction = ZJCombatLog_Private_LockActions[actionID]
+	if lockAction ~= nil then
+
+		if not ZJCombatLog_Private_InvolvesParty(sprite, nil) then return end
+		local target = EEex_GameObject_Get(action.m_acteeID.m_Instance)
+		if target == nil then return end
+
+		local stats = sprite:getActiveStats()
+		local difficulty, skill
+		if lockAction.kind == "disarm" then
+			difficulty = ZJCombatLog_Private_GetTrapDifficulty(target)
+			skill = stats.m_nTraps
+		else
+			difficulty = ZJCombatLog_Private_GetLockDifficulty(target)
+			skill = lockAction.kind == "pick" and stats.m_nLockPicking or ZJSprite_GetForceSkill(stats)
+		end
+		-- Not locked / trapped, or it can't be done at all: the game says so itself
+		if difficulty == nil or difficulty == 100 then return end
+
+		ZJCombatLog_Private_Thieving[sprite.m_id] = {
+			["kind"]       = "lock",
+			["lockAction"] = lockAction,
+			["actionID"]   = actionID,
+			["chance"]     = ZJSprite_GetLockChance(skill, stats.m_nLuck, difficulty),
+			["skill"]      = skill,
+			["luck"]       = stats.m_nLuck,
+			["difficulty"] = difficulty,
+			["logLength"]  = ZJCombatLog_Private_GetLogLength(),
+		}
+		return
+	end
+
 	local resref = ZJSprite_GetActionSpell(action)
 	if resref ~= nil and ZJSprite_IsSnareSpell(resref) then
 
@@ -1782,7 +1872,45 @@ function ZJCombatLog_Private_CheckThieving(sprite)
 		if outcome ~= nil then
 			ZJCombatLog_Private_Say(sprite, string.format("Set Snare %s (%d%% chance)", outcome, pending.chance))
 		end
+
+	elseif pending.kind == "lock" then
+
+		local lockAction = pending.lockAction
+		local outcome = ZJCombatLog_Private_FindFeedback(sprite, lockAction.feedback, pending.logLength, true)
+		if outcome ~= nil then
+			local luck = pending.luck ~= 0 and string.format(" %+d luck", pending.luck) or ""
+			ZJCombatLog_Private_Say(sprite, string.format("%s (%d%% chance: %d + d10%s vs %d)", lockAction[outcome],
+				pending.chance, pending.skill, luck, pending.difficulty))
+		end
 	end
+end
+
+-- The lock difficulty of `object`, nil if it isn't a locked container / door
+function ZJCombatLog_Private_GetLockDifficulty(object)
+	local flag = ZJCombatLog_Private_LockedFlags[object.m_objectType]
+	if flag == nil then return nil end
+	local flags = ZJCombatLog_Private_GetField(object, "m_dwFlags")
+	if flags == nil or EEex_BAnd(flags, flag) == 0 then return nil end
+	return ZJCombatLog_Private_GetField(object, "m_lockDifficulty")
+end
+
+-- The removal difficulty of the trap on / of `object`, nil if it has no armed trap that has been detected
+function ZJCombatLog_Private_GetTrapDifficulty(object)
+	local objectType = object.m_objectType
+	if objectType ~= CGameObjectType.CONTAINER and objectType ~= CGameObjectType.DOOR and objectType ~= CGameObjectType.TRIGGER then
+		return nil
+	end
+	if (ZJCombatLog_Private_GetField(object, "m_trapActivated") or 0) == 0 then return nil end
+	if (ZJCombatLog_Private_GetField(object, "m_trapDetected") or 0) == 0 then return nil end
+	-- A container / door names it m_trapRemovalDifficulty, a trap on the floor, (a trigger), m_trapDisarmingDifficulty
+	return ZJCombatLog_Private_GetField(object, "m_trapRemovalDifficulty")
+		or ZJCombatLog_Private_GetField(object, "m_trapDisarmingDifficulty")
+end
+
+-- A number field of an engine object, nil if the object doesn't have it
+function ZJCombatLog_Private_GetField(object, name)
+	local ok, value = pcall(function() return object[name] end)
+	return ok and type(value) == "number" and value or nil
 end
 
 -- Stealing from a store: the game steals the selected item in CScreenStore::OnStealItemButtonClick, (called by the Steal
