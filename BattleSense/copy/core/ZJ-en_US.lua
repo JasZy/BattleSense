@@ -624,6 +624,11 @@ uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_EffectPartlyDispellable"] = "p
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_EffectNotDispellable"]    = "not dispellable"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_EffectRemoveCurse"]       = "cursed, Remove Curse"
 
+-- Behind a thief's damage with the game option "3E Thief Sneak Attack" on, e.g. "+3D6 sneak attack"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_SneakAttack"]           = "sneak attack"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_SneakAttackFromBehind"] = "sneak attack from behind"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_SneakAttackNextRound"]  = "sneak attack next round"
+
 -----------
 -- Timer --
 -----------

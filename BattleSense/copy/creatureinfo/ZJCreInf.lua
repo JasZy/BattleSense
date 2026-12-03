@@ -591,6 +591,151 @@ function ZJCreatureInfo_Private_GetAttackReachText(sprite, targetSprite, walkCol
 	return walkColorStr..string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Walk"], distance - reach)
 end
 
+---------------------------
+-- 3E-style sneak attack --
+---------------------------
+
+-- With the game option "3E Thief Sneak Attack" on, (Baldur.lua: 'Game Options','3E Thief Sneak Attack'), a thief's
+-- backstab is replaced by a sneak attack. Read from the 2.6 engine, (CGameSprite::Damage(), CRuleTables::GetSneakAttack()):
+--
+--   * Every hit with a melee weapon that a single-class thief can use, (ITM "not usable by" bit 22), and that does damage.
+--     The attacker doesn't have to be invisible.
+--   * Extra damage: N D6, N from SNEAKATT.2DA, (row: the kit, or THIEF without one, column: the class's level; a Stalker
+--     uses its ranger level). 0 for every other class.
+--   * The party's side, (EA <= GOODCUTOFF), has to attack from behind: the target faces within 2 of its 16 directions of
+--     the direction from the attacker to the target. Op303 (ASSASSINATE) with bit 0 or bit 2 drops this. Enemies and
+--     neutrals sneak attack from anywhere.
+--   * None against a Barbarian, or a target with op292 (immunity to backstab).
+--   * The hit also casts BACKSTAB.SPL on the target, at the CRIPPSTR.2DA level + 1, if the game has that spell.
+--
+-- Tweaks Anthology's "NWN-style Sneak Attack / Crippling Strike" (cdtweaks 6270, needs BACKSTAB.SPL) puts an op402 into
+-- BACKSTAB.SPL that calls its Lua: a crippling strike, and at most one sneak attack per round, (a 6 second
+-- "gtNWNSneakAttRogueTimer" LOCALS timer; while it runs the target gets op292 for the hit), unless ASSASSINATE is set.
+
+ZJCreatureInfo_Private_SneakAttackTable = nil -- SNEAKATT.2DA, loaded on first use
+ZJCreatureInfo_Private_SneakAttackTweak = nil -- true / false: cdtweaks' once-per-round sneak attack is installed, read on first use
+
+-- The class => { the level field its sneak attack uses, the 2DA row without a kit, (nil: only a kit's own row),
+-- true if a kit has its own row }. A multiclass has no kit.
+ZJCreatureInfo_Private_SneakAttackClasses = {
+	[4]  = { "m_nLevel1", "THIEF", true }, -- Thief
+	[9]  = { "m_nLevel2", "THIEF"       }, -- Fighter/Thief
+	[10] = { "m_nLevel3", "THIEF"       }, -- Fighter/Mage/Thief
+	[12] = { "m_nLevel1", nil,     true }, -- Ranger, (Stalker)
+	[13] = { "m_nLevel2", "THIEF"       }, -- Mage/Thief
+	[15] = { "m_nLevel2", "THIEF"       }, -- Cleric/Thief
+}
+ZJCreatureInfo_Private_TrueClassKit = 0x4000 -- KITLIST.2DA: TRUECLASS, no kit
+
+-- Returns true if the game option "3E Thief Sneak Attack" is on
+function ZJCreatureInfo_Private_IsSneakAttackOn()
+	local value = EngineGlobals.g_pBaldurChitin.m_pObjectGame.m_options.m_b3ESneakAttack
+	return value == 1 or value == true
+end
+
+-- Returns true if cdtweaks' sneak attack is installed: BACKSTAB.SPL has an op402 that calls a Lua function of the tweak
+function ZJCreatureInfo_Private_HasSneakAttackTweak()
+
+	if ZJCreatureInfo_Private_SneakAttackTweak ~= nil then return ZJCreatureInfo_Private_SneakAttackTweak end
+	ZJCreatureInfo_Private_SneakAttackTweak = false
+
+	local header = EEex_Resource_Demand("BACKSTAB", "SPL")
+	if header == nil or type(GT_EvalConditional) ~= "table" then return false end
+
+	local headerAddress = EEex_UDToPtr(header)
+	local effectsAddress = headerAddress + EEex_ReadU32(headerAddress + 0x6A)
+	local abilityAddress = headerAddress + EEex_ReadU32(headerAddress + 0x64)
+	local count = EEex_ReadU16(abilityAddress + 0x1E)
+	local first = EEex_ReadU16(abilityAddress + 0x20)
+
+	for i = first, first + count - 1 do
+		local address = effectsAddress + 0x30 * i
+		if EEex_ReadU16(address) == 402 then
+			local chars = {}
+			for j = 0, 7 do
+				local byte = EEex_ReadU8(address + 0x14 + j)
+				if byte == 0 then break end
+				chars[#chars + 1] = string.char(byte)
+			end
+			if type(_G[table.concat(chars)]) == "function" then
+				ZJCreatureInfo_Private_SneakAttackTweak = true
+			end
+		end
+	end
+
+	return ZJCreatureInfo_Private_SneakAttackTweak
+end
+
+-- The number of D6 a sneak attack of `sprite` does, (0 if it has none)
+function ZJCreatureInfo_Private_GetSneakAttackDice(sprite)
+
+	local classInfo = ZJCreatureInfo_Private_SneakAttackClasses[sprite.m_typeAI.m_Class]
+	if classInfo == nil then return 0 end
+
+	local stats = sprite:getActiveStats()
+	local row = classInfo[2]
+	local kit = stats.m_nKit
+	if classInfo[3] and kit ~= 0 and kit ~= ZJCreatureInfo_Private_TrueClassKit then
+		row = EEex_Resource_KitIDSToSymbol(kit) or row
+	end
+	if row == nil then return 0 end
+
+	if ZJCreatureInfo_Private_SneakAttackTable == nil then
+		ZJCreatureInfo_Private_SneakAttackTable = EEex_Resource_Load2DA("SNEAKATT")
+	end
+
+	-- A level the file doesn't have, (above 40), gives its default, as in the engine
+	return tonumber(ZJCreatureInfo_Private_SneakAttackTable:getAtLabels(tostring(stats[classInfo[1]]), row)) or 0
+end
+
+-- The direction from `fromPos` to `toPos`, as a sprite's facing: 0 = south, then clockwise on the screen, (4 = west,
+-- 8 = north, 12 = east). An approximation of CGameSprite::GetDirection().
+function ZJCreatureInfo_Private_GetDirection(fromPos, toPos)
+	local atan2 = math.atan2 or math.atan
+	local angle = atan2(fromPos.x - toPos.x, toPos.y - fromPos.y)
+	return math.floor(angle / (math.pi / 8) + 0.5) % 16
+end
+
+-- The sneak attack `sourceSprite`'s hit with `weapon` / `abilityNum` would do to `targetSprite` now, as an extra damage
+-- entry, (see ZJCreatureInfo_Private_GetOnHitDamage()), or nil if it wouldn't do one
+function ZJCreatureInfo_Private_GetSneakAttackExtra(sourceSprite, targetSprite, weapon, abilityNum)
+
+	if weapon == nil or not ZJCreatureInfo_Private_IsSneakAttackOn() then return nil end
+
+	local weaponHeader = weapon.pRes and weapon.pRes.pHeader
+	local ability = weaponHeader and weapon:getAbility(abilityNum)
+	if ability == nil or ability.type ~= 1 then return nil end -- Melee only
+	if EEex_IsBitSet(weaponHeader.notUsableBy, 22) then return nil end -- Not usable by single-class thieves
+
+	local dice = ZJCreatureInfo_Private_GetSneakAttackDice(sourceSprite)
+	if dice <= 0 then return nil end
+
+	local targetStats = targetSprite:getActiveStats()
+	if targetStats.m_bImmunityToBackStab ~= 0 then return nil end
+	if EEex_Resource_KitIDSToSymbol(targetStats.m_nKit) == "BARBARIAN" then return nil end
+
+	local text = uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_SneakAttack"]
+	local assassinate = sourceSprite:getActiveStats().m_nAssassinate
+
+	if sourceSprite.m_typeAI.m_EnemyAlly <= ZJCreatureInfo_Private_GoodCutoff and EEex_BAnd(assassinate, 0x5) == 0 then
+		local diff = (targetSprite.m_nDirection - ZJCreatureInfo_Private_GetDirection(sourceSprite.m_pos, targetSprite.m_pos)) % 16
+		if diff > 2 and diff < 14 then
+			text = uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_SneakAttackFromBehind"]
+		end
+	end
+
+	-- cdtweaks: one per round
+	if assassinate == 0 and ZJCreatureInfo_Private_HasSneakAttackTweak() then
+		local ok, ready = pcall(GT_EvalConditional["parseConditionalString"], sourceSprite, nil,
+			'!GlobalTimerNotExpired("gtNWNSneakAttRogueTimer","LOCALS")')
+		if ok and not ready then
+			text = uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_SneakAttackNextRound"]
+		end
+	end
+
+	return { ["amount"] = string.format("%dD6", dice), ["typeID"] = nil, ["typeName"] = text }
+end
+
 function ZJCreatureInfo_Private_GetWeaponHitChance(sourceSprite, targetSprite, leftHand)
 
 	local sourceSpriteEquipment = sourceSprite.m_equipment
@@ -620,6 +765,13 @@ function ZJCreatureInfo_Private_GetWeaponHitChance(sourceSprite, targetSprite, l
 
 	if not ok or damageStr == nil then
 		return hitChance, isImmune, reasoning, nil, nil
+	end
+
+	-- A thief's 3E-style sneak attack, an extra like the weapon's own
+	local okSneak, sneakExtra = pcall(ZJCreatureInfo_Private_GetSneakAttackExtra,
+		sourceSprite, targetSprite, sourceSpriteSelectedWeapon, nSourceSpriteSelectedWeaponAbility)
+	if okSneak and sneakExtra ~= nil then
+		table.insert(extras, sneakExtra)
 	end
 
 	-- The target's resistance to the weapon's damage type reduces what a hit does, (or increases it, if it is negative).
