@@ -1364,7 +1364,7 @@ Set Snare: while a snare waits for its spot, the chance to set it, (a d100 below
 
 Hide in Shadows: hovering the Stealth button shows the chance to hide in the dark and in bright daylight, (a d100 below the average of Move Silently and Hide in Shadows, halved in daylight).
 
-Find Traps: hovering the Find Traps button shows the traps the skill finds, (no roll: a trap is found when the skill is at least its difficulty).
+Find Traps: hovering the Find Traps button shows the traps the skill finds, (no roll: a trap is found when the skill is at least its difficulty), and marks the ground it searches.
 
 Steal: hovering a store's Steal button shows the chance to steal from it, (a d100 at or below Pick Pockets minus the store's difficulty).
 
@@ -1415,6 +1415,22 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowFindTraps"] = "Sho
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowFindTraps_Description"] = [[
 Opens the popup when hovering the Find Traps button, with the trap difficulty the skill finds.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowFindTrapsArea"] = "Show Find Traps Area"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowFindTrapsArea_Description"] = [[
+Hovering the Find Traps button marks the ground the search covers around the selected character, while the popup may show, (the "Popup Key" in the "Battle Sense Modules" tab).
+
+Find traps searches within half the character's sight, every time it checks.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_FindTrapsAreaColor"] = "Find Traps Area Color"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_FindTrapsAreaColor_Description"] = [[
+The color of the find traps area, (see "Show Find Traps Area"). Click to pick the next color.
+
+Pick the color of the "Modal Timer", (Timer), to match it.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowSteal"] = "Show Steal"

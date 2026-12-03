@@ -11,6 +11,8 @@
 |     * Find Traps: hovering the Find Traps button, the traps the skill finds                      |
 |     * Steal: hovering a store's Steal button, the chance to steal from the store                 |
 |                                                                                                  |
+|   Hovering the Find Traps button also marks the ground the search covers, (ZJArea.lua).          |
+|                                                                                                  |
 |   The rules, (tested on the 2.6 engine, see "A Guide to Thieving Abilities" on the Beamdog       |
 |   forums, partly checked in the engine by Bubb):                                                 |
 |                                                                                                  |
@@ -34,13 +36,15 @@
 
 -- The popup this module adds its panel to, (shared by every module with a popup)
 Infinity_DoFile("ZJPopup")
+-- The area of find traps and its drawing on the ground, (shared with Casting Info and Turn Undead Info)
+Infinity_DoFile("ZJArea")
 
 -------------
 -- Options --
 -------------
 
 -- The module's on / off switch, in the "Battle Sense Modules" tab
-EEex_Options_Register("ZJThievingInfo_Enable", ZJPopup_NewSwitch("Thieving Info", {
+ZJThievingInfo_Private_Switch = EEex_Options_Register("ZJThievingInfo_Enable", ZJPopup_NewSwitch("Thieving Info", {
 	["onChange"] = function(self, oldValue) ZJThievingInfo_SetEnabled(self:get() ~= 0) end,
 }))
 
@@ -61,14 +65,20 @@ local registerToggle = function(name, key)
 	}))
 end
 
-ZJThievingInfo_Private_ShowPickPockets = registerToggle("ShowPickPockets", "Show Pick Pockets")
-ZJThievingInfo_Private_ShowSlots       = registerToggle("ShowSlots",       "Show Reachable Slots")
-ZJThievingInfo_Private_ShowItems       = registerToggle("ShowItems",       "Show Stealable Items")
-ZJThievingInfo_Private_ShowSnare       = registerToggle("ShowSnare",       "Show Set Snare")
-ZJThievingInfo_Private_ShowHide        = registerToggle("ShowHide",        "Show Hide in Shadows")
-ZJThievingInfo_Private_ShowFindTraps   = registerToggle("ShowFindTraps",   "Show Find Traps")
-ZJThievingInfo_Private_ShowSteal       = registerToggle("ShowSteal",       "Show Steal")
-ZJThievingInfo_Private_ColorChances    = registerToggle("ColorChances",    "Color Chances")
+ZJThievingInfo_Private_ShowPickPockets   = registerToggle("ShowPickPockets",   "Show Pick Pockets")
+ZJThievingInfo_Private_ShowSlots         = registerToggle("ShowSlots",         "Show Reachable Slots")
+ZJThievingInfo_Private_ShowItems         = registerToggle("ShowItems",         "Show Stealable Items")
+ZJThievingInfo_Private_ShowSnare         = registerToggle("ShowSnare",         "Show Set Snare")
+ZJThievingInfo_Private_ShowHide          = registerToggle("ShowHide",          "Show Hide in Shadows")
+ZJThievingInfo_Private_ShowFindTraps     = registerToggle("ShowFindTraps",     "Show Find Traps")
+ZJThievingInfo_Private_ShowFindTrapsArea = registerToggle("ShowFindTrapsArea", "Show Find Traps Area")
+ZJThievingInfo_Private_ShowSteal         = registerToggle("ShowSteal",         "Show Steal")
+ZJThievingInfo_Private_ColorChances      = registerToggle("ColorChances",      "Color Chances")
+
+-- The color of the find traps area, one of the bar colors, (ZJBarCol.lua), so it can match the "Modal Timer". It
+-- starts from Casting Info's old "Turn Undead / Find Traps Area Color".
+ZJThievingInfo_Private_FindTrapsAreaColor = ZJArea_RegisterModalColorOption("ZJThievingInfo_FindTrapsAreaColor",
+	"Thieving Info Module: Find Traps Area Color")
 
 -- The entry of an on / off option of this module
 local toggleEntry = function(name)
@@ -97,6 +107,13 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_ThievingInfo_TabTitle", f
 		toggleEntry("ShowSnare"),
 		toggleEntry("ShowHide"),
 		toggleEntry("ShowFindTraps"),
+		toggleEntry("ShowFindTrapsArea"),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJThievingInfo_FindTrapsAreaColor",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_ThievingInfo_FindTrapsAreaColor",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_ThievingInfo_FindTrapsAreaColor_Description",
+			["widget"]      = ZJBarColors_ColorWidget.new(),
+		}),
 		toggleEntry("ShowSteal"),
 		toggleEntry("ColorChances"),
 	},
@@ -470,6 +487,28 @@ function ZJThievingInfo_Private_DescribeFindTraps(sprite)
 	return string.format(ZJThievingInfo_Private_T("FindTraps"), sprite:getName(), skill, math.min(skill, 99))
 end
 
+-- The ground find traps searches, around the selected character while the Find Traps button is under the cursor, (see
+-- ZJArea_AddAreaProvider()), or nil. Only while the "Popup Key" allows the popup, like the popup.
+function ZJThievingInfo_Private_GetFindTrapsArea()
+
+	if not ZJThievingInfo_Private_Enabled or ZJThievingInfo_Private_ShowFindTrapsArea:get() == 0
+		or not ZJPopup_IsOpenAllowed(ZJThievingInfo_Private_Switch)
+	then
+		return nil
+	end
+
+	if ZJThievingInfo_Private_GetHoveredButtonType() ~= EEex_Actionbar_ButtonType.FIND_TRAPS then return nil end
+
+	local sprite = EEex_Sprite_GetSelected()
+	if not EEex_GameObject_IsSprite(sprite) then return nil end
+
+	return {
+		["gameX"] = sprite.m_pos.x, ["gameY"] = sprite.m_pos.y,
+		["range"] = ZJArea_GetModalRange(sprite),
+		["color"] = ZJThievingInfo_Private_FindTrapsAreaColor:get(),
+	}
+end
+
 -----------
 -- Steal --
 -----------
@@ -631,4 +670,11 @@ ZJPopup_AddPanel({
 	["priority"]     = 8,
 	["getText"]      = ZJThievingInfo_Private_GetText,
 	["getFontPoint"] = function() return ZJThievingInfo_Private_FontPoint:get() end,
+})
+
+-- After Casting Info: a spell being aimed comes first
+ZJArea_AddAreaProvider({
+	["name"]     = "Thieving Info",
+	["priority"] = 20,
+	["getArea"]  = ZJThievingInfo_Private_GetFindTrapsArea,
 })
