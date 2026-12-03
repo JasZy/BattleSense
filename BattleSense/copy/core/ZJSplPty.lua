@@ -440,10 +440,12 @@ end
 -- A save bonus for the popups, to put right after the save's name, (it starts with a space): nothing for no bonus,
 -- a bonus in the "Bad" color, (it helps the target), and a penalty in the "Good" color. `displayType`, (Spell Info's
 -- "Save Display Type", nil = 0), shows it as the bonus to the d20 roll, (" -2"), as what it does to the target's
--- chance to save, (" -10%", 5% a point), or both, (" -2 (-10%)").
-function ZJSpellParty_Private_FormatSaveMod(saveMod, displayType)
-	if saveMod == 0 then return "" end
+-- chance to save, (" -10%", 5% a point), or both, (" -2 (-10%)"). `showZero` shows a 0 as an uncolored " +0", (for
+-- bonuses that cancel out, like a specialist's -2 against a spell's own +2).
+function ZJSpellParty_Private_FormatSaveMod(saveMod, displayType, showZero)
+	if saveMod == 0 and not showZero then return "" end
 	local color = saveMod > 0 and ZJBarColors_WorseColorStr() or ZJBarColors_BetterColorStr()
+	if saveMod == 0 then color = "" end
 	local text
 	if displayType == 1 then
 		text = string.format("%+d%%", saveMod * 5)
@@ -452,11 +454,13 @@ function ZJSpellParty_Private_FormatSaveMod(saveMod, displayType)
 	else
 		text = string.format("%+d", saveMod)
 	end
+	if color == "" then return " "..text end
 	return " "..color..text..ZJSpellParty_ColorEndStr
 end
 
 -- The saving throws `spell` allows when `sprite` casts it at `casterLevel`, with their total bonus / penalty, (the
--- spell's own, and a specialist's -2 for its school): an array of { save name, bonus }, empty if it allows no save
+-- spell's own, and a specialist's -2 for its school): an array of { save name, bonus, whether any bonus applies,
+-- (true for a total of 0 from bonuses that cancel out) }, empty if it allows no save
 function ZJSpellParty_Private_GetCasterSaves(sprite, spell, casterLevel)
 
 	local saves = {}
@@ -471,7 +475,8 @@ function ZJSpellParty_Private_GetCasterSaves(sprite, spell, casterLevel)
 	for _, entry in ipairs(ZJSpellParty_Private_SaveTypes) do
 		local spellMod = saves[entry[1]]
 		if spellMod ~= nil then
-			table.insert(result, { ZJSpellParty_Private_T("Save"..entry[2]), spellMod + specialistMod })
+			table.insert(result, { ZJSpellParty_Private_T("Save"..entry[2]), spellMod + specialistMod,
+				spellMod ~= 0 or specialistMod ~= 0 })
 		end
 	end
 	return result
@@ -482,7 +487,7 @@ function ZJSpellParty_Private_GetCasterSaveText(sprite, spell, casterLevel, save
 	local parts = {}
 	for _, save in ipairs(ZJSpellParty_Private_GetCasterSaves(sprite, spell, casterLevel)) do
 		table.insert(parts, string.format(ZJSpellParty_Private_T("CasterSave"), save[1],
-			ZJSpellParty_Private_FormatSaveMod(save[2], saveDisplayType)))
+			ZJSpellParty_Private_FormatSaveMod(save[2], saveDisplayType, save[3])))
 	end
 	if #parts == 0 then return nil end
 	return table.concat(parts, ", ")
@@ -592,7 +597,7 @@ function ZJSpellParty_GetCasterLine(sprite, resref, options)
 	if okSaves then
 		for _, save in ipairs(saves) do
 			table.insert(lines, string.format(ZJSpellParty_Private_T("Save"), save[1],
-				ZJSpellParty_Private_FormatSaveMod(save[2], options.saveDisplayType)))
+				ZJSpellParty_Private_FormatSaveMod(save[2], options.saveDisplayType, save[3])))
 		end
 	end
 
