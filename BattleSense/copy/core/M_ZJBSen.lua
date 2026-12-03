@@ -34,10 +34,11 @@ ZJBattleSense_Modules = {
 	["ZJSplInf"] = false,
 	["ZJThfInf"] = false,
 	["ZJTimer"]  = false,
+	["ZJTrnInf"] = false,
 }
 
 -- The order the modules are started in
-ZJBattleSense_Private_ModuleOrder = { "ZJAblInf", "ZJCmbLog", "ZJCntCol", "ZJCreInf", "ZJCstInf", "ZJItmInf", "ZJLckInf", "ZJPrfInf", "ZJSplInf", "ZJThfInf", "ZJTimer" }
+ZJBattleSense_Private_ModuleOrder = { "ZJAblInf", "ZJCmbLog", "ZJCntCol", "ZJCreInf", "ZJCstInf", "ZJItmInf", "ZJLckInf", "ZJPrfInf", "ZJSplInf", "ZJThfInf", "ZJTimer", "ZJTrnInf" }
 
 -- Four of the modules are extended versions of a module that ships with EEex, (the Combat Log one only with the EEex
 -- fork Battle Sense started in). Running both versions at once would draw / print everything twice, so the EEex
@@ -191,8 +192,10 @@ end
 --   "optionID" - The option the module registers for its switch.
 --   "key"      - Where that option is stored, (the "Battle Sense" section of Baldur.lua).
 --   "name"     - The module's part of the strings' names, (ZJBattleSense_Options_TRANSLATION_<name>_Enable).
---   "openOn"   - Only for the modules with a popup: where the module's own "Open On" key used to be stored. Battle Sense
---                now has a single "Popup Key", the old settings are moved over to it, (see ZJPopup_MigrateSwitch()).
+--   "openOn"   - Only for the modules with a popup that had a key of their own: where the module's own "Open On" key
+--                used to be stored. Battle Sense now has a single "Popup Key", the old settings are moved over to it,
+--                (see ZJPopup_MigrateSwitch()).
+--   "popup"    - True for the modules with a popup that never had a key of their own, (no "openOn").
 --
 ZJBattleSense_Private_ToggleSection = "Battle Sense"
 
@@ -206,8 +209,9 @@ ZJBattleSense_Private_ModuleToggles = {
 	["ZJLckInf"] = { ["optionID"] = "ZJLockInfo_Enable",        ["key"] = "Lock Info",        ["name"] = "LockInfo",        ["openOn"] = "Lock Info Module: Open On"        },
 	["ZJPrfInf"] = { ["optionID"] = "ZJProficiencyInfo_Enable", ["key"] = "Proficiency Info", ["name"] = "ProficiencyInfo", ["openOn"] = "Proficiency Info Module: Open On" },
 	["ZJSplInf"] = { ["optionID"] = "ZJSpellInfo_Enable",       ["key"] = "Spell Info",       ["name"] = "SpellInfo",       ["openOn"] = "Spell Info Module: Open On"       },
-	["ZJThfInf"] = { ["optionID"] = "ZJThievingInfo_Enable",    ["key"] = "Thieving Info",    ["name"] = "ThievingInfo"                                                     },
+	["ZJThfInf"] = { ["optionID"] = "ZJThievingInfo_Enable",    ["key"] = "Thieving Info",    ["name"] = "ThievingInfo",    ["popup"]  = true                               },
 	["ZJTimer"]  = { ["optionID"] = "ZJTimer_Enable",           ["key"] = "Timer",            ["name"] = "Timer"                                                            },
+	["ZJTrnInf"] = { ["optionID"] = "ZJTurnUndeadInfo_Enable",  ["key"] = "Turn Undead Info", ["name"] = "TurnUndeadInfo",  ["popup"]  = true                               },
 }
 
 -- Whether the module's switch is on, read from where its option stores it, (the module isn't loaded yet, so its option
@@ -236,7 +240,7 @@ Infinity_DoFile("ZJPopup") -- The popup and its key, shared by the modules with 
 function ZJBattleSense_Private_HasPopupModule()
 	for _, moduleFile in ipairs(ZJBattleSense_Private_ModuleOrder) do
 		local toggle = ZJBattleSense_Private_ModuleToggles[moduleFile]
-		if ZJBattleSense_Modules[moduleFile] and toggle ~= nil and toggle.openOn ~= nil then return true end
+		if ZJBattleSense_Modules[moduleFile] and toggle ~= nil and (toggle.openOn ~= nil or toggle.popup) then return true end
 	end
 	return false
 end

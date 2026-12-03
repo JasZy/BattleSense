@@ -20,7 +20,7 @@ The key of the Battle Sense popup: left / right Ctrl, Alt or Shift. Click to pic
 
 With "Show popups automatically" off, the popup only opens while the key is held down, and letting go of it closes it. With it on, the popup opens by itself, and holding the key hides it.
 
-The popup describes what is under the cursor: a creature, (Creature Info, or Casting Info while a spell waits for a target), a spell in the spellbook, (Spell Info), a locked container or door, (Lock Info), an item, (Item Info), or an ability or proficiency at character creation, (Ability Info, Proficiency Info). Each of these modules is switched on or off below.
+The popup describes what is under the cursor: a creature, (Creature Info, or Casting Info while a spell waits for a target), a spell in the spellbook, (Spell Info), a locked container or door, (Lock Info), an item, (Item Info), a thieving skill, (Thieving Info), the Turn Undead button, (Turn Undead Info), or an ability or proficiency at character creation, (Ability Info, Proficiency Info). Each of these modules is switched on or off below.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_PopupAutomatic"] = "Show popups automatically"
@@ -414,7 +414,7 @@ A cone, like Burning Hands or Cone of Cold, is marked from the caster towards th
 
 An area affects whoever stands in it when the spell is released, it doesn't stay on the ground.
 
-The color is set by "Spell Area Color".
+The color is set by "Spell Area Color". The areas of find traps and turn undead are marked by Thieving Info and Turn Undead Info.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_SpellAreaColor"] = "Spell Area Color"
@@ -553,35 +553,6 @@ uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SplprotOnly"]        = "only af
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SplprotNot"]         = "does not affect %s"  -- "does not affect undead"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SplprotOr"]          = "%s or %s"            -- "only affects undead or golems"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SplprotExcludes"]    = "excludes %s"         -- "excludes currenthp>=20"
-
--- Casting Info over the Turn Undead button of the action bar
-uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowTurnUndead"] = "Show Turn Undead"
-
-uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowTurnUndead_Description"] = [[
-Hovering the Turn Undead button of the action bar shows the party members who can turn undead, highest turning level first, and what the character whose button it is would do to the undead it can reach.
-
-The turning level is the one the game uses: a cleric's level, or a paladin's level - 2, plus what items and spells add or take off, (shown after the class level, e.g. "cleric 6, +1"). Below level 1 the button can't be used yet.
-
-Turn undead tries every undead within half the character's sight that the character can see. Each try rolls 0 - 3 on top of the undead's level: a turning level at least that high turns it, 5 more destroys it, (an evil character takes control of it instead). The chances are for each try.
-]]
-
-uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Title"]       = "Turn Undead"
-uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Member"]      = "%s: level %d (%s)"   -- "Branwen: level 7 (cleric 6, +1)"
-uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Owner"]       = "> %s"                -- The character whose button it is
-uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Cleric"]      = "cleric %d"
-uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Paladin"]     = "paladin %d"
-uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_NotYet"]      = "can't turn yet"
-uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_UndeadTitle"] = "Undead in reach of %s:"
-uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_NoUndead"]    = "No undead in reach of %s"
-uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Undead"]      = "%s (level %d): %s"   -- "Skeleton (level 3): turned 75%, destroyed 25%"
-uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Turned"]      = "turned %d%%"
-uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Destroyed"]   = "destroyed %d%%"
-uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Controlled"]  = "controlled %d%%"
-uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Fails"]       = "fails %d%%"
-uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_TooStrong"]   = "too strong to turn"
-uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_Immune"]      = "cannot be turned"
-uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_More"]        = "... and %d more"
-uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnUndead_EachTry"]     = "Chances for each try"
 
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Immune"] = "Immune"
 
@@ -1477,3 +1448,65 @@ uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_StealHostile"]          = "A f
 
 -- Name, the skill, the highest difficulty it finds
 uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_FindTraps"]             = "%s: Find Traps %d, finds traps of difficulty %d or less"
+
+----------------------
+-- Turn Undead Info --
+----------------------
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_TurnUndeadInfo_TabTitle"] = "Battle Sense: Turn Undead Info"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_TurnUndeadInfo_Enable"] = "Enable Turn Undead Info Module"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_TurnUndeadInfo_Enable_Description"] = [[
+Hovering the Turn Undead button of the action bar opens the popup with the party members who can turn undead, highest turning level first, and what the character whose button it is would do to each undead it can reach. It also marks the ground turn undead covers around that character.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_TurnUndeadInfo_FontPoint"] = "Font Point"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_TurnUndeadInfo_FontPoint_Description"] = [[
+The size of the popup's text.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_TurnUndeadInfo_ShowPopup"] = "Show Popup"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_TurnUndeadInfo_ShowPopup_Description"] = [[
+Hovering the Turn Undead button of the action bar shows the party members who can turn undead, highest turning level first, and what the character whose button it is would do to the undead it can reach.
+
+The turning level is the one the game uses: a cleric's level, or a paladin's level - 2, plus what items and spells add or take off, (shown after the class level, e.g. "cleric 6, +1"). Below level 1 the button can't be used yet.
+
+Turn undead tries every undead within half the character's sight that the character can see. Each try rolls 0 - 3 on top of the undead's level: a turning level at least that high turns it, 5 more destroys it, (an evil character takes control of it instead). The chances are for each try.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_TurnUndeadInfo_ShowArea"] = "Show Turn Undead Area"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_TurnUndeadInfo_ShowArea_Description"] = [[
+Hovering the Turn Undead button marks the ground turn undead covers around the selected character, while the popup may show, (the "Popup Key" in the "Battle Sense Modules" tab).
+
+That is half the character's sight; only the undead the character can see are tried.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_TurnUndeadInfo_AreaColor"] = "Turn Undead Area Color"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_TurnUndeadInfo_AreaColor_Description"] = [[
+The color of the turn undead area, (see "Show Turn Undead Area"). Click to pick the next color.
+
+Pick the color of the "Modal Timer", (Timer), to match it.
+]]
+
+uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_Title"]       = "Turn Undead"
+uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_Member"]      = "%s: level %d (%s)"   -- "Branwen: level 7 (cleric 6, +1)"
+uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_Owner"]       = "> %s"                -- The character whose button it is
+uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_Cleric"]      = "cleric %d"
+uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_Paladin"]     = "paladin %d"
+uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_NotYet"]      = "can't turn yet"
+uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_UndeadTitle"] = "Undead in reach of %s:"
+uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_NoUndead"]    = "No undead in reach of %s"
+uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_Undead"]      = "%s (level %d): %s"   -- "Skeleton (level 3): turned 75%, destroyed 25%"
+uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_Turned"]      = "turned %d%%"
+uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_Destroyed"]   = "destroyed %d%%"
+uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_Controlled"]  = "controlled %d%%"
+uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_Fails"]       = "fails %d%%"
+uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_TooStrong"]   = "too strong to turn"
+uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_Immune"]      = "cannot be turned"
+uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_More"]        = "... and %d more"
+uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_EachTry"]     = "Chances for each try"

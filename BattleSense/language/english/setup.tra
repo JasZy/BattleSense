@@ -15,6 +15,7 @@
 @80 = ~Container Info: Outline locked containers red and empty containers gray (replaces EEex's empty container module)~
 @90 = ~Lock Info: Show how hard a lock or found trap is, and each selected character's chance to pick, force or disarm it, when hovering a container, door or trap~
 @100 = ~Thieving Info: Show the chance to pick a creature's pocket, set a snare and hide in shadows, and the traps Find Traps finds and the ground it searches, before using them~
+@110 = ~Turn Undead Info: Show who in the party turns undead, and the chance to turn or destroy each undead in reach, when hovering the Turn Undead button, and the area it covers~
 
 // Error messages
 @1000 = ~Game not supported. Battle Sense requires BG:EE, BG2:EE, EET or IWD:EE.~

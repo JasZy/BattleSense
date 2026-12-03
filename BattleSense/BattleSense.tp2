@@ -33,10 +33,13 @@ ALWAYS
 	END
 
 	// Turns a module on in the startup file. A startup file copied by an older version of Battle Sense doesn't list
-	// modules added since, those are added to its module list and start order.
+	// modules added since, those are added to its module list and start order. Such a file doesn't have their on / off
+	// switch either, without which the startup stops: a module added since the switches came gives its entry of
+	// ZJBattleSense_Private_ModuleToggles as `toggle`, (the part after the "=").
 	DEFINE_ACTION_FUNCTION ZJ_BATTLESENSE_ENABLE_MODULE
 		STR_VAR
 			module = ~~
+			toggle = ~~
 	BEGIN
 		COPY ~override/M_ZJBSen.lua~ ~override~
 			PATCH_IF (INDEX_BUFFER (~\["%module%"\]~) < 0) BEGIN
@@ -44,6 +47,9 @@ ALWAYS
 				REPLACE_TEXTUALLY ~ZJBattleSense_Private_ModuleOrder = {~ ~ZJBattleSense_Private_ModuleOrder = { "%module%",~
 			END ELSE BEGIN
 				REPLACE_TEXTUALLY ~^\([ %TAB%]*\["%module%"\][ %TAB%]*=[ %TAB%]*\)false~ ~\1true~
+			END
+			PATCH_IF (~%toggle%~ STRING_COMPARE ~~) AND (INDEX_BUFFER (~\["%module%"\][ %TAB%]*=[ %TAB%]*{~) < 0) BEGIN
+				REPLACE_TEXTUALLY ~ZJBattleSense_Private_ModuleToggles = {~ ~ZJBattleSense_Private_ModuleToggles = {%WNL%%TAB%["%module%"] = %toggle%,~
 			END
 		BUT_ONLY
 	END
@@ -182,4 +188,22 @@ REQUIRE_PREDICATE MOD_IS_INSTALLED ~EEex.tp2~ 1 @1001 // Battle Sense requires E
 
 	LAF ZJ_BATTLESENSE_INSTALL_CORE END
 	COPY ~BattleSense/copy/thievinginfo~ ~override~
-	LAF ZJ_BATTLESENSE_ENABLE_MODULE STR_VAR module = ~ZJThfInf~ END
+	LAF ZJ_BATTLESENSE_ENABLE_MODULE STR_VAR
+		module = ~ZJThfInf~
+		toggle = ~{ ["optionID"] = "ZJThievingInfo_Enable", ["key"] = "Thieving Info", ["name"] = "ThievingInfo", ["popup"] = true }~
+	END
+
+/////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Turn Undead Info: Who turns undead and what it does to the undead in reach, and the area it covers  //
+/////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+BEGIN @110 LABEL ~ZJ-BattleSense-Turn-Undead-Info~ DESIGNATED 110
+REQUIRE_PREDICATE GAME_IS ~bgee bg2ee eet iwdee~ @1000 // Game not supported.
+REQUIRE_PREDICATE MOD_IS_INSTALLED ~EEex.tp2~ 1 @1001 // Battle Sense requires EEex to be installed first.
+
+	LAF ZJ_BATTLESENSE_INSTALL_CORE END
+	COPY ~BattleSense/copy/turnundeadinfo~ ~override~
+	LAF ZJ_BATTLESENSE_ENABLE_MODULE STR_VAR
+		module = ~ZJTrnInf~
+		toggle = ~{ ["optionID"] = "ZJTurnUndeadInfo_Enable", ["key"] = "Turn Undead Info", ["name"] = "TurnUndeadInfo", ["popup"] = true }~
+	END

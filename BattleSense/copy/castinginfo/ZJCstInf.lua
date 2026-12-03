@@ -17,9 +17,6 @@
 |   It also marks the area the spell / item will hit on the ground, (and the area of a spell button that is    |
 |   cast on the caster, like Chant), drawn by the shared area drawing, (ZJArea.lua).                           |
 |                                                                                                              |
-|   Hovering the Turn Undead button of the action bar shows who in the party turns undead, best first, and     |
-|   what the character whose button it is would do to the undead it can reach.                                 |
-|                                                                                                              |
 |   This is read-only: it never changes what the spell does.                                                   |
 +--------------------------------------------------------------------------------------------------------------+
 --]]
@@ -141,13 +138,6 @@ ZJCastingInfo_Private_ShowAreas = EEex_Options_Register("ZJCastingInfo_ShowAreas
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Casting Info Module: Show Areas" }),
 }))
 
-ZJCastingInfo_Private_ShowTurnUndead = EEex_Options_Register("ZJCastingInfo_ShowTurnUndead", EEex_Options_Option.new({
-	["default"]  = 1,
-	["type"]     = EEex_Options_ToggleType.new(),
-	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
-	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Casting Info Module: Show Turn Undead" }),
-}))
-
 -- The color of the areas, (and cones), one of the bar colors, (ZJBarCol.lua), so an area can match the "Cast Timer". No
 -- Off: "Show Areas" turns them off.
 ZJCastingInfo_Private_SpellAreaColor = ZJBarColors_RegisterColorOption("ZJCastingInfo_SpellAreaColor",
@@ -255,12 +245,6 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CastingInfo_TabTitle", fu
 			["optionID"]    = "ZJCastingInfo_ShowAreas",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowAreas",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowAreas_Description",
-			["widget"]      = EEex_Options_ToggleWidget.new(),
-		}),
-		EEex_Options_DisplayEntry.new({
-			["optionID"]    = "ZJCastingInfo_ShowTurnUndead",
-			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowTurnUndead",
-			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowTurnUndead_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
@@ -1867,15 +1851,11 @@ end
 -- The text of the panel for the creature under the cursor, or nil if this module has nothing to say about it
 function ZJCastingInfo_Private_GetText()
 
-	ZJCastingInfo_Private_HoveredTurnUndeadIndex = nil
-
 	if not ZJCastingInfo_Private_Enabled then return nil end
 
-	-- Only on the world screen, while a spell / item is waiting for a target, or over the Turn Undead button
+	-- Only on the world screen, while a spell / item is waiting for a target
 	if e:GetActiveEngine() ~= worldScreen then return nil end
-	if not ZJCastingInfo_Private_IsAimingAbility() then
-		return ZJCastingInfo_Private_GetTurnUndeadText()
-	end
+	if not ZJCastingInfo_Private_IsAimingAbility() then return nil end
 
 	-- The selected creature that is about to use something
 	local caster = nil
@@ -1907,293 +1887,6 @@ ZJPopup_AddPanel({
 	["getText"]      = ZJCastingInfo_Private_GetText,
 	["getFontPoint"] = function() return ZJCastingInfo_Private_FontPoint:get() end,
 })
-
------------------
--- Turn Undead --
------------------
-
--- Over the Turn Undead button of the action bar: who in the party turns undead, best first, and what the character
--- whose button it is would do to the undead it can reach. What the engine does, (read from Baldur.exe v2.6.6.0):
---
---   * The turning level is the TURNUNDEADLEVEL stat, (m_nTurnUndeadLevel). CGameSprite::ProcessEffectList() sets it to
---     CGameSprite::GetTurnUndeadLevel(): a paladin's level - 2, (at least 0), anyone else's priest level. Effects that
---     change the turning level, (of items, spells), are added to that.
---   * The button is disabled while GetTurnUndeadLevel() is below 1, (CInfButtonArray::UpdateButtons()).
---   * Every time the modal action fires, (CGameSprite::CheckModal()), every undead, (GENERAL = UNDEAD), within half the
---     character's sight, (ZJArea_GetModalRange()), that the character can see is tried, (CGameSprite::TryToTurn()),
---     unless it is immune to turning. With r a roll of 0 - 3 and L the undead's level, (LEVEL): a turning level of at
---     least L + r + 5 destroys it, (an evil character takes control of it instead), at least L + r turns it.
-
--- The classes, (CLASS.IDS), with a Turn Undead button => the level field of their cleric / paladin class, and the
--- levels GetTurnUndeadLevel() takes off. A druid gets a turning level too, (its priest level), but no button.
-ZJCastingInfo_Private_TurningClasses = {
-	[3]  = { ["level"] = "m_nLevel1", ["minus"] = 0, ["class"] = "Cleric"  }, -- Cleric
-	[6]  = { ["level"] = "m_nLevel1", ["minus"] = 2, ["class"] = "Paladin" }, -- Paladin
-	[8]  = { ["level"] = "m_nLevel2", ["minus"] = 0, ["class"] = "Cleric"  }, -- Fighter/Cleric
-	[14] = { ["level"] = "m_nLevel1", ["minus"] = 0, ["class"] = "Cleric"  }, -- Cleric/Mage
-	[15] = { ["level"] = "m_nLevel1", ["minus"] = 0, ["class"] = "Cleric"  }, -- Cleric/Thief
-	[17] = { ["level"] = "m_nLevel3", ["minus"] = 0, ["class"] = "Cleric"  }, -- Fighter/Mage/Cleric
-	[18] = { ["level"] = "m_nLevel1", ["minus"] = 0, ["class"] = "Cleric"  }, -- Cleric/Ranger
-}
-
--- The Inquisitor, (KIT.IDS), a paladin that "may not turn undead", (its kit description)
-ZJCastingInfo_Private_InquisitorKit = 0x4005
-
-ZJCastingInfo_Private_TurnUndeadButtonType = 13 -- EEex_Actionbar_ButtonType.TURN_UNDEAD
-ZJCastingInfo_Private_TurnUndeadMaxUndead = 8   -- Lines of undead, the rest are only counted
-ZJCastingInfo_Private_TitleColorStr = "^0xFF64D7FF" -- Like Spell Info's title
-
-ZJCastingInfo_Private_HoveredTurnUndeadIndex = nil -- The action bar button the popup is showing for, its tooltip is hidden
-ZJCastingInfo_Private_UndeadObjectType = nil -- CAIObjectType of "[ANYONE.UNDEAD]", parsed the first time it is needed
-
-ZJCastingInfo_Private_TurnUndeadText    = nil -- The panel's text, built again when the character changes, (and every so often)
-ZJCastingInfo_Private_TurnUndeadKey     = nil -- The character the text was last built for
-ZJCastingInfo_Private_TurnUndeadBuiltAt = 0
-ZJCastingInfo_Private_TurnUndeadRefreshInterval = 500 -- Milliseconds
-
--- Whether `sprite`'s kit is `kit`, (in either word of the kit, a wizard specialist keeps its kit in the low word)
-function ZJCastingInfo_Private_HasKit(sprite, kit)
-	local baseStats = sprite.m_baseStats
-	return baseStats.m_mageSpecialization == kit or baseStats.m_mageSpecUpperWord == kit
-end
-
--- What `sprite` turns undead with: { sprite, level, base, classLevel, class }, (level = its turning level, base = the
--- part that comes from its class), or nil if it has no Turn Undead button
-function ZJCastingInfo_Private_GetTurner(sprite)
-
-	local class = ZJCastingInfo_Private_TurningClasses[sprite.m_typeAI.m_Class]
-	if class == nil then return nil end
-	if class.class == "Paladin" and ZJCastingInfo_Private_HasKit(sprite, ZJCastingInfo_Private_InquisitorKit) then
-		return nil
-	end
-
-	local stats = sprite:getActiveStats()
-	local classLevel = stats[class.level] or 0
-	return {
-		["sprite"]     = sprite,
-		["level"]      = stats.m_nTurnUndeadLevel,
-		["base"]       = math.max(0, classLevel - class.minus),
-		["classLevel"] = classLevel,
-		["class"]      = class.class,
-	}
-end
-
--- The line of `turner`, "Branwen: level 7 (cleric 6, +1)", with a marker if it is the character whose button it is
-function ZJCastingInfo_Private_DescribeTurner(turner, isOwner)
-
-	local okName, name = pcall(function() return turner.sprite:getName() end)
-	name = okName and name or "?"
-	if isOwner then
-		name = ZJCastingInfo_Private_TitleColorStr..string.format(ZJCastingInfo_Private_T("TurnUndead_Owner"), name).."^-"
-	end
-
-	-- Its class level, and what effects add to it or take off
-	local details = string.format(ZJCastingInfo_Private_T("TurnUndead_"..turner.class), turner.classLevel)
-	local bonus = turner.level - turner.base
-	if bonus ~= 0 then
-		details = details..", "..ZJBarColors_ColorChange(string.format("%+d", bonus), bonus)
-	end
-
-	local line = string.format(ZJCastingInfo_Private_T("TurnUndead_Member"), name, turner.level, details)
-	if turner.base < 1 then
-		line = line.." "..ZJCastingInfo_Private_GreyColorStr..ZJCastingInfo_Private_T("TurnUndead_NotYet").."^-"
-	end
-	return line
-end
-
--- The chance in percent that the roll, (0 - 3), is at most `margin`
-function ZJCastingInfo_Private_TurnChance(margin)
-	return math.max(0, math.min(4, margin + 1)) * 25
-end
-
--- Whether `sprite` is evil, (ALIGNMEN.IDS 0x13, 0x23, 0x33): it takes control of the undead it would destroy
-function ZJCastingInfo_Private_IsEvil(sprite)
-	local alignment = sprite.m_typeAI.m_Alignment
-	return alignment == 0x13 or alignment == 0x23 or alignment == 0x33
-end
-
--- The line of the undead `undead` against `turningLevel`, "Skeleton (level 3): turned 75%, destroyed 25%", and its level
-function ZJCastingInfo_Private_DescribeUndead(undead, turningLevel, evil)
-
-	local okName, name = pcall(function() return undead:getName() end)
-	name = okName and name or "?"
-	local level = undead:getActiveStats().m_nLevel1
-
-	local result
-	-- TryToTurn() reads the immunity from m_derivedStats, (where the "immunity to turn undead" effect sets it)
-	if undead.m_derivedStats.m_bImmuneToTurnUndead ~= 0 then
-		result = ZJBarColors_WorseColorStr()..ZJCastingInfo_Private_T("TurnUndead_Immune").."^-"
-	else
-		local affected = ZJCastingInfo_Private_TurnChance(turningLevel - level)
-		local destroyed = ZJCastingInfo_Private_TurnChance(turningLevel - level - 5)
-		if affected == 0 then
-			result = ZJBarColors_WorseColorStr()..ZJCastingInfo_Private_T("TurnUndead_TooStrong").."^-"
-		else
-			local parts = {}
-			if affected > destroyed then
-				table.insert(parts, string.format(ZJCastingInfo_Private_T("TurnUndead_Turned"), affected - destroyed))
-			end
-			if destroyed > 0 then
-				local key = evil and "TurnUndead_Controlled" or "TurnUndead_Destroyed"
-				table.insert(parts, ZJBarColors_BetterColorStr()..string.format(ZJCastingInfo_Private_T(key), destroyed).."^-")
-			end
-			if affected < 100 then
-				table.insert(parts, ZJCastingInfo_Private_GreyColorStr
-					..string.format(ZJCastingInfo_Private_T("TurnUndead_Fails"), 100 - affected).."^-")
-			end
-			result = table.concat(parts, ", ")
-		end
-	end
-
-	return string.format(ZJCastingInfo_Private_T("TurnUndead_Undead"), name, level, result), level
-end
-
--- The undead that `sprite`'s turn undead would try: within its modal range and in its sight, (see CheckModal() above)
-function ZJCastingInfo_Private_GetUndeadInReach(sprite)
-
-	if ZJCastingInfo_Private_UndeadObjectType == nil then
-		-- Kept for the lifetime of the Lua state so the string isn't parsed every time
-		ZJCastingInfo_Private_UndeadObjectType = EEex_Object_ParseString("[ANYONE.UNDEAD]")
-	end
-
-	local undead = {}
-	sprite:forAllOfTypeInRange(ZJCastingInfo_Private_UndeadObjectType, ZJArea_GetModalRange(sprite), function(object)
-		if EEex_GameObject_IsSprite(object)
-			and not EEex_UDEqual(object, sprite)
-			and object.m_typeAI.m_General == 4 -- UNDEAD
-			and EEex_BAnd(object.m_baseStats.m_generalState, 0xFC0) == 0 -- Not dead
-		then
-			table.insert(undead, object)
-		end
-	end) -- Line of sight required, like the engine
-	return undead
-end
-
--- The panel's text for the Turn Undead button of `owner`
-function ZJCastingInfo_Private_BuildTurnUndeadText(owner)
-
-	local lines = { ZJCastingInfo_Private_TitleColorStr..ZJCastingInfo_Private_T("TurnUndead_Title").."^-" }
-
-	-- The party, best first, (in the order of the portraits when they are level)
-	local turners = {}
-	for portraitIndex = 0, 5 do
-		local sprite = EEex_Sprite_GetInPortrait(portraitIndex)
-		if EEex_GameObject_IsSprite(sprite) then
-			local ok, turner = pcall(ZJCastingInfo_Private_GetTurner, sprite)
-			if ok and turner ~= nil then
-				turner.order = portraitIndex
-				table.insert(turners, turner)
-			end
-		end
-	end
-	table.sort(turners, function(a, b)
-		if a.level ~= b.level then return a.level > b.level end
-		return a.order < b.order
-	end)
-
-	local turningLevel = nil
-	for _, turner in ipairs(turners) do
-		local isOwner = EEex_UDEqual(turner.sprite, owner)
-		if isOwner then turningLevel = turner.level end
-		table.insert(lines, ZJCastingInfo_Private_DescribeTurner(turner, isOwner))
-	end
-	-- A class this module doesn't know with a Turn Undead button, (a mod's), still has the stat
-	if turningLevel == nil then turningLevel = owner:getActiveStats().m_nTurnUndeadLevel end
-
-	local okName, ownerName = pcall(function() return owner:getName() end)
-	ownerName = okName and ownerName or "?"
-
-	-- The undead in reach of the button's character, weakest first
-	table.insert(lines, "")
-	local undead = ZJCastingInfo_Private_GetUndeadInReach(owner)
-	if #undead == 0 then
-		table.insert(lines, ZJCastingInfo_Private_GreyColorStr
-			..string.format(ZJCastingInfo_Private_T("TurnUndead_NoUndead"), ownerName).."^-")
-		return table.concat(lines, "\n")
-	end
-
-	local evil = ZJCastingInfo_Private_IsEvil(owner)
-	local entries = {}
-	for _, sprite in ipairs(undead) do
-		local ok, line, level = pcall(ZJCastingInfo_Private_DescribeUndead, sprite, turningLevel, evil)
-		if ok then table.insert(entries, { ["line"] = line, ["level"] = level }) end
-	end
-	table.sort(entries, function(a, b)
-		if a.level ~= b.level then return a.level < b.level end
-		return a.line < b.line
-	end)
-
-	table.insert(lines, string.format(ZJCastingInfo_Private_T("TurnUndead_UndeadTitle"), ownerName))
-	local shown = math.min(#entries, ZJCastingInfo_Private_TurnUndeadMaxUndead)
-	for i = 1, shown do
-		table.insert(lines, entries[i].line)
-	end
-	if #entries > shown then
-		table.insert(lines, ZJCastingInfo_Private_GreyColorStr
-			..string.format(ZJCastingInfo_Private_T("TurnUndead_More"), #entries - shown).."^-")
-	end
-	table.insert(lines, ZJCastingInfo_Private_GreyColorStr..ZJCastingInfo_Private_T("TurnUndead_EachTry").."^-")
-
-	return table.concat(lines, "\n")
-end
-
--- The Turn Undead button of the action bar under the cursor: its area, (x, y, w, h), and its index, or nil
-function ZJCastingInfo_Private_FindHoveredTurnUndead()
-
-	if not Infinity_IsMenuOnStack(ZJCastingInfo_Private_ActionbarMenuName) then return nil end
-
-	for _, button in ipairs(ZJCastingInfo_Private_GetActionbarButtons()) do
-		local x, y, w, h = button.item:getArea()
-		if EEex_Menu_IsCursorWithinRect(x, y, w, h) then
-			local buttonType = EEex_Actionbar_GetArray().m_buttonTypes:get(button.index)
-			if buttonType ~= ZJCastingInfo_Private_TurnUndeadButtonType then return nil end
-			return { x, y, w, h }, button.index
-		end
-	end
-
-	return nil
-end
-
--- The text of the panel over the Turn Undead button, and the button to put it above, or nil
-function ZJCastingInfo_Private_GetTurnUndeadText()
-
-	if ZJCastingInfo_Private_ShowTurnUndead:get() == 0 then return nil end
-
-	local area, index = ZJCastingInfo_Private_FindHoveredTurnUndead()
-	if area == nil then return nil end
-
-	local owner = EEex_Sprite_GetSelected()
-	if not EEex_GameObject_IsSprite(owner) then return nil end
-
-	local curTick = Infinity_GetClockTicks()
-	if owner.m_id ~= ZJCastingInfo_Private_TurnUndeadKey
-		or curTick - ZJCastingInfo_Private_TurnUndeadBuiltAt >= ZJCastingInfo_Private_TurnUndeadRefreshInterval
-	then
-		ZJCastingInfo_Private_TurnUndeadText = ZJCastingInfo_Private_BuildTurnUndeadText(owner)
-		ZJCastingInfo_Private_TurnUndeadKey = owner.m_id
-		ZJCastingInfo_Private_TurnUndeadBuiltAt = curTick
-	end
-
-	ZJCastingInfo_Private_HoveredTurnUndeadIndex = index
-	return ZJCastingInfo_Private_TurnUndeadText, { ["above"] = area }
-end
-
--- The button's own tooltip, ("Turn Undead"), would sit under the popup. UI.menu defines getActionBarTooltip() each time
--- it loads, so it is wrapped again every time, (Spell Info wraps it too, for the quick spell slots).
-function ZJCastingInfo_Private_WrapActionBarTooltip()
-
-	local original = getActionBarTooltip
-	if type(original) ~= "function" or original == ZJCastingInfo_Private_ActionBarTooltipWrapper then return end
-
-	ZJCastingInfo_Private_ActionBarTooltipWrapper = function(index, ...)
-		if ZJCastingInfo_Private_HoveredTurnUndeadIndex == index and ZJCastingInfo_IsOpen() then
-			return ""
-		end
-		return original(index, ...)
-	end
-
-	getActionBarTooltip = ZJCastingInfo_Private_ActionBarTooltipWrapper
-end
 
 -----------
 -- Areas --
@@ -2543,5 +2236,4 @@ ZJArea_AddAreaProvider({
 EEex_Menu_AddMainFileLoadedListener(function()
 	-- The UI was (re)loaded, its items are new
 	ZJCastingInfo_Private_ActionbarButtons = nil
-	ZJCastingInfo_Private_WrapActionBarTooltip()
 end)
