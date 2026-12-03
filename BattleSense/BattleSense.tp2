@@ -1,6 +1,7 @@
 BACKUP ~weidu_external/BattleSense/backup~
 AUTHOR ~JasZy, https://github.com/JasZy~
 VERSION ~v0.4.0~
+README ~BattleSense/readme-BattleSense.html~
 
 ///////////////
 // Functions //

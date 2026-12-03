@@ -263,7 +263,7 @@ BattleSense/
   language/                Installer strings
   copy/core/               Installed with every component: startup file, strings, the shared popup and engine helpers
   copy/<component>/        One folder per component, (creatureinfo, timer, combatlog, iteminfo, ...)
-tools/                     Scripts that build the BAM files
+tools/                     Scripts that build the BAM files and the installer's readme
 docs/                      Screenshots and the forum announcement
 ```
 

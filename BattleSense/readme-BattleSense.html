@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Battle Sense</title>
+<style>
+	body { font-family: Segoe UI, Arial, sans-serif; font-size: 15px; line-height: 1.55; max-width: 900px; margin: 24px auto; padding: 0 20px; color: #1f2328; background: #fff; }
+	h1, h2 { border-bottom: 1px solid #d8dee4; padding-bottom: 6px; }
+	h2 { margin-top: 36px; }
+	h3 { margin-top: 28px; }
+	img { max-width: 100%; border: 1px solid #d8dee4; }
+	table { border-collapse: collapse; margin: 12px 0; }
+	th, td { border: 1px solid #d0d7de; padding: 6px 12px; text-align: left; vertical-align: top; }
+	th { background: #f6f8fa; }
+	code { background: #eff1f3; padding: 1px 5px; border-radius: 4px; font-size: 90%; }
+	pre { background: #f6f8fa; padding: 12px 16px; overflow-x: auto; font-size: 13px; }
+	a { color: #0969da; }
+</style>
+</head>
+<body>
+<h1 id="battle-sense">Battle Sense</h1>
+<p>A WeiDU mod for the Infinity Engine Enhanced Editions that shows the numbers the game works out but keeps hidden. It shows the roll each character needs to hit, the damage after resistances, how far along a spell or attack round is, and why a spell or weapon did nothing. It also shows your chance to pick a lock, a pocket or a store before you try.</p>
+<p>Battle Sense doesn't change any rule. It reads the game's own values and puts them on screen. It is built on <a href="https://github.com/Bubb13/EEex">EEex</a> and requires it.</p>
+<p><img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/general-overview-in-combat.jpg" alt="Creature Info in a fight"></p>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li>Baldur's Gate: Enhanced Edition, Baldur's Gate II: Enhanced Edition, EET or Icewind Dale: Enhanced Edition</li>
+<li>EEex v1.3.1, installed <strong>before</strong> Battle Sense</li>
+<li>The game started with <code>InfinityLoader.exe</code>, as with any EEex mod</li>
+</ul>
+<h2 id="installation">Installation</h2>
+<ol>
+<li>Install EEex.</li>
+<li>Extract this mod so that the <code>BattleSense</code> folder and <code>setup-BattleSense.exe</code> are in your game folder.</li>
+<li>Run <code>setup-BattleSense.exe</code> and pick the components you want. Each one can be installed on its own.</li>
+</ol>
+<h2 id="popups">Popups</h2>
+<p>Most components show their information in a popup. Hover what you want to know about and it opens. Holding the <strong>Popup Key</strong> (Left Ctrl by default) hides it.</p>
+<p>If you would rather keep the screen clear, turn off &quot;Show popups automatically&quot;. The popups then open only while you hold the key.</p>
+<h2 id="settings">Settings</h2>
+<p>All settings are in the game under <strong>Options &gt; EEex Options</strong>:</p>
+<ul>
+<li><strong>Battle Sense Modules</strong> has the Popup Key (left or right Ctrl, Alt or Shift), &quot;Show popups automatically&quot;, and the shared <strong>Good Color</strong> and <strong>Bad Color</strong> (green and red by default) that every component uses for better and worse. It also switches each installed component on or off. A component you switch off isn't loaded the next time the game starts, so switching it back on takes a restart.</li>
+<li><strong>Battle Sense: ...</strong> tabs hold each component's own settings.</li>
+</ul>
+<p><img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/general-settings-modules-tab.jpg" alt="The Battle Sense Modules tab"></p>
+<h2 id="components">Components</h2>
+<table>
+<tr><th>Component</th><th>What it shows</th></tr>
+<tr><td><a href="#creature-info">Creature Info</a></td><td>To-hit rolls, damage, resistances and spells when you hover a creature</td></tr>
+<tr><td><a href="#timer">Timer</a></td><td>Casting, attack round and other bars, and resistance rings, beside the portraits</td></tr>
+<tr><td><a href="#combat-log">Combat Log</a></td><td>Log lines explaining effects ending, immunities, ineffective weapons and thieving outcomes</td></tr>
+<tr><td><a href="#item-info">Item Info</a></td><td>An item's properties and how equipping or using it changes the character</td></tr>
+<tr><td><a href="#casting-info">Casting Info</a></td><td>What a spell will do to the creature you are about to target, and the area it will hit</td></tr>
+<tr><td><a href="#spell-info">Spell Info</a></td><td>A spell's casting time, duration and saves, and who in the party can cast it and how often today</td></tr>
+<tr><td><a href="#ability-info">Ability Info</a></td><td>What an ability score gives, at character creation</td></tr>
+<tr><td><a href="#proficiency-info">Proficiency Info</a></td><td>What proficiency points give, at character creation and level up</td></tr>
+<tr><td><a href="#container-info">Container Info</a></td><td>Container outlines colored by whether you can open them, or are empty</td></tr>
+<tr><td><a href="#lock-info">Lock Info</a></td><td>Lock and trap difficulty, and each character's chance to pick, force or disarm</td></tr>
+<tr><td><a href="#thieving-info">Thieving Info</a></td><td>The chance of each thieving skill before you use it</td></tr>
+</table>
+<h3 id="creature-info">Creature Info</h3>
+<p>Hover an enemy, or a neutral creature with the attack cursor. The popup shows the creature's THAC0 and damage at the top left, its armor class, mirror images, stoneskins and the spells affecting it at the top right. Below that is a row for each selected character:</p>
+<ul>
+<li>The roll they need to hit (or the chance as a percentage, or both: <code>14+ (35%)</code>), with their weapon's damage type as an icon</li>
+<li>Their damage per hit and extra on-hit damage, with the creature's resistance to each</li>
+<li><code>Immune</code> when the creature can't be hurt by that weapon</li>
+<li>How far they have to walk before they can attack, when out of reach: <code>walk 13</code></li>
+<li>A bar for their attack round or spell casting</li>
+</ul>
+<p>The left column is the other direction: the creature's THAC0 and damage, and the roll it needs to hit each of your characters.</p>
+<p>The ground the creature's weapon reaches is shaded. A ranged attack gets a to-hit penalty for distance (−8 up close, none up to 32 squares, −2 up to 64, −5 beyond), so its reach is shaded in bands: the bigger the penalty, the closer to the Good Color on an enemy, and to the Bad Color on your own side.</p>
+<p>The top also lists the creature's lasting conditions and resistances from items and innate abilities, with where they come from: <code>Free Action: Ring of Free Action</code>.</p>
+<p>Hovering a party member or ally opens a compact popup that lists who they are fighting. Outside a fight it shows the character on their own: weapon damage, timers, and the spells on them with the time left.</p>
+<p><img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/creature-info-resistances.jpg" alt="Creature Info on a skeleton"></p>
+<p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/general-overview-in-combat.jpg">in a fight</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/creature-info-mirror-images-and-spells.jpg">mirror images and casting</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/creature-info-weapon-immunity.jpg">immune to a weapon</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/creature-info-ranged-penalty-bands.jpg">ranged penalty bands</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/attack-info-mulahey.jpg">a creature under a spell</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/creature-info-settings.jpg">settings</a></p>
+<p>This is an extended version of EEex's own &quot;Attack Info&quot; module and replaces it.</p>
+<h3 id="timer">Timer</h3>
+<p>Indicators beside the party portraits:</p>
+<ul>
+<li><strong>Casting</strong> (cyan): the time before the character can cast again, with a marker where the spell is released</li>
+<li><strong>Attack round</strong> (orange): with a marker for every attack roll</li>
+<li><strong>Modal action</strong> (red) and <strong>contingency</strong> (green)</li>
+<li><strong>Resistance rings</strong>: one for every element the character resists and for magic resistance. The filled part is the percentage.</li>
+</ul>
+<p>Each color can be changed, or set to Off to hide that bar.</p>
+<p><img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/timer-attack-round-bars.jpg" alt="Attack round bars and resistance rings"> <img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/timer-cast-bars.jpg" alt="Casting bars"></p>
+<p><em>Attack round bars (set to red here) and resistance rings, and casting bars.</em></p>
+<p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/timer-settings.jpg">settings</a></p>
+<p>This is an extended version of EEex's own &quot;Timer&quot; module and replaces it.</p>
+<h3 id="combat-log">Combat Log</h3>
+<p>Extra lines in the combat log that explain what the game leaves out:</p>
+<ul>
+<li>Spells and conditions ending: <code>Edwin- Mirror Image wore off</code>, <code>Viconia- Haste ended</code></li>
+<li>Failed saving throws: <code>Gnoll- Failed save vs. Spell against Sleep</code></li>
+<li>Why a spell did nothing: <code>Werewolf- Unaffected by Sleep: level 7 is above the limit of 4</code></li>
+<li>Why a weapon is ineffective: <code>Montaron- Arrow is ineffective against Werewolf: it requires a magical weapon</code></li>
+<li>How picking a pocket, stealing from a store or setting a snare went, and the chance it had: <code>Grabbyhands- Stole Lynx Eye Gem from Phlydia (81% chance)</code></li>
+</ul>
+<p>By default lines are only added when your party is involved.</p>
+<p><img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/combat-log-unaffected-by-spell.jpg" alt="Combat log explaining Sleep"></p>
+<p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/combat-log-effects-ended.jpg">effects ending</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/combat-log-immune-to-sleep.jpg">immune to Sleep</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/combat-log-ineffective-weapon.jpg">ineffective weapon</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/combat-log-pickpocket-stole.jpg">pocket picked</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/combat-log-pickpocket-failed.jpg">pickpocket failed</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/combat-log-settings.jpg">settings</a></p>
+<h3 id="item-info">Item Info</h3>
+<p>Hover an item in a store, an opened container, the quick loot bar or the inventory. The popup shows the item's properties (the &quot;STATISTICS&quot; part of its description). Below them it shows how the selected character's stats would change if they equipped it in place of what they have now: <code>THAC0: 7 -&gt; 9 (+2)</code>. On the inventory screen this is the character the screen shows.</p>
+<ul>
+<li>If the character can't use the item, the popup says &quot;Not usable&quot;.</li>
+<li>An unidentified item shows the lore needed to identify it and the party member with the most lore: <code>Lore to identify: 30 (Xzar has 27)</code>. The line is green when that is enough and red when it isn't.</li>
+<li>A potion, or any item used on its owner, shows what using it would do: <code>Hit Points: 32/75 -&gt; 41/75 (+9)</code>, the effects it gives and how long they last. This also works on the quick item slots of the action bar.</li>
+<li>An item that casts a spell (a scroll, a wand) shows the caster level it casts at and the saving throws the spell allows: <code>Save vs. Spell +2</code>. A bonus for the target is red, a penalty green.</li>
+<li>A spell scroll also lists each party member who casts that kind of spell: whether they know it, can learn it (with their chance, including a specialist's +15% / -15%), from which class level they can, or why they never can, with their caster level and the save the spell gets when they cast it. Those who know it also show how many times they can still cast it today: <code>1/3 usable today</code> (a sorcerer: the slots of that level left). A specialist of the spell's school has their name in green.</li>
+</ul>
+<p><img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/item-info-store-compare.jpg" alt="Item Info comparing a sword in a store"></p>
+<p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/item-info-scroll-party.jpg">spell scroll and the party</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/item-info-potion-quick-slot.jpg">potion in a quick slot</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/item-info-unidentified-enough-lore.jpg">enough lore to identify</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/item-info-unidentified-not-enough-lore.jpg">not enough lore</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/item-info-settings.jpg">settings</a></p>
+<h3 id="casting-info">Casting Info</h3>
+<p>Pick a spell, wand, scroll or throwable potion, then hover the creature you want to target. Before you click, the popup shows:</p>
+<ul>
+<li>The distance to the creature, the spell's range, and how far out of range it is</li>
+<li>The creature's magic resistance, or that the spell ignores it</li>
+<li>The saving throw it gets, and the roll it needs to save</li>
+<li>The damage per element, with the creature's resistance to each</li>
+<li>Why it would be unaffected: an immunity, the spell's own exclusions (Command doesn't affect elves), or a level limit</li>
+</ul>
+<p>The area the spell will hit is drawn on the ground, including cones.</p>
+<p><img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-immune.jpg" alt="Casting Info: a skeleton immune to Sleep"></p>
+<p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-level-limit.jpg">level limit</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-race-excluded-and-magic-resistance.jpg">race exclusion and magic resistance</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-out-of-range.jpg">out of range</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-find-traps-area.jpg">Find Traps area</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-settings.jpg">settings</a></p>
+<h3 id="spell-info">Spell Info</h3>
+<p>Hover a spell in the wizard or priest spellbook, in a quick spell slot of the action bar, or in <a href="https://github.com/Bubb13/Bubbs-Spell-Menu-Extended">Bubb's Spell Menu</a>. The popup shows:</p>
+<ul>
+<li>Its school, green when it is the character's specialist school</li>
+<li>Its casting time, and its duration at the character's caster level: <code>Duration 8 rounds</code></li>
+<li>The character's caster level for it, and the saving throws it allows with their total bonus or penalty, including a specialist's -2 for their own school: <code>Save vs. Death -3</code></li>
+<li>The same party list as a spell scroll: who knows the spell and how many times they can still cast it today (<code>6/7 usable today</code>), who can learn it, from which level, or why they never can</li>
+</ul>
+<p>The casting time and duration and the party list can each be switched off, and so can each place the popup opens. The save bonus can be shown as the roll, as a percentage (<code>-15%</code>), or both.</p>
+<p><img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/spell-info-spellbook-specialist-school.jpg" alt="Spell Info in the spellbook"></p>
+<p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/spell-info-spellbook-save-penalty.jpg">quick spell slot, save penalty</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/spell-info-bubbs-spell-menu.jpg">Bubb's Spell Menu</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/spell-info-settings.jpg">settings</a></p>
+<h3 id="ability-info">Ability Info</h3>
+<p>On the abilities screen of character creation, hover an ability to see what the current score gives a character of that class:</p>
+<ul>
+<li><strong>Strength</strong>: to-hit and damage bonus, weight allowance, bend bars / lift gates</li>
+<li><strong>Dexterity</strong>: armor class, missile to-hit bonus, thieving skills</li>
+<li><strong>Constitution</strong>: hit points per level, hours before fatigue</li>
+<li><strong>Intelligence</strong>: chance to learn spells, spells per level (wizards and bards), lore</li>
+<li><strong>Wisdom</strong>: bonus priest spells (priests, paladins and rangers), lore</li>
+<li><strong>Charisma</strong>: store prices</li>
+</ul>
+<p>The popup follows the score as you reroll or change it. Below that it shows what one point less and one point more would change, in green when it is better and red when it is worse.</p>
+<p><img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/ability-info-strength.jpg" alt="Ability Info for Strength"></p>
+<p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/ability-info-settings.jpg">settings</a></p>
+<h3 id="proficiency-info">Proficiency Info</h3>
+<p>On the proficiencies screen, at character creation and level up, hover a weapon proficiency or fighting style to see what its points give now:</p>
+<ul>
+<li><strong>A weapon</strong>: to-hit and damage bonus, speed factor, and extra attacks per round. With no points it shows the class's penalty for using it.</li>
+<li><strong>A fighting style</strong>: main hand and off-hand to-hit and damage, armor class, speed factor and critical hit range</li>
+</ul>
+<p>Like Ability Info, it shows what one point less and the next point would change. The values come from the game's tables, so mods that change proficiencies are followed.</p>
+<p><img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/proficiency-info-large-sword.jpg" alt="Proficiency Info for Large Sword"></p>
+<p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/proficiency-info-settings.jpg">settings</a></p>
+<h3 id="container-info">Container Info</h3>
+<p>Colors container outlines so you can see at a glance which ones are worth a visit:</p>
+<ul>
+<li><strong>Locked</strong>: green when a selected character has any chance to pick or force the lock, red when nobody has</li>
+<li><strong>Empty</strong>: gray, as EEex's Empty Container module does. This replaces that module.</li>
+</ul>
+<p>Each part can be switched off, and the empty color can be changed.</p>
+<p><img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/container-info-locked-green-red.jpg" alt="Locked containers in green and red"></p>
+<p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/container-info-settings.jpg">settings</a></p>
+<h3 id="lock-info">Lock Info</h3>
+<p>Hover a locked container or door to see its lock difficulty and each selected character's chance to pick it (with Open Locks) or force it (with their Strength). Each chance is followed by the character's skill, so you can see how far off they are: <code>Montaron: pick 40% (25 + d10)</code>.</p>
+<p>A trap you have found, on a container, a door or the floor, shows its difficulty and the chance to disarm it. Traps you haven't found are never mentioned.</p>
+<p>The pick chance, the force chance, the traps and the skills can each be switched off. Without a thief in the party, switch off the pick chance. With &quot;Best Character Only&quot;, only the selected character with the best chance is listed, for picking, forcing and disarming each.</p>
+<p><img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/lock-info-pick-and-force.jpg" alt="Lock Info on a chest"></p>
+<p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/lock-info-no-chance.jpg">no chance</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/lock-info-floor-trap.jpg">floor trap</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/lock-info-settings.jpg">settings</a></p>
+<h3 id="thieving-info">Thieving Info</h3>
+<p>The chances of the thieving skills, before you use them:</p>
+<ul>
+<li><strong>Pick Pockets</strong>: hover a creature with the thieving cursor to see each selected character's chance and which slots their skill reaches. It also says whether a failure turns the creature hostile.</li>
+<li><strong>Set Snare</strong>: while the snare waits for its spot, the chance to set it, and whether a failure can hurt the thief</li>
+<li><strong>Hide in Shadows</strong>: hover the Stealth button to see the chance in the dark and in daylight</li>
+<li><strong>Find Traps</strong>: hover the Find Traps button to see the trap difficulty the skill finds</li>
+<li><strong>Steal</strong>: hover a store's Steal button to see the chance to steal from that store</li>
+</ul>
+<p>The game doesn't let you hide or set a snare while an enemy can see you, and the popup says when that is the case.</p>
+<p>A failed pickpocket or theft turns the victim hostile, and a failed snare can hurt the thief, so one failure counts. Their chances are in the &quot;Bad Color&quot; up to 50%, and from there blend into the &quot;Good Color&quot; at 100%. Hiding can be tried again, so any chance above 0% is in the &quot;Good Color&quot;.</p>
+<p>Each skill can be switched off, and so can the reachable slots of Pick Pockets and the coloring of the chances.</p>
+<p>The rules come from the community's tests of the 2.6 engine in &quot;A Guide to Thieving Abilities&quot; on the Beamdog forums.</p>
+<p><img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-pick-pockets.jpg" alt="Thieving Info for Pick Pockets"></p>
+<p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-set-snare.jpg">Set Snare</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-stealth.jpg">Stealth</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-find-traps.jpg">Find Traps</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-steal-from-store.jpg">Steal in a store</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-settings.jpg">settings</a></p>
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li><strong>EEex's own modules are switched off.</strong> Creature Info, Timer and Container Info replace EEex's Attack Info, Timer and Empty Container modules. Battle Sense turns those off so nothing is drawn twice. If you uninstall Battle Sense, turn them back on under Options &gt; EEex Options &gt; Modules.</li>
+<li><strong>Battle Sense has its own settings.</strong> Settings you changed for EEex's Attack Info or Timer module are not carried over.</li>
+<li><strong>The Combat Log component changes save games.</strong> To see why a spell did nothing, it adds a hidden effect to every creature, and that effect is saved with the creature. Keep the component installed for saves made with it.</li>
+<li><strong>Errors show in the combat log.</strong> A line that starts with <code>[Battle Sense]</code> is an error. Please report it, with a screenshot if you can.</li>
+</ul>
+<h2 id="compatibility">Compatibility</h2>
+<p>Battle Sense only adds files with the <code>ZJ</code> prefix to the override folder. It doesn't change any file that belongs to the game, EEex or another mod.</p>
+<h2 id="credits">Credits</h2>
+<ul>
+<li><a href="https://github.com/Bubb13">Bubb</a>, for EEex, and for the Attack Info and Timer modules that the Creature Info and Timer components started from</li>
+<li>JasZy, for Battle Sense</li>
+</ul>
+<h2 id="for-developers">For developers</h2>
+<pre>BattleSense/
+  BattleSense.tp2          The installer
+  language/                Installer strings
+  copy/core/               Installed with every component: startup file, strings, the shared popup and engine helpers
+  copy/&lt;component&gt;/        One folder per component, (creatureinfo, timer, combatlog, iteminfo, ...)
+tools/                     Scripts that build the BAM files and the installer's readme
+docs/                      Screenshots and the forum announcement</pre>
+<ul>
+<li><code>M_ZJBSen.lua</code> is run by the engine during startup and starts the installed modules.</li>
+<li><code>ZJ-en_US.lua</code> holds the English strings. A translation goes in a file named after the game's language code, for example <code>ZJ-de_DE.lua</code>, and only needs the strings it translates.</li>
+<li><code>ZJPopup.lua</code> holds the one popup the modules share, and its key. Each module adds a panel with <code>ZJPopup_AddPanel()</code>. The panels are asked in order of priority whether they have something to say about what is under the cursor, and the first one that does fills the popup. A text panel is shown in the popup's box of text (<code>ZJPopup.menu</code>). A panel that draws itself, like Creature Info, opens its own menu.</li>
+<li><code>ZJSprite.lua</code> holds the functions that read the engine's casting and attack round state, and the thieving and lock chances that several modules share. They are also available as methods on <code>CGameSprite</code>, prefixed with <code>zj</code>.</li>
+</ul>
+</body>
+</html>
