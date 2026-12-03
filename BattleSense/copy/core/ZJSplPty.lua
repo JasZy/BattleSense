@@ -219,6 +219,46 @@ function ZJSpellParty_Private_Knows(sprite, spell)
 	return false
 end
 
+-- [resref] = the spell's name, trimmed and in lower case, or false if it has none. Names don't change during a game.
+ZJSpellParty_Private_NameKeys = {}
+
+function ZJSpellParty_Private_GetNameKey(resref)
+	local key = ZJSpellParty_Private_NameKeys[resref]
+	if key == nil then
+		local spell = ZJSpellParty_GetSpell(resref)
+		key = spell ~= nil and ZJSpellParty_Private_Trim(spell.name):lower() or ""
+		if key == "" then key = false end
+		ZJSpellParty_Private_NameKeys[resref] = key
+	end
+	return key
+end
+
+-- The spell of the other list, (a priest spell for a wizard spell, and the other way around), with the same name as
+-- `spell` that `sprite` knows, or nil. Animate Dead, Dispel Magic, Protection From Evil, ... are a wizard spell and a
+-- priest spell, two different files, often of different levels: they are paired by their name.
+function ZJSpellParty_Private_FindOtherListSpell(sprite, spell)
+
+	local nameKey = ZJSpellParty_Private_GetNameKey(spell.resref)
+	if not nameKey then return nil end
+
+	local iterator
+	if spell.type == 1 then
+		iterator = sprite:getKnownPriestSpellsIterator(1, 7)
+	elseif spell.type == 2 then
+		iterator = sprite:getKnownMageSpellsIterator(1, 9)
+	else
+		return nil
+	end
+
+	for _, _, resref in iterator do
+		resref = resref:upper()
+		if ZJSpellParty_Private_GetNameKey(resref) == nameKey then
+			return ZJSpellParty_GetSpell(resref)
+		end
+	end
+	return nil
+end
+
 -- Whether the spell's exclusion flags keep it from a creature of `alignment`, (ALIGNMEN.IDS: 0x11 = lawful good ...
 -- 0x33 = chaotic evil)
 function ZJSpellParty_Private_IsAlignmentExcluded(exclusion, alignment)
@@ -632,45 +672,57 @@ function ZJSpellParty_GetPartyLines(resref, saveDisplayType)
 		["never"] = worse,
 	}
 
+	-- The line of `sprite` about `lineSpell`, (the spell hovered, or the one of the other list with its name)
+	local function addLine(sprite, lineSpell, status, text)
+
+		local okName, name = pcall(function() return sprite:getName() end)
+		name = okName and name or "?"
+
+		-- A specialist of the spell's school: the name in the "Good" color
+		local okSchool, specialistSchool = pcall(ZJSpellParty_Private_GetSpecialistSchool, sprite)
+		if lineSpell.type == 1 and okSchool and specialistSchool == lineSpell.school then
+			name = better..name..ZJSpellParty_ColorEndStr
+		end
+
+		-- The caster level and the saves only matter to those who can cast it, (or soon can)
+		-- Edwin (caster level 5): knows it, save vs. Spell 0
+		local who, saves = name, ""
+		if status == "knows" or status == "learn" then
+			local casterLevel = ZJSpellParty_Private_GetCasterLevel(sprite, lineSpell)
+			if casterLevel ~= nil then
+				who = string.format("%s (%s)", name, string.format(ZJSpellParty_Private_T("CasterLevel"), casterLevel))
+			end
+			local okSaves, saveText = pcall(ZJSpellParty_Private_GetCasterSaveText, sprite, lineSpell, casterLevel or 1, saveDisplayType)
+			if okSaves and saveText ~= nil then
+				saves = ", "..saveText
+			end
+		end
+
+		-- How many times they can still cast it today: Edwin: knows it, 1/3 usable today
+		local prepared = ""
+		if status == "knows" then
+			local memorizedText = ZJSpellParty_Private_GetMemorizedText(sprite, lineSpell)
+			if memorizedText ~= nil then prepared = ", "..memorizedText end
+		end
+
+		local color = colors[status]
+		table.insert(lines, string.format("%s: %s%s%s%s%s", who, color, text,
+			color ~= "" and ZJSpellParty_ColorEndStr or "", prepared, saves))
+	end
+
 	for _, sprite in ipairs(ZJSpellParty_Private_GetParty()) do
 
 		local ok, status, text = pcall(ZJSpellParty_Private_GetStatus, sprite, spell)
-
 		if ok and status ~= nil then
+			addLine(sprite, spell, status, text)
+		end
 
-			local okName, name = pcall(function() return sprite:getName() end)
-			name = okName and name or "?"
-
-			-- A specialist of the spell's school: the name in the "Good" color
-			local okSchool, specialistSchool = pcall(ZJSpellParty_Private_GetSpecialistSchool, sprite)
-			if spell.type == 1 and okSchool and specialistSchool == spell.school then
-				name = better..name..ZJSpellParty_ColorEndStr
-			end
-
-			-- The caster level and the saves only matter to those who can cast it, (or soon can)
-			-- Edwin (caster level 5): knows it, save vs. Spell 0
-			local who, saves = name, ""
-			if status == "knows" or status == "learn" then
-				local casterLevel = ZJSpellParty_Private_GetCasterLevel(sprite, spell)
-				if casterLevel ~= nil then
-					who = string.format("%s (%s)", name, string.format(ZJSpellParty_Private_T("CasterLevel"), casterLevel))
-				end
-				local okSaves, saveText = pcall(ZJSpellParty_Private_GetCasterSaveText, sprite, spell, casterLevel or 1, saveDisplayType)
-				if okSaves and saveText ~= nil then
-					saves = ", "..saveText
-				end
-			end
-
-			-- How many times they can still cast it today: Edwin: knows it, 1/3 usable today
-			local prepared = ""
-			if status == "knows" then
-				local memorizedText = ZJSpellParty_Private_GetMemorizedText(sprite, spell)
-				if memorizedText ~= nil then prepared = ", "..memorizedText end
-			end
-
-			local color = colors[status]
-			table.insert(lines, string.format("%s: %s%s%s%s%s", who, color, text,
-				color ~= "" and ZJSpellParty_ColorEndStr or "", prepared, saves))
+		-- The spell of the same name from the other list, below: a cleric who knows Animate Dead as a priest spell, on
+		-- the wizard spell's scroll. Aerie (caster level 9): knows it as a priest spell, 2/2 usable today
+		local okOther, other = pcall(ZJSpellParty_Private_FindOtherListSpell, sprite, spell)
+		if okOther and other ~= nil then
+			addLine(sprite, other, "knows",
+				ZJSpellParty_Private_T(other.type == 1 and "KnowsAsWizard" or "KnowsAsPriest"))
 		end
 	end
 
