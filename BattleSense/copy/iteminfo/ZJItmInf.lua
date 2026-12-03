@@ -2744,16 +2744,16 @@ end
 ZJItemInfo_Private_ContainerStoreType = 5 -- STO type of a bag, (a gem bag, a scroll case, a Bag of Holding)
 
 -- For a bag, (an item with a container .STO of the same name), how full it is: "Holds 7 of 15 items", (the "Bad" color
--- when it is full), or "Holds 7 items, no limit" for one with a capacity of 0. nil for any other item. Each row of the
--- bag's window is an item, (a stack of potions is one).
+-- when it is full), or "Holds 7 items, no limit" for one with a capacity of 0. nil for any other item. The capacity
+-- counts each item, so a row of the bag's window counts as many as it has in stock, ("Gold Ring (3)" is 3).
 function ZJItemInfo_Private_GetContainerLine(resref)
 
 	local store = EEex_Resource_Demand(resref, "STO")
 	if store == nil or store.m_nStoreType ~= ZJItemInfo_Private_ContainerStoreType then return nil end
 
 	local count = 0
-	for _ in store:getItemsIterator() do
-		count = count + 1
+	for item in store:getItemsIterator() do
+		count = count + math.max(item.m_nInStock, 1)
 	end
 
 	local capacity = store.m_nMaxItems
