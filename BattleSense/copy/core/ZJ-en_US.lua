@@ -855,6 +855,8 @@ uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_LoreNeededPartyBest"] = "Lore to i
 uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_IfEquipped"]          = "If %s equips this:"
 uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_IfEquippedReplacing"] = "If %s equips this instead of %s:"
 uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_NotUsable"]           = "Not usable by %s"
+uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_Container"]           = "Holds %d of %d items"
+uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_ContainerNoLimit"]    = "Holds %d items, no limit"
 
 uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_Stat_ArmorClass"]         = "Armor Class"
 uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_Stat_ArmorClassCrushing"] = "Armor Class vs. crushing"

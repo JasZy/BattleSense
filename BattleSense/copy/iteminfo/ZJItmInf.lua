@@ -2741,6 +2741,33 @@ function ZJItemInfo_Private_GetUnidentifiedText(info)
 	return text
 end
 
+ZJItemInfo_Private_ContainerStoreType = 5 -- STO type of a bag, (a gem bag, a scroll case, a Bag of Holding)
+
+-- For a bag, (an item with a container .STO of the same name), how full it is: "Holds 7 of 15 items", (the "Bad" color
+-- when it is full), or "Holds 7 items, no limit" for one with a capacity of 0. nil for any other item. Each row of the
+-- bag's window is an item, (a stack of potions is one).
+function ZJItemInfo_Private_GetContainerLine(resref)
+
+	local store = EEex_Resource_Demand(resref, "STO")
+	if store == nil or store.m_nStoreType ~= ZJItemInfo_Private_ContainerStoreType then return nil end
+
+	local count = 0
+	for _ in store:getItemsIterator() do
+		count = count + 1
+	end
+
+	local capacity = store.m_nMaxItems
+	if capacity <= 0 then
+		return string.format(ZJItemInfo_Private_T("ContainerNoLimit"), count)
+	end
+
+	local text = string.format(ZJItemInfo_Private_T("Container"), count, capacity)
+	if count >= capacity then
+		text = ZJItemInfo_Private_WorseColorStr()..text..ZJItemInfo_Private_ColorEndStr
+	end
+	return text
+end
+
 -- The popup of a quick item that is used on the character itself, (a potion)
 function ZJItemInfo_Private_BuildUseText(hovered)
 
@@ -2873,6 +2900,12 @@ function ZJItemInfo_Private_BuildText(hovered, sprite)
 	local okDescription, description = pcall(ZJItemInfo_Private_GetItemDescription, info, identified)
 	if okDescription and description ~= "" then
 		table.insert(parts, description)
+	end
+
+	-- A bag: how many items are in it, and how many it can hold
+	local okContainer, containerLine = pcall(ZJItemInfo_Private_GetContainerLine, hovered.resref)
+	if okContainer and containerLine ~= nil then
+		table.insert(parts, containerLine)
 	end
 
 	-- What an unidentified item does isn't known to the party yet
