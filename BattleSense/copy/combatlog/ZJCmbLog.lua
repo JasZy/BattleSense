@@ -5,6 +5,7 @@
 +----------------------------------------------------------------------------------------------------------------+
 |   Effect ends        - "Imoen- Haste wore off" / "Gibberling- Blindness wore off"                              |
 |   Failed saves       - "Gnoll- Failed save vs. Spell against Sleep"                                             |
+|   Save rolls         - "Gnoll- Saved vs. Spell against Sleep: rolled 15 -2 spell = 13, needed 13"              |
 |   Immunities         - "Skeleton- Unaffected by Sleep: immune to sleep"                                        |
 |   Weapon ineffective - "Minsc- Long Sword is ineffective against Werewolf: it requires a +1 weapon or better"  |
 +----------------------------------------------------------------------------------------------------------------+
@@ -20,6 +21,10 @@
 |                                                                                                                |
 |     * Failed saves against effects that never stay in the list, (damage, instant death), are worked out by     |
 |       the same op403 screen, as the effect is added, (see ZJCombatLog_Private_RollSave()).                     |
+|                                                                                                                |
+|     * Save rolls use the same screen: it runs inside CGameEffect::CheckAdd, before CheckSave, which rolls      |
+|       nothing itself but reads the d20s the creature keeps, (m_saveVSSpellRoll, ...), so they are the ones     |
+|       about to be used.                                                                                        |
 |                                                                                                                |
 |     * Weapon ineffective wraps EEex_Opcode_Hook_OnAfterSwingCheckedOp248() / ...Op249().                       |
 +----------------------------------------------------------------------------------------------------------------+
@@ -51,6 +56,15 @@ ZJCombatLog_Private_ReportFailedSaves = EEex_Options_Register("ZJCombatLog_Repor
 	["type"]     = EEex_Options_ToggleType.new(),
 	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Combat Log Module: Report Failed Saves" }),
+	["onChange"] = function(self, oldValue) ZJCombatLog_Private_OnScreenOptionChanged() end,
+}))
+
+-- Report every saving throw with its roll and modifiers, (uses the op403 effect of the immunities)
+ZJCombatLog_Private_ReportSaveRolls = EEex_Options_Register("ZJCombatLog_ReportSaveRolls", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Combat Log Module: Report Save Rolls" }),
 	["onChange"] = function(self, oldValue) ZJCombatLog_Private_OnScreenOptionChanged() end,
 }))
 
@@ -108,6 +122,12 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CombatLog_TabTitle", func
 			["optionID"]    = "ZJCombatLog_ReportFailedSaves",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CombatLog_ReportFailedSaves",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CombatLog_ReportFailedSaves_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCombatLog_ReportSaveRolls",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CombatLog_ReportSaveRolls",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CombatLog_ReportSaveRolls_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
@@ -202,13 +222,25 @@ ZJCombatLog_Private_SchoolNames = {
 	[8] = "Alteration",
 }
 
--- { m_savingThrow bit, display name, the save it has to reach }
+-- { m_savingThrow bit, display name, the save it has to reach, the creature's d20 for it }
 ZJCombatLog_Private_SaveTypes = {
-	{ 0x01, "Spell",     "m_nSaveVSSpell"  },
-	{ 0x02, "Breath",    "m_nSaveVSBreath" },
-	{ 0x04, "Death",     "m_nSaveVSDeath"  },
-	{ 0x08, "Wand",      "m_nSaveVSWands"  },
-	{ 0x10, "Polymorph", "m_nSaveVSPoly"   },
+	{ 0x01, "Spell",     "m_nSaveVSSpell",  "m_saveVSSpellRoll"  },
+	{ 0x02, "Breath",    "m_nSaveVSBreath", "m_saveVSBreathRoll" },
+	{ 0x04, "Death",     "m_nSaveVSDeath",  "m_saveVSDeathRoll"  },
+	{ 0x08, "Wand",      "m_nSaveVSWands",  "m_saveVSWandsRoll"  },
+	{ 0x10, "Polymorph", "m_nSaveVSPoly",   "m_saveVSPolyRoll"   },
+}
+
+-- The school a specialist wizard's kit, (the low word of m_mageSpecialization), specializes in
+ZJCombatLog_Private_SpecialistSchools = {
+	[0x40]   = 1, -- Abjurer
+	[0x80]   = 2, -- Conjurer
+	[0x100]  = 3, -- Diviner
+	[0x200]  = 4, -- Enchanter
+	[0x400]  = 5, -- Illusionist
+	[0x800]  = 6, -- Invoker
+	[0x1000] = 7, -- Necromancer
+	[0x2000] = 8, -- Transmuter
 }
 
 -- { m_savingThrow bit, display name, the save it has to reach, the creature's d20 roll for it },
@@ -246,6 +278,9 @@ ZJCombatLog_Private_Recent        = {} -- [key] = game time a line / check was l
 ZJCombatLog_Private_RecentCount   = 0
 ZJCombatLog_Private_NameCache     = {} -- [resref] = display name ("" if none)
 ZJCombatLog_Private_LevelCoverCache = {} -- ["resref|opcode|level"] = whether some version of the effect lands at that level
+ZJCombatLog_Private_SaveRollSeen  = {} -- ["sprite|resref|save|roll"] = game time the save line was printed
+ZJCombatLog_Private_SaveRollCount = 0
+ZJCombatLog_Private_SaveRollShown = {} -- ["sprite|label"] = game time a save line was printed, (the failed save line then stays out)
 
 -------------
 -- General --
@@ -500,15 +535,24 @@ function ZJCombatLog_Private_SayFailedSave(sprite, label, saveName, detail)
 	ZJCombatLog_Private_Say(sprite, string.format("Failed save vs. %s against %s%s", saveName, label, detail))
 end
 
+-- Whether a save line with the roll was printed for `label` just now, (Report Save Rolls): the failed save line then
+-- stays out
+function ZJCombatLog_Private_SaveRollWasShown(spriteID, label, now)
+	local shown = ZJCombatLog_Private_SaveRollShown[string.format("%d|%s", spriteID, label)]
+	return shown ~= nil and math.abs(now - shown) < 45 -- 3 seconds
+end
+
 -- (Not named ..._ReportFailedSaves: that is the option, and a function by the same name would replace it)
 function ZJCombatLog_Private_PrintFailedSaves(sprite, oldGroups, newGroups)
 
 	local spriteID = sprite.m_id
+	local now = ZJCombatLog_Private_GameTime()
 	local labels = {}
 
 	for label, group in pairs(newGroups) do
 
 		if oldGroups[label] == nil and group.saveName ~= nil and group.sourceID ~= spriteID
+			and not ZJCombatLog_Private_SaveRollWasShown(spriteID, label, now)
 			and ZJCombatLog_Private_InvolvesParty(sprite, group.sourceID)
 		then
 			table.insert(labels, label)
@@ -571,10 +615,11 @@ end
 -- Immunities --
 ----------------
 
--- The op403 screen is on creatures while immunities or failed saves are reported
+-- The op403 screen is on creatures while immunities, failed saves or save rolls are reported
 function ZJCombatLog_Private_WantsScreen()
 	return ZJCombatLog_Private_IsOn(ZJCombatLog_Private_ReportImmunities)
 		or ZJCombatLog_Private_IsOn(ZJCombatLog_Private_ReportFailedSaves)
+		or ZJCombatLog_Private_IsOn(ZJCombatLog_Private_ReportSaveRolls)
 end
 
 function ZJCombatLog_Private_HasScreen(sprite)
@@ -938,7 +983,7 @@ function ZJCombatLog_Private_ScreenSave(effect, sprite, sourceResref)
 	rolls[label] = { ["save"] = save, ["time"] = now }
 
 	-- Instant effects, (timing mode 1: permanent / instant), are done with before the list is looked at again
-	if effect.m_durationType == 1 then
+	if effect.m_durationType == 1 and not ZJCombatLog_Private_SaveRollWasShown(sprite.m_id, label, now) then
 		ZJCombatLog_Private_SayFailedSave(sprite, label, save.saveName, ZJCombatLog_Private_DescribeRoll(save))
 	end
 end
@@ -981,10 +1026,195 @@ end
 -- Called by op403 for every effect about to be added to a creature; never blocks anything.
 -- This must stay defined even when the feature is off, as saved creatures may still reference it.
 function ZJCLSCRN(op403, effect, sprite)
+	-- The save roll line first: a failed save it printed isn't printed again by Report Failed Saves
+	if ZJCombatLog_Private_IsOn(ZJCombatLog_Private_ReportSaveRolls) then
+		EEex_Utility_TryIgnore(ZJCombatLog_Private_ScreenRolls, effect, sprite)
+	end
 	if ZJCombatLog_Private_WantsScreen() then
 		EEex_Utility_TryIgnore(ZJCombatLog_Private_Screen, effect, sprite)
 	end
 	return false
+end
+
+----------------
+-- Save rolls --
+----------------
+
+-- What CGameEffect::CheckSave does, (read from the 2.6 engine): the creature saves when
+--
+--   d20 + the effect's save bonus + 2 if it specializes in the effect's school + its save bonus against that school
+--       + its protection bonus against the caster, (op219) >= its save, (the best of the effect's save types, at most 20)
+--
+-- and Improved Invisibility, (STATE_IMPROVEDINVISIBILITY), lowers the save by 4. A specialist caster's -2 is already
+-- part of the effect's save bonus, (CSpell::GetAbilityEffect). Magic resistance is rolled first: an effect it stops
+-- never gets a save. The d20s, (and the magic resistance roll), are kept on the creature; their top bit is a flag.
+
+-- Whether `typeAI`, (a CAIObjectType), is of the creature type op219 names with IDS file `ids` and `value`
+function ZJCombatLog_Private_MatchesIDS(typeAI, ids, value)
+	if value == 0 then return true end
+	if ids == 2 then -- EA
+		local ea = typeAI.m_EnemyAlly
+		if value == 30 then return ea <= 30 end   -- GOODCUTOFF
+		if value == 200 then return ea >= 200 end -- EVILCUTOFF
+		return ea == value
+	elseif ids == 3 then return typeAI.m_General == value
+	elseif ids == 4 then return typeAI.m_Race == value
+	elseif ids == 5 then return typeAI.m_Class == value
+	elseif ids == 6 then return typeAI.m_Specifics == value
+	elseif ids == 7 then return typeAI.m_Gender == value
+	elseif ids == 8 then -- ALIGNMENT, MASK_GOOD (0x01) ... MASK_CHAOTIC (0x30) compare one half
+		local alignment = typeAI.m_Alignment
+		local high, low = math.floor(value / 16), value % 16
+		if high == 0 then return alignment % 16 == low end
+		if low == 0 then return math.floor(alignment / 16) == high end
+		return alignment == value
+	end
+	return false
+end
+
+-- The save bonus `sprite` has against the creature `sourceID` from protections against creature types, (op219,
+-- Protection from Evil: +2, or param3)
+function ZJCombatLog_Private_GetProtectionBonus(sprite, sourceID)
+	local source = ZJCombatLog_Private_GetSprite(sourceID)
+	if source == nil then return 0 end
+	local typeAI = source.m_typeAI
+	local bonus = 0
+	local scan = function(list)
+		EEex_Utility_IterateCPtrList(list, function(effect)
+			if effect.m_effectId == 219 and ZJCombatLog_Private_MatchesIDS(typeAI, effect.m_dWFlags, effect.m_effectAmount) then
+				local amount = effect.m_effectAmount2
+				bonus = bonus + (amount ~= 0 and amount or 2)
+			end
+		end)
+	end
+	scan(sprite.m_equipedEffectList)
+	scan(sprite.m_timedEffectList)
+	return bonus
+end
+
+-- Whether `sprite`'s magic resistance stops `effect`: it is dispellable, (resistance field BIT0), doesn't bypass it,
+-- (BIT1), and the creature's d100 roll is below its magic resistance
+function ZJCombatLog_Private_IsResistedByMagic(sprite, effect)
+	local ok, resisted = pcall(function()
+		local flags = effect.m_flags
+		if EEex_BAnd(flags, 0x1) == 0 or EEex_BAnd(flags, 0x2) ~= 0 then return false end
+		return sprite:getActiveStats().m_nResistMagic > EEex_BAnd(sprite.m_magicResistRoll, 0x7F)
+	end)
+	return ok and resisted
+end
+
+-- The saving throw `sprite` makes against `effect`, (see above), or nil if it has none:
+-- { saveType, roll, mods = { { value, name }, ... }, total, need, saved }
+function ZJCombatLog_Private_WorkOutSaveRoll(sprite, effect)
+
+	local savingThrow = effect.m_savingThrow
+	local stats = sprite:getActiveStats()
+
+	-- The best, (lowest), save of the effect's save types, at most 20
+	local saveType, need = nil, 20
+	for _, candidate in ipairs(ZJCombatLog_Private_SaveTypes) do
+		if EEex_BAnd(savingThrow, candidate[1]) ~= 0 then
+			if saveType == nil then saveType = candidate end
+			if stats[candidate[3]] < need then
+				saveType = candidate
+				need = stats[candidate[3]]
+			end
+		end
+	end
+	if saveType == nil then return nil end
+
+	local mods = {}
+	local add = function(value, name)
+		if type(value) == "number" and value ~= 0 then table.insert(mods, { value, name }) end
+	end
+
+	add(effect.m_saveMod, effect.m_sourceType == 2 and "item" or "spell")
+
+	local school = effect.m_school
+	if school > 0 then
+		local specialization = EEex_BAnd(sprite.m_baseStats.m_mageSpecialization, 0xFFFF)
+		if ZJCombatLog_Private_SpecialistSchools[specialization] == school then add(2, "specialist") end
+		if school < 12 then
+			local ok, bonus = pcall(function() return stats.m_nSchoolSaveBonus:get(school) end)
+			if ok then add(bonus, "school") end
+		end
+	end
+
+	add(ZJCombatLog_Private_GetProtectionBonus(sprite, effect.m_sourceId), "protection")
+
+	if need < 20 and EEex_BAnd(stats.m_generalState, 0x400000) ~= 0 then add(4, "improved invisibility") end
+
+	local roll = EEex_BAnd(sprite[saveType[4]], 0x7F)
+	local total = roll
+	for _, mod in ipairs(mods) do total = total + mod[1] end
+
+	return {
+		["saveType"] = saveType,
+		["roll"]     = roll,
+		["mods"]     = mods,
+		["total"]    = total,
+		["need"]     = need,
+		["saved"]    = total >= need,
+	}
+end
+
+-- "Saved vs. Spell against Sleep: rolled 15 -2 spell = 13, needed 13"
+function ZJCombatLog_Private_PrintSaveRoll(sprite, label, sourceResref, save)
+
+	local spriteID = sprite.m_id
+	local now = ZJCombatLog_Private_GameTime()
+
+	-- A spell is made of many effects, that all share the creature's roll; print it once
+	local key = string.format("%d|%s|%d|%d", spriteID, sourceResref, save.saveType[1], save.roll)
+	local last = ZJCombatLog_Private_SaveRollSeen[key]
+	if last ~= nil and math.abs(now - last) < 15 then return end
+	if last == nil then
+		if ZJCombatLog_Private_SaveRollCount >= 500 then
+			ZJCombatLog_Private_SaveRollSeen = {}
+			ZJCombatLog_Private_SaveRollShown = {}
+			ZJCombatLog_Private_SaveRollCount = 0
+		end
+		ZJCombatLog_Private_SaveRollCount = ZJCombatLog_Private_SaveRollCount + 1
+	end
+	ZJCombatLog_Private_SaveRollSeen[key] = now
+	ZJCombatLog_Private_SaveRollShown[string.format("%d|%s", spriteID, label)] = now
+
+	local sum = tostring(save.roll)
+	for _, mod in ipairs(save.mods) do
+		sum = string.format("%s %+d %s", sum, mod[1], mod[2])
+	end
+	if save.mods[1] ~= nil then sum = string.format("%s = %d", sum, save.total) end
+
+	local saveName = save.saveType[2]
+	local head = save.saved and string.format("Saved vs. %s", saveName) or string.format("Failed save vs. %s", saveName)
+	ZJCombatLog_Private_Say(sprite, string.format("%s against %s: rolled %s, needed %d", head, label, sum, save.need))
+end
+
+-- Looks at every effect about to be added to a creature, (op403), for the saving throw it is about to make
+function ZJCombatLog_Private_ScreenRolls(effect, sprite)
+
+	if EEex_BAnd(effect.m_savingThrow, 0x1F) == 0 then return end
+
+	local sourceResref = effect.m_sourceRes:get()
+	if sourceResref == "" then return end
+
+	local spriteID = sprite.m_id
+	local sourceID = effect.m_sourceId
+	if sourceID == spriteID then return end
+	if not ZJCombatLog_Private_InvolvesParty(sprite, sourceID) then return end
+
+	-- The engine throws these away before any save is rolled
+	if ZJCombatLog_Private_IsResistedByMagic(sprite, effect) then return end
+	local opcode = effect.m_effectId
+	if ZJCombatLog_Private_FindBlocker(sprite, effect, opcode, sourceResref) ~= nil then return end
+
+	local label = ZJCombatLog_Private_GetSourceName(sourceResref, effect.m_sourceType)
+	if label == "" then return end
+
+	local save = ZJCombatLog_Private_WorkOutSaveRoll(sprite, effect)
+	if save ~= nil then
+		ZJCombatLog_Private_PrintSaveRoll(sprite, label, sourceResref, save)
+	end
 end
 
 ------------------------
@@ -1353,6 +1583,9 @@ function ZJCombatLog_Private_Reset()
 	ZJCombatLog_Private_Thieving      = {}
 	ZJCombatLog_Private_SaveRolls     = {}
 	ZJCombatLog_Private_Excluded      = {}
+	ZJCombatLog_Private_SaveRollSeen  = {}
+	ZJCombatLog_Private_SaveRollCount = 0
+	ZJCombatLog_Private_SaveRollShown = {}
 end
 
 -- The op403 screen is only on creatures while immunities are reported; have every creature checked again

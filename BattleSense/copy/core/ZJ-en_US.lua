@@ -755,7 +755,7 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_TabTitle"] = "Battle Sens
 uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_Enable"] = "Enable Combat Log Module"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_Enable_Description"] = [[
-Adds lines to the combat log that explain what happened: effects ending, failed saving throws, why a spell did nothing, and why a weapon is ineffective. Each can also be turned off on its own below.
+Adds lines to the combat log that explain what happened: effects ending, saving throws, why a spell did nothing, and why a weapon is ineffective. Each can also be turned off on its own below.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportEffectEnds"] = "Report Effects Ending"
@@ -771,7 +771,17 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportFailedSaves"] = "Re
 uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportFailedSaves_Description"] = [[
 Reports a creature failing its saving throw against a spell, with the d20 roll it made and the roll it needed to save, e.g. "Gnoll- Failed save vs. Spell against Sleep (rolled 7, needed 12+)". Spells that only do damage are reported too, e.g. "Skeleton- Failed save vs. Spell against Skull Trap (rolled 9, needed 17+)".
 
-Like Report Immunities, this adds an invisible effect to every creature, which is saved with the game. Turning both off removes it again as creatures are seen.
+Like Report Immunities, this adds an invisible effect to every creature, which is saved with the game. Turning off every report that uses it removes it again as creatures are seen.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportSaveRolls"] = "Report Save Rolls"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportSaveRolls_Description"] = [[
+Reports every saving throw against a spell or item, made or failed, with the d20 roll, the bonuses added to it and the save it had to reach, e.g. "Gnoll- Saved vs. Spell against Sleep: rolled 15 -2 spell = 13, needed 13".
+
+The bonuses: the spell's or item's own, a specialist wizard's +2 against its school, school bonuses, protections like Protection from Evil, and +4 for Improved Invisibility. A failed save reported here isn't reported again by "Report Failed Saves".
+
+Uses the same invisible effect as "Report Immunities".
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportImmunities"] = "Report Immunities"
@@ -779,7 +789,7 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportImmunities"] = "Rep
 uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportImmunities_Description"] = [[
 Reports why a spell did nothing to a creature, and what protects it, e.g. "Skeleton- Unaffected by Sleep: immune to sleep".
 
-To see the effects the engine throws away, this adds an invisible effect to every creature, which is saved with the game. Turning this off, (and Report Failed Saves), removes it again as creatures are seen.
+To see the effects the engine throws away, this adds an invisible effect to every creature, which is saved with the game. Turning this off, (and the other reports that use it), removes it again as creatures are seen.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportIneffectiveWeapons"] = "Report Ineffective Weapons"
