@@ -48,6 +48,7 @@ All settings are in the game under **Options > EEex Options**:
 | [Container Info](#container-info) | Container outlines colored by whether you can open them, or are empty |
 | [Lock Info](#lock-info) | Lock and trap difficulty, and each character's chance to pick, force or disarm |
 | [Thieving Info](#thieving-info) | The chance of each thieving skill before you use it |
+| [Turn Undead Info](#turn-undead-info) | Who in the party turns undead best, and what it does to the undead in reach |
 
 ### Creature Info
 
@@ -145,7 +146,7 @@ Hovering a spell on the action bar that needs no target shows the same instead o
 
 ![Casting Info: a skeleton immune to Sleep](docs/images/casting-info-immune.jpg)
 
-More screenshots: [level limit](docs/images/casting-info-level-limit.jpg), [race exclusion and magic resistance](docs/images/casting-info-race-excluded-and-magic-resistance.jpg), [out of range](docs/images/casting-info-out-of-range.jpg), [Find Traps area](docs/images/casting-info-find-traps-area.jpg), [settings](docs/images/casting-info-settings.jpg)
+More screenshots: [level limit](docs/images/casting-info-level-limit.jpg), [race exclusion and magic resistance](docs/images/casting-info-race-excluded-and-magic-resistance.jpg), [out of range](docs/images/casting-info-out-of-range.jpg), [settings](docs/images/casting-info-settings.jpg)
 
 ### Spell Info
 
@@ -224,20 +225,26 @@ The chances of the thieving skills, before you use them:
 - **Pick Pockets**: hover a creature with the thieving cursor to see each selected character's chance, which slots their skill reaches, and the items they can take from those slots. It also says whether a failure turns the creature hostile.
 - **Set Snare**: while the snare waits for its spot, the chance to set it, and whether a failure can hurt the thief
 - **Hide in Shadows**: hover the Stealth button to see the chance in the dark and in daylight
-- **Find Traps**: hover the Find Traps button to see the trap difficulty the skill finds
+- **Find Traps**: hover the Find Traps button to see the trap difficulty the skill finds. The ground it searches is drawn around the character.
 - **Steal**: hover a store's Steal button to see the chance to steal from that store
 
 The game doesn't let you hide or set a snare while an enemy can see you, and the popup says when that is the case.
 
 A failed pickpocket or theft turns the victim hostile, and a failed snare can hurt the thief, so one failure counts. Their chances are in the "Bad Color" up to 50%, and from there blend into the "Good Color" at 100%. Hiding can be tried again, so any chance above 0% is in the "Good Color".
 
-Each skill can be switched off, and so can the reachable slots of Pick Pockets and the coloring of the chances.
+Each skill can be switched off, and so can the reachable slots of Pick Pockets, the Find Traps area and the coloring of the chances.
 
 The rules come from the community's tests of the 2.6 engine in "A Guide to Thieving Abilities" on the Beamdog forums.
 
 ![Thieving Info for Pick Pockets](docs/images/thieving-info-pick-pockets.jpg)
 
-More screenshots: [Set Snare](docs/images/thieving-info-set-snare.jpg), [Stealth](docs/images/thieving-info-stealth.jpg), [Find Traps](docs/images/thieving-info-find-traps.jpg), [Steal in a store](docs/images/thieving-info-steal-from-store.jpg), [settings](docs/images/thieving-info-settings.jpg)
+More screenshots: [Set Snare](docs/images/thieving-info-set-snare.jpg), [Stealth](docs/images/thieving-info-stealth.jpg), [Find Traps](docs/images/thieving-info-find-traps.jpg), [Find Traps area](docs/images/casting-info-find-traps-area.jpg), [Steal in a store](docs/images/thieving-info-steal-from-store.jpg), [settings](docs/images/thieving-info-settings.jpg)
+
+### Turn Undead Info
+
+Hover the Turn Undead button of a cleric or paladin. The popup lists who in the party turns undead, highest turning level first, with their class level and what items and spells add: `Branwen: level 7 (cleric 6, +1)`. Below that, each undead the character can reach, with the chance that one try turns it, destroys it (an evil character takes control of it instead) or fails: `Skeleton (level 3): turned 75%, destroyed 25%`.
+
+The ground turn undead covers, half the character's sight, is drawn around the character. The popup and the area can each be switched off.
 
 ## Good to know
 
@@ -270,4 +277,5 @@ docs/                      Screenshots and the forum announcement
 - `M_ZJBSen.lua` is run by the engine during startup and starts the installed modules.
 - `ZJ-en_US.lua` holds the English strings. A translation goes in a file named after the game's language code, for example `ZJ-de_DE.lua`, and only needs the strings it translates.
 - `ZJPopup.lua` holds the one popup the modules share, and its key. Each module adds a panel with `ZJPopup_AddPanel()`. The panels are asked in order of priority whether they have something to say about what is under the cursor, and the first one that does fills the popup. A text panel is shown in the popup's box of text (`ZJPopup.menu`). A panel that draws itself, like Creature Info, opens its own menu.
+- `ZJArea.lua` reads the area of a spell or item ability, and draws the areas on the ground (`ZJArea.menu`). Each module that marks an area adds a provider with `ZJArea_AddAreaProvider()`, and every frame the first one with an area is drawn.
 - `ZJSprite.lua` holds the functions that read the engine's casting and attack round state, and the thieving and lock chances that several modules share. They are also available as methods on `CGameSprite`, prefixed with `zj`.

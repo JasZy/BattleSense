@@ -58,6 +58,7 @@
 <tr><td><a href="#container-info">Container Info</a></td><td>Container outlines colored by whether you can open them, or are empty</td></tr>
 <tr><td><a href="#lock-info">Lock Info</a></td><td>Lock and trap difficulty, and each character's chance to pick, force or disarm</td></tr>
 <tr><td><a href="#thieving-info">Thieving Info</a></td><td>The chance of each thieving skill before you use it</td></tr>
+<tr><td><a href="#turn-undead-info">Turn Undead Info</a></td><td>Who in the party turns undead best, and what it does to the undead in reach</td></tr>
 </table>
 <h3 id="creature-info">Creature Info</h3>
 <p>Hover an enemy, or a neutral creature with the attack cursor. The popup shows the creature's THAC0 and damage at the top left, its armor class, mirror images, stoneskins and the spells affecting it at the top right. Below that is a row for each selected character:</p>
@@ -122,7 +123,7 @@
 </ul>
 <p>The area the spell will hit is drawn on the ground, including cones.</p>
 <p><img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-immune.jpg" alt="Casting Info: a skeleton immune to Sleep"></p>
-<p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-level-limit.jpg">level limit</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-race-excluded-and-magic-resistance.jpg">race exclusion and magic resistance</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-out-of-range.jpg">out of range</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-find-traps-area.jpg">Find Traps area</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-settings.jpg">settings</a></p>
+<p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-level-limit.jpg">level limit</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-race-excluded-and-magic-resistance.jpg">race exclusion and magic resistance</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-out-of-range.jpg">out of range</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-settings.jpg">settings</a></p>
 <h3 id="spell-info">Spell Info</h3>
 <p>Hover a spell in the wizard or priest spellbook, in a quick spell slot of the action bar, or in <a href="https://github.com/Bubb13/Bubbs-Spell-Menu-Extended">Bubb's Spell Menu</a>. The popup shows:</p>
 <ul>
@@ -177,15 +178,18 @@
 <li><strong>Pick Pockets</strong>: hover a creature with the thieving cursor to see each selected character's chance and which slots their skill reaches. It also says whether a failure turns the creature hostile.</li>
 <li><strong>Set Snare</strong>: while the snare waits for its spot, the chance to set it, and whether a failure can hurt the thief</li>
 <li><strong>Hide in Shadows</strong>: hover the Stealth button to see the chance in the dark and in daylight</li>
-<li><strong>Find Traps</strong>: hover the Find Traps button to see the trap difficulty the skill finds</li>
+<li><strong>Find Traps</strong>: hover the Find Traps button to see the trap difficulty the skill finds. The ground it searches is drawn around the character.</li>
 <li><strong>Steal</strong>: hover a store's Steal button to see the chance to steal from that store</li>
 </ul>
 <p>The game doesn't let you hide or set a snare while an enemy can see you, and the popup says when that is the case.</p>
 <p>A failed pickpocket or theft turns the victim hostile, and a failed snare can hurt the thief, so one failure counts. Their chances are in the &quot;Bad Color&quot; up to 50%, and from there blend into the &quot;Good Color&quot; at 100%. Hiding can be tried again, so any chance above 0% is in the &quot;Good Color&quot;.</p>
-<p>Each skill can be switched off, and so can the reachable slots of Pick Pockets and the coloring of the chances.</p>
+<p>Each skill can be switched off, and so can the reachable slots of Pick Pockets, the Find Traps area and the coloring of the chances.</p>
 <p>The rules come from the community's tests of the 2.6 engine in &quot;A Guide to Thieving Abilities&quot; on the Beamdog forums.</p>
 <p><img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-pick-pockets.jpg" alt="Thieving Info for Pick Pockets"></p>
-<p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-set-snare.jpg">Set Snare</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-stealth.jpg">Stealth</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-find-traps.jpg">Find Traps</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-steal-from-store.jpg">Steal in a store</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-settings.jpg">settings</a></p>
+<p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-set-snare.jpg">Set Snare</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-stealth.jpg">Stealth</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-find-traps.jpg">Find Traps</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-find-traps-area.jpg">Find Traps area</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-steal-from-store.jpg">Steal in a store</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-settings.jpg">settings</a></p>
+<h3 id="turn-undead-info">Turn Undead Info</h3>
+<p>Hover the Turn Undead button of a cleric or paladin. The popup lists who in the party turns undead, highest turning level first, with their class level and what items and spells add: <code>Branwen: level 7 (cleric 6, +1)</code>. Below that, each undead the character can reach, with the chance that one try turns it, destroys it (an evil character takes control of it instead) or fails: <code>Skeleton (level 3): turned 75%, destroyed 25%</code>.</p>
+<p>The ground turn undead covers, half the character's sight, is drawn around the character. The popup and the area can each be switched off.</p>
 <h2 id="good-to-know">Good to know</h2>
 <ul>
 <li><strong>EEex's own modules are switched off.</strong> Creature Info, Timer and Container Info replace EEex's Attack Info, Timer and Empty Container modules. Battle Sense turns those off so nothing is drawn twice. If you uninstall Battle Sense, turn them back on under Options &gt; EEex Options &gt; Modules.</li>
@@ -212,6 +216,7 @@ docs/                      Screenshots and the forum announcement</pre>
 <li><code>M_ZJBSen.lua</code> is run by the engine during startup and starts the installed modules.</li>
 <li><code>ZJ-en_US.lua</code> holds the English strings. A translation goes in a file named after the game's language code, for example <code>ZJ-de_DE.lua</code>, and only needs the strings it translates.</li>
 <li><code>ZJPopup.lua</code> holds the one popup the modules share, and its key. Each module adds a panel with <code>ZJPopup_AddPanel()</code>. The panels are asked in order of priority whether they have something to say about what is under the cursor, and the first one that does fills the popup. A text panel is shown in the popup's box of text (<code>ZJPopup.menu</code>). A panel that draws itself, like Creature Info, opens its own menu.</li>
+<li><code>ZJArea.lua</code> reads the area of a spell or item ability, and draws the areas on the ground (<code>ZJArea.menu</code>). Each module that marks an area adds a provider with <code>ZJArea_AddAreaProvider()</code>, and every frame the first one with an area is drawn.</li>
 <li><code>ZJSprite.lua</code> holds the functions that read the engine's casting and attack round state, and the thieving and lock chances that several modules share. They are also available as methods on <code>CGameSprite</code>, prefixed with <code>zj</code>.</li>
 </ul>
 </body>
