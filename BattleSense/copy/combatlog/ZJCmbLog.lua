@@ -6,6 +6,7 @@
 |   Effect ends        - "Imoen- Haste wore off" / "Gibberling- Blindness wore off"                              |
 |   Failed saves       - "Gnoll- Failed save vs. Spell against Sleep"                                             |
 |   Save rolls         - "Gnoll- Saved vs. Spell against Sleep: rolled 15 -2 spell = 13, needed 13"              |
+|   Damage             - "Minsc- Hit by Fireball: ~24 fire, 50% resisted -> 12"                                  |
 |   Immunities         - "Skeleton- Unaffected by Sleep: immune to sleep"                                        |
 |   Weapon ineffective - "Minsc- Long Sword is ineffective against Werewolf: it requires a +1 weapon or better"  |
 +----------------------------------------------------------------------------------------------------------------+
@@ -65,6 +66,15 @@ ZJCombatLog_Private_ReportSaveRolls = EEex_Options_Register("ZJCombatLog_ReportS
 	["type"]     = EEex_Options_ToggleType.new(),
 	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Combat Log Module: Report Save Rolls" }),
+	["onChange"] = function(self, oldValue) ZJCombatLog_Private_OnScreenOptionChanged() end,
+}))
+
+-- Report damage by type, and how much resistance took off, (uses the op403 effect of the immunities)
+ZJCombatLog_Private_ReportDamage = EEex_Options_Register("ZJCombatLog_ReportDamage", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Combat Log Module: Report Damage" }),
 	["onChange"] = function(self, oldValue) ZJCombatLog_Private_OnScreenOptionChanged() end,
 }))
 
@@ -128,6 +138,12 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CombatLog_TabTitle", func
 			["optionID"]    = "ZJCombatLog_ReportSaveRolls",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CombatLog_ReportSaveRolls",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CombatLog_ReportSaveRolls_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCombatLog_ReportDamage",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CombatLog_ReportDamage",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CombatLog_ReportDamage_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
@@ -615,11 +631,12 @@ end
 -- Immunities --
 ----------------
 
--- The op403 screen is on creatures while immunities, failed saves or save rolls are reported
+-- The op403 screen is on creatures while immunities, failed saves, save rolls or damage are reported
 function ZJCombatLog_Private_WantsScreen()
 	return ZJCombatLog_Private_IsOn(ZJCombatLog_Private_ReportImmunities)
 		or ZJCombatLog_Private_IsOn(ZJCombatLog_Private_ReportFailedSaves)
 		or ZJCombatLog_Private_IsOn(ZJCombatLog_Private_ReportSaveRolls)
+		or ZJCombatLog_Private_IsOn(ZJCombatLog_Private_ReportDamage)
 end
 
 function ZJCombatLog_Private_HasScreen(sprite)
@@ -1033,6 +1050,9 @@ function ZJCLSCRN(op403, effect, sprite)
 	if ZJCombatLog_Private_WantsScreen() then
 		EEex_Utility_TryIgnore(ZJCombatLog_Private_Screen, effect, sprite)
 	end
+	if ZJCombatLog_Private_IsOn(ZJCombatLog_Private_ReportDamage) then
+		EEex_Utility_TryIgnore(ZJCombatLog_Private_ScreenDamage, effect, sprite)
+	end
 	return false
 end
 
@@ -1214,6 +1234,247 @@ function ZJCombatLog_Private_ScreenRolls(effect, sprite)
 	local save = ZJCombatLog_Private_WorkOutSaveRoll(sprite, effect)
 	if save ~= nil then
 		ZJCombatLog_Private_PrintSaveRoll(sprite, label, sourceResref, save)
+	end
+end
+
+------------
+-- Damage --
+------------
+
+-- The screen sees each op12 effect before it lands: its type, the target's resistance to it, and whether a save
+-- halves it. The dice are only rolled when the effect is applied, (CGameEffectDamage::ApplyEffect), and EEex's hooks
+-- there only run in its custom concentration mode, so the damage itself is read from the target's hit points: they
+-- are noted when the first damage effect is screened, and compared each time the target's effect lists are resolved.
+-- Damage that lands in the same moment, (a weapon's own damage and its fire), is reported together.
+--
+--   "Minsc- Hit by Fireball: ~24 fire, 50% resisted -> 12"
+--   "Minsc- Hit by Fireball: 9 fire (halved by save)"
+--   "Minsc- Hit by Flame Tongue: 9 slashing + fire, fire 50% resisted"
+--   "Minsc- Hit by Fireball: no fire damage, 100% resisted"
+--
+-- A plain weapon hit no resistance changed gets no line, the game reports hits itself.
+
+-- op12 damage type, (the high word of param2) => { name, resistance stat }
+ZJCombatLog_Private_DamageTypes = {
+	[0x0]   = { "crushing",    "m_nResistCrushing"        },
+	[0x1]   = { "acid",        "m_nResistAcid"            },
+	[0x2]   = { "cold",        "m_nResistCold"            },
+	[0x4]   = { "electricity", "m_nResistElectricity"     },
+	[0x8]   = { "fire",        "m_nResistFire"            },
+	[0x10]  = { "piercing",    "m_nResistPiercing"        },
+	[0x20]  = { "poison",      "m_nResistPoison"          },
+	[0x40]  = { "magic",       "m_nMagicDamageResistance" },
+	[0x80]  = { "missile",     "m_nResistMissile"         },
+	[0x100] = { "slashing",    "m_nResistSlashing"        },
+	[0x200] = { "magic fire",  "m_nResistMagicFire"       },
+	[0x400] = { "magic cold",  "m_nResistMagicCold"       },
+	[0x800] = { "stunning",    nil                        },
+}
+
+ZJCombatLog_Private_Damage = {} -- [spriteID] = { hp, time, entries = { { label, typeName, resistance, halved, weapon } } }
+
+-- Game ticks to wait for the hit points to drop, (two seconds)
+ZJCombatLog_Private_DamageWaitTicks = 30
+
+-- Whether `resref` is the weapon, (or its launcher), the creature that applied `effect` is attacking with
+function ZJCombatLog_Private_IsWeaponHit(effect, resref)
+	local source = ZJCombatLog_Private_GetSprite(effect.m_sourceId)
+	if source == nil then return false end
+	local ok, isWeapon = pcall(function()
+		local equipment = source.m_equipment
+		local items = equipment.m_items
+		local matches = function(item) return item ~= nil and item.cResRef:get():upper() == resref end
+		local selected = items:get(equipment.m_selectedWeapon)
+		if matches(selected) or matches(items:get(9)) then return true end
+		if selected ~= nil then
+			local ability = selected:getAbility(equipment.m_selectedWeaponAbility)
+			if ability ~= nil and matches(source:getLauncher(ability)) then return true end
+		end
+		return false
+	end)
+	return ok and isWeapon
+end
+
+-- "50% resisted" / "25% extra"
+function ZJCombatLog_Private_DescribeResistance(resistance)
+	if resistance < 0 then return string.format("%d%% extra", -resistance) end
+	return string.format("%d%% resisted", math.min(resistance, 100))
+end
+
+-- The damage types of one source, (its entries, one per type), and the `lost` hit points they did
+function ZJCombatLog_Private_DescribeDamage(group, lost)
+
+	local halved = group.halved and " (halved by save)" or ""
+
+	if group.types[2] == nil then
+		local entry = group.types[1]
+		local name = entry.typeName ~= "" and entry.typeName or "damage"
+		local resistance = math.min(entry.resistance, 100)
+		if resistance ~= 0 and resistance < 100 then
+			-- Only the damage after resistance is known, (the hit points lost); the roll is worked back from it
+			local before = math.floor(lost * 100 / (100 - resistance) + 0.5)
+			return string.format("~%d %s, %s -> %d%s", before, name,
+				ZJCombatLog_Private_DescribeResistance(resistance), lost, halved)
+		end
+		return string.format("%d %s%s", lost, name, halved)
+	end
+
+	local names, resistances = {}, {}
+	for _, entry in ipairs(group.types) do
+		local name = entry.typeName ~= "" and entry.typeName or "other"
+		table.insert(names, name)
+		if entry.resistance ~= 0 then
+			table.insert(resistances, string.format("%s %s", name, ZJCombatLog_Private_DescribeResistance(entry.resistance)))
+		end
+	end
+	local text = string.format("%d %s", lost, table.concat(names, " + "))
+	if resistances[1] ~= nil then text = string.format("%s, %s", text, table.concat(resistances, ", ")) end
+	return text..halved
+end
+
+function ZJCombatLog_Private_PrintDamage(sprite, entries, lost)
+
+	-- A plain weapon hit is left to the game's own lines
+	local worthIt = false
+	for _, entry in ipairs(entries) do
+		if not entry.weapon or entry.resistance ~= 0 or entry.halved then
+			worthIt = true
+			break
+		end
+	end
+	if not worthIt then return end
+
+	-- One group per source, one entry per damage type
+	local groups, byLabel = {}, {}
+	for _, entry in ipairs(entries) do
+		local group = byLabel[entry.label]
+		if group == nil then
+			group = { ["label"] = entry.label, ["types"] = {}, ["seen"] = {}, ["halved"] = false }
+			byLabel[entry.label] = group
+			table.insert(groups, group)
+		end
+		if not group.seen[entry.typeName] then
+			group.seen[entry.typeName] = true
+			table.insert(group.types, entry)
+		end
+		if entry.halved then group.halved = true end
+	end
+
+	if groups[2] == nil then
+		ZJCombatLog_Private_Say(sprite, string.format("Hit by %s: %s", groups[1].label,
+			ZJCombatLog_Private_DescribeDamage(groups[1], lost)))
+		return
+	end
+
+	-- The hit points lost can't be split between the sources
+	local parts = {}
+	for _, group in ipairs(groups) do
+		local types = {}
+		for _, entry in ipairs(group.types) do
+			local name = entry.typeName ~= "" and entry.typeName or "other"
+			if entry.resistance ~= 0 then
+				name = string.format("%s %s", name, ZJCombatLog_Private_DescribeResistance(entry.resistance))
+			end
+			table.insert(types, name)
+		end
+		if group.halved then table.insert(types, "halved by save") end
+		table.insert(parts, string.format("%s (%s)", group.label, table.concat(types, ", ")))
+	end
+	ZJCombatLog_Private_Say(sprite, string.format("Took %d damage: %s", lost, table.concat(parts, ", ")))
+end
+
+-- Looks at every effect about to be added to a creature, (op403), for damage
+function ZJCombatLog_Private_ScreenDamage(effect, sprite)
+
+	if effect.m_effectId ~= 12 then return end
+
+	local sourceResref = effect.m_sourceRes:get()
+	if sourceResref == "" then return end
+
+	local spriteID = sprite.m_id
+	local sourceID = effect.m_sourceId
+	if sourceID == spriteID then return end
+	if not ZJCombatLog_Private_InvolvesParty(sprite, sourceID) then return end
+
+	-- The engine throws these away before they do anything
+	if ZJCombatLog_Private_IsResistedByMagic(sprite, effect) then return end
+	if ZJCombatLog_Private_FindBlocker(sprite, effect, 12, sourceResref) ~= nil then return end
+
+	local label = ZJCombatLog_Private_GetSourceName(sourceResref, effect.m_sourceType)
+	if label == "" then return end
+
+	-- A made save negates the damage, or halves it, (the special field's BIT8)
+	local halved = false
+	if EEex_BAnd(effect.m_savingThrow, 0x1F) ~= 0 then
+		local save = ZJCombatLog_Private_WorkOutSaveRoll(sprite, effect)
+		if save ~= nil and save.saved then
+			if EEex_BAnd(effect.m_special, 0x100) == 0 then return end
+			halved = true
+		end
+	end
+
+	local typeInfo = ZJCombatLog_Private_DamageTypes[EEex_RShift(effect.m_dWFlags, 16)]
+	local typeName = typeInfo ~= nil and typeInfo[1] or ""
+	local resistance = 0
+	if typeInfo ~= nil and typeInfo[2] ~= nil then
+		local ok, value = pcall(function() return sprite:getActiveStats()[typeInfo[2]] end)
+		if ok and type(value) == "number" then resistance = value end
+	end
+
+	local now = ZJCombatLog_Private_GameTime()
+
+	-- Fully resisted: nothing to wait for
+	if resistance >= 100 then
+		local key = string.format("nodamage|%d|%s|%s", spriteID, sourceResref, typeName)
+		if not ZJCombatLog_Private_WasRecent(key, now) then
+			local what = typeName ~= "" and string.format("%s damage", typeName) or "damage"
+			ZJCombatLog_Private_Say(sprite, string.format("Hit by %s: no %s, %d%% resisted", label, what, resistance))
+		end
+		return
+	end
+
+	local pending = ZJCombatLog_Private_Damage[spriteID]
+	if pending == nil then
+		pending = { ["hp"] = sprite.m_baseStats.m_hitPoints, ["time"] = now, ["entries"] = {} }
+		ZJCombatLog_Private_Damage[spriteID] = pending
+	end
+	table.insert(pending.entries, {
+		["label"]      = label,
+		["typeName"]   = typeName,
+		["resistance"] = resistance,
+		["halved"]     = halved,
+		["weapon"]     = ZJCombatLog_Private_IsWeaponHit(effect, sourceResref:upper()),
+	})
+end
+
+-- Compares the hit points of a creature that damage was screened for, each time its effect lists are resolved
+function ZJCombatLog_Private_CheckDamage(sprite)
+
+	local spriteID = sprite.m_id
+	local pending = ZJCombatLog_Private_Damage[spriteID]
+	if pending == nil then return end
+
+	-- The engine resolves effect lists on temporary copies of sprites, (item comparison); ignore those
+	local realSprite = EEex_GameObject_Get(spriteID)
+	if realSprite == nil or not EEex_UDEqual(realSprite, sprite) then return end
+
+	local hp = sprite.m_baseStats.m_hitPoints
+	local lost = pending.hp - hp
+
+	if lost > 0 then
+		ZJCombatLog_Private_Damage[spriteID] = nil
+		if ZJCombatLog_Private_IsOn(ZJCombatLog_Private_ReportDamage) then
+			ZJCombatLog_Private_PrintDamage(sprite, pending.entries, lost)
+		end
+		return
+	end
+
+	-- Healed meanwhile, the damage still to come is counted from here
+	if lost < 0 then pending.hp = hp end
+
+	-- Bounced, turned, or the hit points never dropped
+	if math.abs(ZJCombatLog_Private_GameTime() - pending.time) > ZJCombatLog_Private_DamageWaitTicks then
+		ZJCombatLog_Private_Damage[spriteID] = nil
 	end
 end
 
@@ -1586,6 +1847,7 @@ function ZJCombatLog_Private_Reset()
 	ZJCombatLog_Private_SaveRollSeen  = {}
 	ZJCombatLog_Private_SaveRollCount = 0
 	ZJCombatLog_Private_SaveRollShown = {}
+	ZJCombatLog_Private_Damage        = {}
 end
 
 -- The op403 screen is only on creatures while immunities are reported; have every creature checked again
@@ -1599,9 +1861,11 @@ function ZJCombatLog_Private_Forget(spriteID)
 	ZJCombatLog_Private_Thieving[spriteID] = nil
 	ZJCombatLog_Private_SaveRolls[spriteID] = nil
 	ZJCombatLog_Private_Excluded[spriteID] = nil
+	ZJCombatLog_Private_Damage[spriteID] = nil
 end
 
 EEex_Opcode_AddDeferredListsResolvedListener(ZJCombatLog_Private_OnListsResolved)
+EEex_Opcode_AddDeferredListsResolvedListener(ZJCombatLog_Private_CheckDamage)
 EEex_Opcode_AddDeferredListsResolvedListener(ZJCombatLog_Private_CheckThieving)
 EEex_Action_AddSpriteStartedActionListener(ZJCombatLog_Private_OnStartedAction)
 EEex_GameState_AddDestroyedListener(ZJCombatLog_Private_Reset)

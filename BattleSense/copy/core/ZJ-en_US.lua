@@ -755,7 +755,7 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_TabTitle"] = "Battle Sens
 uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_Enable"] = "Enable Combat Log Module"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_Enable_Description"] = [[
-Adds lines to the combat log that explain what happened: effects ending, saving throws, why a spell did nothing, and why a weapon is ineffective. Each can also be turned off on its own below.
+Adds lines to the combat log that explain what happened: effects ending, saving throws, damage and resistances, why a spell did nothing, and why a weapon is ineffective. Each can also be turned off on its own below.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportEffectEnds"] = "Report Effects Ending"
@@ -780,6 +780,16 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportSaveRolls_Descripti
 Reports every saving throw against a spell or item, made or failed, with the d20 roll, the bonuses added to it and the save it had to reach, e.g. "Gnoll- Saved vs. Spell against Sleep: rolled 15 -2 spell = 13, needed 13".
 
 The bonuses: the spell's or item's own, a specialist wizard's +2 against its school, school bonuses, protections like Protection from Evil, and +4 for Improved Invisibility. A failed save reported here isn't reported again by "Report Failed Saves".
+
+Uses the same invisible effect as "Report Immunities".
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportDamage"] = "Report Damage"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportDamage_Description"] = [[
+Reports the damage a spell, item or weapon did, by type, and how much the creature's resistance took off, e.g. "Minsc- Hit by Fireball: ~24 fire, 50% resisted -> 12" or "Minsc- Hit by Fireball: 9 fire (halved by save)".
+
+The number after the arrow is the hit points lost; the one before it is worked back from it, (the engine doesn't keep its damage roll). A plain weapon hit is only reported when a resistance changed it.
 
 Uses the same invisible effect as "Report Immunities".
 ]]
