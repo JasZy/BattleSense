@@ -263,6 +263,24 @@ Items are shown by the name the party knows them by: an unidentified item by its
 The popup over party members and the party's summons / allies doesn't list items.
 ]]
 
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowEffectDetails"] = "Show Effect Details"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowEffectDetails_Description"] = [[
+Adds to every spell in the popup's list of spell effects the caster level it was cast at, its school, and whether Dispel Magic removes it, e.g. "Haste (0,4): caster level 10, Alteration, dispellable". "partly dispellable" means some of its effects stay.
+
+A condition known by its portrait icon also names what gave it, when that has a name. A lasting condition says "permanent" for a permanent spell or ability, and "cursed, Remove Curse" for a cursed item.
+
+The party's own effects always show these details, see "Party Effects".
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_PartyEffects"] = "Party Effects"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_PartyEffects_Description"] = [[
+Opens the popup over a party member's portrait, (on the world screen, the inventory and the character record), with the spells and conditions affecting that character and its resistances, as "Show Spell Effects" lists them, with their details: the time left, what gave it, the caster level, the school, and what removes it.
+
+On the character record, hovering a condition in the status list, (e.g. "Hasted"), shows the same for that condition.
+]]
+
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_TabTitle"] = "Battle Sense: Casting Info"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_Enable"] = "Enable Casting Info Module"
@@ -597,6 +615,14 @@ uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ScrollName"]  = "Scroll of %s"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ScrollWord"]  = "scroll"
 
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Poison"] = "poison"
+
+-- An effect's details, "Haste (0,4): caster level 10, Alteration, dispellable", (the school names are SpellParty_School<n>)
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_EffectCasterLevel"]       = "caster level %d"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_EffectPermanent"]         = "permanent"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_EffectDispellable"]       = "dispellable"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_EffectPartlyDispellable"] = "partly dispellable"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_EffectNotDispellable"]    = "not dispellable"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_EffectRemoveCurse"]       = "cursed, Remove Curse"
 
 -----------
 -- Timer --

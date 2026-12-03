@@ -131,6 +131,23 @@ ZJCreatureInfo_Private_ShowSpellsLeft = EEex_Options_Register("ZJCreatureInfo_Sh
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Show Spells Left" }),
 }))
 
+-- Each spell / condition line also says what cast it at which caster level, its school and what removes it
+ZJCreatureInfo_Private_ShowEffectDetails = EEex_Options_Register("ZJCreatureInfo_ShowEffectDetails", EEex_Options_Option.new({
+	["default"]  = 0,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Show Effect Details" }),
+}))
+
+-- The popup with a party member's effects, (with their details), over its portrait and over the status rows of the
+-- character record
+ZJCreatureInfo_Private_PartyEffects = EEex_Options_Register("ZJCreatureInfo_PartyEffects", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Party Effects" }),
+}))
+
 ZJCreatureInfo_Private_ShowRowTimers = EEex_Options_Register("ZJCreatureInfo_ShowRowTimers", EEex_Options_Option.new({
 	["default"]  = 1,
 	["type"]     = EEex_Options_ToggleType.new(),
@@ -265,6 +282,18 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CreatureInfo_TabTitle", f
 			["optionID"]    = "ZJCreatureInfo_ShowUsableItems",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowUsableItems",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowUsableItems_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCreatureInfo_ShowEffectDetails",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowEffectDetails",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowEffectDetails_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCreatureInfo_PartyEffects",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_PartyEffects",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_PartyEffects_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
@@ -1781,6 +1810,50 @@ function ZJCreatureInfo_Private_ReadEffectSourceName(resref, sourceType)
 	return name
 end
 
+-- Whether the item `resref` is cursed, (ITM flag BIT4): it can't be taken off until Remove Curse. [resref] = true / false
+ZJCreatureInfo_Private_CursedItems = {}
+
+function ZJCreatureInfo_Private_IsCursedItem(resref)
+	local cursed = ZJCreatureInfo_Private_CursedItems[resref]
+	if cursed == nil then
+		local header = EEex_Resource_Demand(resref, "ITM")
+		cursed = header ~= nil and EEex_BAnd(header.itemFlags, 0x10) ~= 0
+		ZJCreatureInfo_Private_CursedItems[resref] = cursed
+	end
+	return cursed
+end
+
+function ZJCreatureInfo_Private_EffectT(key)
+	return uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Effect"..key] or key
+end
+
+-- The details of a spell or potion that affects a creature, put together from what its effects say, (see
+-- ZJCreatureInfo_Private_GetSpellEffectNames()), as "caster level 9, Alteration, dispellable":
+--   info   => { casterLevel, school, isSpell, dispellable, undispellable, permanent }
+--   hasEnd => Whether the line already shows the time it has left, (then it isn't "permanent")
+-- The removal is what the effects' dispel bit, (EFF v2 0x5C BIT0, CGameEffect.m_flags), says: "dispellable" if all of
+-- them have it, "partly dispellable" if only some do, "not dispellable" if none does.
+function ZJCreatureInfo_Private_DescribeEffectSource(info, hasEnd)
+	local T = ZJCreatureInfo_Private_EffectT
+	local parts = {}
+	-- An item's effects have the item's level, not a caster's
+	if info.isSpell and info.casterLevel > 0 then
+		table.insert(parts, string.format(T("CasterLevel"), info.casterLevel))
+	end
+	-- EFF v2 0x4C, the spell's school, (MSCHOOL.2DA: 1 = Abjuration ... 8 = Alteration, 0 = none)
+	local school = info.school >= 1 and info.school <= 8 and uiStrings["ZJBattleSense_TRANSLATION_SpellParty_School"..info.school]
+	if school then table.insert(parts, school) end
+	if info.permanent and not hasEnd then table.insert(parts, T("Permanent")) end
+	if info.dispellable and info.undispellable then
+		table.insert(parts, T("PartlyDispellable"))
+	elseif info.dispellable then
+		table.insert(parts, T("Dispellable"))
+	else
+		table.insert(parts, T("NotDispellable"))
+	end
+	return table.concat(parts, ", ")
+end
+
 -- Returns the names of the spells affecting `sprite`, sorted, with the same spells the Effect Menu module of EEex lists:
 -- no item effects, no permanent spells, no spells without an icon. Spells that give stoneskins or mirror images are left
 -- out, their count is shown on its own. Unlike the Effect Menu, a drunk potion is listed too, by its name.
@@ -1790,14 +1863,49 @@ end
 --
 -- After the spells come the lasting conditions: the portrait icons of permanent effects and of equipped items,
 -- (an innate ability, a ring's "Free Action"), each with what gives it, "Free Action: Ring of Free Action".
-function ZJCreatureInfo_Private_GetSpellEffectNames(sprite)
+--
+-- With `details`, each line also says what its spell's effects say, (ZJCreatureInfo_Private_DescribeEffectSource()):
+-- "Haste (0,4): caster level 10, Alteration, dispellable". A condition known by its portrait icon names its source
+-- when it has a name, a lasting condition's source says "permanent" for a permanent spell and "cursed, Remove Curse"
+-- for a cursed item.
+--
+-- With `filter`, ({ icon, name }), only the lines of that portrait icon, (or that have that name), are returned,
+-- without the resistance lines: what a status row of the character record stands for.
+function ZJCreatureInfo_Private_GetSpellEffectNames(sprite, details, filter)
 
 	local names = {}
 	local seenResrefs = {}
 	local skipResrefs = {}
 	local expiries = {}     -- [resref] = latest game time one of the spell's timed effects expires at
-	local icons = {}        -- [icon] = { resref = the source, expiry = game time it expires at, or false if it has no end }
-	local lastingIcons = {} -- Array of { icon, resref, sourceType }
+	local icons = {}        -- [icon] = { resref = the source, sourceType, expiry = game time it expires at, or false if it has no end }
+	local lastingIcons = {} -- Array of { icon, resref, sourceType, equipped, durationType, dispellable }
+
+	-- What the timed effects of each source say, (see ZJCreatureInfo_Private_DescribeEffectSource()):
+	--   [resref] = { casterLevel, school, isSpell, dispellable, undispellable, permanent, icons = { [icon] = true } }
+	local sourceInfo = {}
+
+	local noteSource = function(effect, resref)
+		local info = sourceInfo[resref]
+		if info == nil then
+			info = {
+				["casterLevel"] = 0, ["school"] = 0, ["isSpell"] = effect.m_sourceType ~= 2,
+				["dispellable"] = false, ["undispellable"] = false, ["permanent"] = false, ["icons"] = {},
+			}
+			sourceInfo[resref] = info
+		end
+		info.casterLevel = math.max(info.casterLevel, effect.m_casterLevel)
+		if info.school == 0 then info.school = effect.m_school end
+		-- EFF v2 0x5C BIT0: Dispel Magic removes the effect
+		if EEex_BAnd(effect.m_flags, 0x1) ~= 0 then
+			info.dispellable = true
+		else
+			info.undispellable = true
+		end
+		-- 9 = permanent
+		if effect.m_durationType == 9 then info.permanent = true end
+		-- 142 = display portrait icon
+		if effect.m_effectId == 142 then info.icons[effect.m_dWFlags] = true end
+	end
 
 	-- What gives each resistance, (see ZJCreatureInfo_Private_ResistanceOpcodes):
 	--   [opcode] = Array of { resref, sourceType, amount }, one per source, amount nil if one of its effects doesn't
@@ -1833,18 +1941,21 @@ function ZJCreatureInfo_Private_GetSpellEffectNames(sprite)
 	end
 
 	-- 142 = display portrait icon
-	local collectLasting = function(effect)
+	local collectLasting = function(effect, equipped)
 		if effect.m_effectId == 142 then
 			table.insert(lastingIcons, {
-				["icon"]       = effect.m_dWFlags,
-				["resref"]     = effect.m_sourceRes:get(),
-				["sourceType"] = effect.m_sourceType,
+				["icon"]         = effect.m_dWFlags,
+				["resref"]       = effect.m_sourceRes:get(),
+				["sourceType"]   = effect.m_sourceType,
+				["equipped"]     = equipped,
+				["durationType"] = effect.m_durationType,
+				["dispellable"]  = EEex_BAnd(effect.m_flags, 0x1) ~= 0,
 			})
 		end
 	end
 
 	EEex_Utility_IterateCPtrList(sprite.m_equipedEffectList, function(effect)
-		collectLasting(effect)
+		collectLasting(effect, true)
 		collectResistance(effect)
 	end)
 
@@ -1854,13 +1965,13 @@ function ZJCreatureInfo_Private_GetSpellEffectNames(sprite)
 
 		-- 9 = permanent
 		if effect.m_durationType == 9 then
-			collectLasting(effect)
+			collectLasting(effect, false)
 		elseif effect.m_effectId == 142 then
 			local icon = effect.m_dWFlags
 			local expiry = effect.m_durationType == 0x1000 and effect.m_duration or false
 			local known = icons[icon]
 			if known == nil then
-				icons[icon] = { ["resref"] = effect.m_sourceRes:get(), ["expiry"] = expiry }
+				icons[icon] = { ["resref"] = effect.m_sourceRes:get(), ["sourceType"] = effect.m_sourceType, ["expiry"] = expiry }
 			elseif known.expiry ~= false and (expiry == false or expiry > known.expiry) then
 				known.expiry = expiry
 			end
@@ -1868,6 +1979,8 @@ function ZJCreatureInfo_Private_GetSpellEffectNames(sprite)
 
 		local resref = effect.m_sourceRes:get()
 		if resref == "" then return end
+
+		noteSource(effect, resref)
 
 		-- 2 = item: only a potion is listed, (by its name). Other items' effects are their equipped effects, or what a
 		-- weapon does on a hit, which is listed by its portrait icon below.
@@ -1915,6 +2028,9 @@ function ZJCreatureInfo_Private_GetSpellEffectNames(sprite)
 	--     expiry      => Latest expiry of what has that name, false if one of them has no end, nil if only lasting
 	--     sources     => Names of the items / spells of the lasting conditions, (seenSources: [source name] = true)
 	--     lastingOnly => Only a lasting condition has the name, (these are listed after the others)
+	--     resrefs     => The spells / potions listed by that name, (for the details)
+	--     iconSources => Array of { resref, sourceType }, the sources of the conditions known by their portrait icon
+	--     icons       => [icon] = true, the portrait icons of what has that name, (for `filter`)
 	--   }
 	local lines = {}
 	local lineNames = {}
@@ -1922,12 +2038,24 @@ function ZJCreatureInfo_Private_GetSpellEffectNames(sprite)
 	local addLine = function(name, lasting)
 		local line = lines[name]
 		if line == nil then
-			line = { ["sources"] = {}, ["seenSources"] = {}, ["lastingOnly"] = true }
+			line = {
+				["sources"] = {}, ["seenSources"] = {}, ["lastingOnly"] = true,
+				["resrefs"] = {}, ["iconSources"] = {}, ["icons"] = {},
+			}
 			lines[name] = line
 			table.insert(lineNames, name)
 		end
 		if not lasting then line.lastingOnly = false end
 		return line
+	end
+
+	-- The portrait icons of the spell `resref` and of its sub-spells, (SPPR203D of SPPR203), added to `line`
+	local addSpellIcons = function(line, resref)
+		for otherResref, info in pairs(sourceInfo) do
+			if otherResref == resref or otherResref:match("^(.-%d)%a+$") == resref then
+				for icon in pairs(info.icons) do line.icons[icon] = true end
+			end
+		end
 	end
 
 	local addExpiry = function(line, expiry)
@@ -1945,7 +2073,10 @@ function ZJCreatureInfo_Private_GetSpellEffectNames(sprite)
 			-- visuals that go with it, (Invisibility's glow). Only a spell with nothing timed has no end.
 			local expiry = expiries[resref]
 			if expiry == nil then expiry = false end
-			addExpiry(addLine(name, false), expiry)
+			local line = addLine(name, false)
+			addExpiry(line, expiry)
+			table.insert(line.resrefs, resref)
+			addSpellIcons(line, resref)
 		end
 	end
 
@@ -1964,7 +2095,10 @@ function ZJCreatureInfo_Private_GetSpellEffectNames(sprite)
 		if isShown(icon) and not isListed(entry.resref) and not isListed(entry.resref:match("^(.-%d)%a+$")) then
 			local name = ZJCreatureInfo_Private_GetStatusIconName(icon)
 			if name then
-				addExpiry(addLine(name, false), entry.expiry)
+				local line = addLine(name, false)
+				addExpiry(line, entry.expiry)
+				table.insert(line.iconSources, { ["resref"] = entry.resref, ["sourceType"] = entry.sourceType })
+				line.icons[icon] = true
 			end
 		end
 	end
@@ -1977,13 +2111,63 @@ function ZJCreatureInfo_Private_GetSpellEffectNames(sprite)
 			local name = ZJCreatureInfo_Private_GetStatusIconName(entry.icon)
 			if name then
 				local line = addLine(name, true)
+				line.icons[entry.icon] = true
 				local sourceName = resref ~= "" and ZJCreatureInfo_Private_ReadEffectSourceName(resref, entry.sourceType)
 				if sourceName and not line.seenSources[sourceName] then
 					line.seenSources[sourceName] = true
-					table.insert(line.sources, sourceName)
+					-- What removes it: an equipped item goes when it is taken off, unless it is cursed; a permanent
+					-- effect stays, unless it can be dispelled
+					local suffix = ""
+					if details then
+						if entry.equipped then
+							if ZJCreatureInfo_Private_IsCursedItem(resref) then
+								suffix = " ("..ZJCreatureInfo_Private_EffectT("RemoveCurse")..")"
+							end
+						else
+							suffix = " ("..ZJCreatureInfo_Private_EffectT("Permanent")
+								..(entry.dispellable and ", "..ZJCreatureInfo_Private_EffectT("Dispellable") or "")..")"
+						end
+					end
+					table.insert(line.sources, sourceName..suffix)
 				end
 			end
 		end
+	end
+
+	-- The details of a line's spells / potions, or of the sources of the conditions known by their portrait icon,
+	-- (their names first, when they have one), "" if there are none
+	local describeLine = function(line, name)
+		local parts = {}
+		local infos = {}
+		line.seenSources[name] = true -- "Sleep: Sleep" says nothing
+		local addInfo = function(resref)
+			local info = sourceInfo[resref]
+			if info ~= nil then table.insert(infos, info) end
+		end
+		for _, resref in ipairs(line.resrefs) do
+			addInfo(resref)
+		end
+		for _, source in ipairs(line.iconSources) do
+			local sourceName = source.resref ~= "" and ZJCreatureInfo_Private_ReadEffectSourceName(source.resref, source.sourceType)
+			if sourceName and not line.seenSources[sourceName] then
+				line.seenSources[sourceName] = true
+				table.insert(parts, sourceName)
+			end
+			addInfo(source.resref)
+		end
+		if #infos == 0 then return table.concat(parts, ", ") end
+		local merged = { ["casterLevel"] = 0, ["school"] = 0, ["isSpell"] = false, ["dispellable"] = false,
+			["undispellable"] = false, ["permanent"] = false }
+		for _, info in ipairs(infos) do
+			merged.casterLevel = math.max(merged.casterLevel, info.isSpell and info.casterLevel or 0)
+			if merged.school == 0 then merged.school = info.school end
+			merged.isSpell = merged.isSpell or info.isSpell
+			merged.dispellable = merged.dispellable or info.dispellable
+			merged.undispellable = merged.undispellable or info.undispellable
+			merged.permanent = merged.permanent or info.permanent
+		end
+		table.insert(parts, ZJCreatureInfo_Private_DescribeEffectSource(merged, type(line.expiry) == "number"))
+		return table.concat(parts, ", ")
 	end
 
 	-- The spells and conditions with a duration first, then the lasting ones, each alphabetically
@@ -1997,20 +2181,24 @@ function ZJCreatureInfo_Private_GetSpellEffectNames(sprite)
 
 	for _, name in ipairs(lineNames) do
 		local line = lines[name]
-		local remaining = line.expiry and " "..ZJCreatureInfo_Private_FormatRemaining(line.expiry - now) or ""
-		local text
-		if #line.sources == 0 then
-			text = name..remaining
-		elseif line.lastingOnly then
-			text = name..": "..table.concat(line.sources, ", ")
-		else
-			-- A spell that shares its name with a lasting condition, (Protection From Fire cast on a character with
-			-- Batalista's Passport): the spell is one of the sources, with its duration,
-			-- "Protection From Fire: spell (0,9), Batalista's Passport"
-			text = name..": "..uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_EffectSpell"]..remaining..", "
-				..table.concat(line.sources, ", ")
+		if filter == nil or line.icons[filter.icon] or name == filter.name then
+			local remaining = line.expiry and " "..ZJCreatureInfo_Private_FormatRemaining(line.expiry - now) or ""
+			local detail = (details and not line.lastingOnly) and describeLine(line, name) or ""
+			local text
+			if #line.sources == 0 then
+				text = name..remaining
+				if detail ~= "" then text = text..": "..detail end
+			elseif line.lastingOnly then
+				text = name..": "..table.concat(line.sources, ", ")
+			else
+				-- A spell that shares its name with a lasting condition, (Protection From Fire cast on a character with
+				-- Batalista's Passport): the spell is one of the sources, with its duration,
+				-- "Protection From Fire: spell (0,9), Batalista's Passport"
+				text = name..": "..uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_EffectSpell"]..remaining
+					..(detail ~= "" and " ("..detail..")" or "")..", "..table.concat(line.sources, ", ")
+			end
+			table.insert(names, text)
 		end
-		table.insert(names, text)
 	end
 
 	-- The resistance lines come first: a line per resistance the creature has, its total and what gives it. These lines
@@ -2018,7 +2206,10 @@ function ZJCreatureInfo_Private_GetSpellEffectNames(sprite)
 	-- ZJCreatureInfo_Private_GetResistanceLines()).
 	local result = {}
 	local lineIcons = {}
-	local ok, resistanceLines = pcall(ZJCreatureInfo_Private_GetResistanceLines, sprite:getActiveStats(), resistanceSources)
+	local ok, resistanceLines = false, nil
+	if filter == nil then
+		ok, resistanceLines = pcall(ZJCreatureInfo_Private_GetResistanceLines, sprite:getActiveStats(), resistanceSources)
+	end
 	if ok then
 		for _, entry in ipairs(resistanceLines) do
 			table.insert(result, entry.text)
@@ -2563,7 +2754,8 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	local spellEffectIcons = {} -- [line index] = frame in ZJCREELM.BAM / false, the resistance lines
 
 	if ZJCreatureInfo_Private_ShowSpellEffects:get() ~= 0 then
-		local ok, names, lineIcons = pcall(ZJCreatureInfo_Private_GetSpellEffectNames, targetSprite)
+		local ok, names, lineIcons = pcall(ZJCreatureInfo_Private_GetSpellEffectNames, targetSprite,
+			ZJCreatureInfo_Private_ShowEffectDetails:get() ~= 0)
 		if ok then
 			spellEffectNames = names
 			spellEffectIcons = lineIcons or {}
@@ -4567,4 +4759,107 @@ ZJPopup_AddPanel({
 	["priority"] = 20,
 	["show"]     = ZJCreatureInfo_Private_Panel_Show,
 	["hide"]     = ZJCreatureInfo_Private_Panel_Hide,
+})
+
+-------------------
+-- Party effects --
+-------------------
+
+-- A text panel with the effects on a party member, each with its details, (see
+-- ZJCreatureInfo_Private_GetSpellEffectNames()):
+--
+--   * Over a portrait of the sidebar, (any screen that has it: the world, the inventory, the character record): every
+--     spell and condition on that character, and its resistances, under its name.
+--   * Over a status row of the character record, ("Hasted", "Free Action"): what gives that condition.
+
+ZJCreatureInfo_Private_PartyTitleColorStr = "^0xFF64D7FF"
+ZJCreatureInfo_Private_RecordMenuName = "CHARACTER"
+ZJCreatureInfo_Private_SidebarMenuName = "RIGHT_SIDEBAR"
+
+-- The lines of `sprite`'s effects with their details, (`filter` see ZJCreatureInfo_Private_GetSpellEffectNames()), with
+-- the marks of the resistances taken out, or nil if it has none
+function ZJCreatureInfo_Private_GetPartyEffectLines(sprite, filter)
+	local names = ZJCreatureInfo_Private_GetSpellEffectNames(sprite, true, filter)
+	if names[1] == nil then return nil end
+	local lines = {}
+	for _, text in ipairs(names) do
+		table.insert(lines, (text:gsub("[\1\2\3]", "")))
+	end
+	return lines
+end
+
+-- The party member whose portrait of the sidebar is under the cursor, or nil. UI.menu's portrait buttons keep the
+-- hovered one in `mouseOverPortrait`, (-1 when none is).
+function ZJCreatureInfo_Private_GetHoveredPortraitSprite()
+	if type(mouseOverPortrait) ~= "number" or mouseOverPortrait < 0 or mouseOverPortrait > 5 then return nil end
+	if draggedPortrait then return nil end
+	-- The variable is only cleared when the cursor leaves the button, (not when the sidebar closes)
+	if not Infinity_IsMenuOnStack(ZJCreatureInfo_Private_SidebarMenuName) then return nil end
+	local x, y, w, h = EEex_Menu_GetArea(ZJCreatureInfo_Private_SidebarMenuName)
+	if x == nil or not EEex_Menu_IsCursorWithinRect(x, y, w, h) then return nil end
+	local sprite = EEex_Sprite_GetInPortrait(mouseOverPortrait)
+	return EEex_GameObject_IsSprite(sprite) and sprite or nil
+end
+
+-- The character the character record shows, (UI.menu's `currentID`), or nil
+function ZJCreatureInfo_Private_GetRecordSprite()
+	if type(currentID) ~= "number" then return nil end
+	local ok, sprite = pcall(EEex_GameObject_Get, currentID)
+	return ok and EEex_GameObject_IsSprite(sprite) and sprite or nil
+end
+
+-- The panel's text, (see ZJPopup_AddPanel()), and the height to put it at, or nil
+function ZJCreatureInfo_Private_GetPartyPanelText()
+
+	if not ZJCreatureInfo_Private_Enabled or ZJCreatureInfo_Private_PartyEffects:get() == 0 then return nil end
+
+	local sprite = ZJCreatureInfo_Private_GetHoveredPortraitSprite()
+	if sprite ~= nil then
+		local lines = ZJCreatureInfo_Private_GetPartyEffectLines(sprite)
+		if lines == nil then return nil end
+		return ZJCreatureInfo_Private_PartyTitleColorStr..sprite:getName().."^-\n"..table.concat(lines, "\n")
+	end
+
+	-- A status row of the character record: { 2, { bam, current = its portrait icon, strRef = its name } }
+	if type(recordInfos) ~= "table" then return nil end
+	local row, _, rowY = ZJPopup_FindHoveredRow(ZJCreatureInfo_Private_RecordMenuName, recordInfos)
+	local entry = row and recordInfos[row]
+	if type(entry) ~= "table" or entry[1] ~= 2 or type(entry[2]) ~= "table" then return nil end
+
+	sprite = ZJCreatureInfo_Private_GetRecordSprite()
+	if sprite == nil then return nil end
+
+	local status = entry[2]
+	local name = nil
+	if type(status.strRef) == "number" then
+		local ok, text = pcall(getStatusString, status.strRef)
+		if not ok or type(text) ~= "string" then text = Infinity_FetchString(status.strRef) end
+		if text ~= "" then name = text end
+	end
+
+	local lines = ZJCreatureInfo_Private_GetPartyEffectLines(sprite, { ["icon"] = status.current, ["name"] = name })
+	if lines == nil then return nil end
+	return table.concat(lines, "\n"), rowY
+end
+
+EEex_Menu_AddMainFileLoadedListener(function()
+	-- The popup's ticker is opened when a game starts; opening it again with the character record makes sure it runs
+	-- there, should something have closed it
+	local menu = EEex_Menu_Find(ZJCreatureInfo_Private_RecordMenuName)
+	if menu == nil then return end
+	local oldOnOpen = EEex_Menu_GetItemFunction(menu.reference_onOpen) or function() end
+	EEex_Menu_SetItemFunction(menu.reference_onOpen, function()
+		local toReturn = oldOnOpen()
+		ZJPopup_PushTicker()
+		return toReturn
+	end)
+end)
+
+-- Before Creature Info: over a portrait or the character record, never over the game world
+ZJPopup_AddPanel({
+	["name"]         = "Creature Info: party effects",
+	["priority"]     = 15,
+	["getText"]      = ZJCreatureInfo_Private_GetPartyPanelText,
+	["getFontPoint"] = function() return ZJCreatureInfo_Private_FontPoint:get() end,
+	["wrap"]         = true,
 })
