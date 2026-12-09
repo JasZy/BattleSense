@@ -134,9 +134,13 @@ Pick a spell, wand, scroll or throwable potion, then hover the creature you want
 - The creature's magic resistance, or that the spell ignores it
 - The saving throw it gets, and the roll it needs to save
 - The damage per element, with the creature's resistance to each
+- The hit points it heals, capped at the creature's maximum: `Hit points: 12/40 -> 40/40 (+28)`
+- For a dispel, like Dispel Magic, the spells on the creature it can remove, each with its chance: `Haste: 74% (level 4)`
 - Why it would be unaffected: an immunity, the spell's own exclusions (Command doesn't affect elves), or a level limit
 
-The area the spell will hit is drawn on the ground, including cones.
+The area the spell will hit is drawn on the ground, including cones. For a spell with an area, like Sleep or Fireball, the popup also lists every creature in it with one short line each, nearest first: `Gnoll: Unaffected by sleep: level 5 is above the limit of 4`. A spell whose area only affects enemies, or only allies, lists only those.
+
+Hovering a spell on the action bar that needs no target shows the same instead of Spell Info: Chant lists the creatures around the priest, and a spell cast on yourself that heals, dispels or harms says what it does to you. A self buff with nothing to report, like Armor, keeps showing Spell Info.
 
 ![Casting Info: a skeleton immune to Sleep](docs/images/casting-info-immune.jpg)
 

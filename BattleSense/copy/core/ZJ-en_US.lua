@@ -313,6 +313,40 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDamage_Description"
 Displays the damage the spell does, per element, with the creature's resistance to that element.
 ]]
 
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowHealing"] = "Show Healing"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowHealing_Description"] = [[
+Displays the creature's hit points before and after the spell heals it, e.g. "Hit points: 12/40 -> 40/40 (+28)", capped at its maximum. A heal with dice shows the range, "12/40 -> 15-22/40 (+3 to +10)". A spell that lowers hit points, like Harm, shows the loss the same way.
+
+It is read from the spell's own effects, so it follows a spell that a mod changes.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDispels"] = "Show Dispels"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDispels_Description"] = [[
+For a spell that dispels magic, like Dispel Magic, lists the spells on the creature it can remove, each with the chance it is removed, likeliest first, e.g. "Haste: 74% (level 4)".
+
+The chance depends on the dispel's level against the level each spell was cast at: 49% at the same level, +5% for each level above, -10% for each level below, at most 99%, and never at 5 levels below. A dispel that always works shows "always".
+
+Effects from equipped items, and effects that can't be dispelled, aren't listed. It is read from the spell's own effects, so it follows a spell that a mod changes.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowAreaCreatures"] = "Show Creatures In Area"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowAreaCreatures_Description"] = [[
+For a spell with an area, like Sleep or Fireball, lists every creature in the area below the popup, nearest first, with one short line each: its save, damage, healing, dispels, or why it is unaffected, e.g. "Gnoll: Unaffected by sleep: level 5 is above the limit of 4".
+
+A spell whose area only affects the caster's enemies, or only its allies, lists only those. Invisible enemies aren't listed. A cone lists the creatures inside the cone.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowOnActionbar"] = "Show On The Action Bar"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowOnActionbar_Description"] = [[
+Hovering a spell on the action bar that needs no target, (it is cast on the caster), shows what it will do instead of Spell Info: on the caster, or for a spell with an area around the caster, like Chant, a line per creature in the area.
+
+Works for quick spell slots, and for the spell and special ability lists the action bar shows after Cast Spell / Special Abilities.
+]]
+
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowImmunities"] = "Show Immunities"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowImmunities_Description"] = [[
@@ -452,6 +486,25 @@ uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_AlwaysSaves"]        = "always 
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_CannotSave"]         = "cannot save"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Damage"]             = "%s damage"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Immune"]             = "Immune"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_HitPoints"]          = "Hit points"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_AlreadyFull"]        = "already full"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_NoChange"]           = "no change"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_DeadNoHeal"]         = "dead, can't be healed"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_To"]                 = "to"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_DispelsAtLevel"]     = "Dispels at level %d:"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_DispelsAlways"]      = "Dispels:"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_DispelsUnknownLevel"] = "Dispels:"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_NothingToDispel"]    = "nothing to dispel"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_DispelCertain"]      = "always"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_DispelNever"]        = "never"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_CastAtLevel"]        = "level %d"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_MagicResistanceShort"] = "MR"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_NoSave"]             = "affected, no save"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_InArea"]             = "In the area:"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_AlsoInArea"]         = "Also in the area:"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_MoreInArea"]         = "and %d more"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_AroundTitle"]        = "%s around %s"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_NoOneInArea"]        = "no one in the area"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_AboveLevel"]         = "Unaffected by %s: level %d is above the limit of %d"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_BelowLevel"]         = "Unaffected by %s: level %d is below the minimum of %d"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_ImmuneTo"]           = "Immune to %s"

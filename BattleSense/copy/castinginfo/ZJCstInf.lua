@@ -10,6 +10,7 @@
 |     * Its magic resistance, and whether the spell can be resisted at all                                      |
 |     * The saving throws it gets, and the roll it needs                                                        |
 |     * The damage the spell does, with the creature's resistance to each element                              |
+|     * The hit points it heals, (op17), and the spells on the creature it dispels, (op58), with the chance     |
 |     * Why it would be unaffected: immunities to the effect / spell / level / school, the spell's own          |
 |       exclusions, (SPLPROT.2DA checks, e.g. Sleep doesn't affect elves), and level limits                     |
 |                                                                                                              |
@@ -66,6 +67,34 @@ ZJCastingInfo_Private_ShowDamage = EEex_Options_Register("ZJCastingInfo_ShowDama
 	["type"]     = EEex_Options_ToggleType.new(),
 	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Casting Info Module: Show Damage" }),
+}))
+
+ZJCastingInfo_Private_ShowHealing = EEex_Options_Register("ZJCastingInfo_ShowHealing", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Casting Info Module: Show Healing" }),
+}))
+
+ZJCastingInfo_Private_ShowDispels = EEex_Options_Register("ZJCastingInfo_ShowDispels", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Casting Info Module: Show Dispels" }),
+}))
+
+ZJCastingInfo_Private_ShowAreaCreatures = EEex_Options_Register("ZJCastingInfo_ShowAreaCreatures", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Casting Info Module: Show Creatures In Area" }),
+}))
+
+ZJCastingInfo_Private_ShowOnActionbar = EEex_Options_Register("ZJCastingInfo_ShowOnActionbar", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Casting Info Module: Show On Action Bar" }),
 }))
 
 ZJCastingInfo_Private_ShowImmunities = EEex_Options_Register("ZJCastingInfo_ShowImmunities", EEex_Options_Option.new({
@@ -156,6 +185,30 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CastingInfo_TabTitle", fu
 			["optionID"]    = "ZJCastingInfo_ShowDamage",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDamage",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDamage_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCastingInfo_ShowHealing",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowHealing",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowHealing_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCastingInfo_ShowDispels",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDispels",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDispels_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCastingInfo_ShowAreaCreatures",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowAreaCreatures",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowAreaCreatures_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCastingInfo_ShowOnActionbar",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowOnActionbar",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowOnActionbar_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
@@ -365,9 +418,36 @@ function ZJCastingInfo_Private_GetProtectionSourceName(resref)
 	return ZJCastingInfo_Private_GetSourceName(resref)
 end
 
+-- Effect target types that land on the caster itself, whatever the spell is aimed at
+ZJCastingInfo_Private_TargetsCaster = {
+	[1] = true, -- Self
+	[9] = true, -- Original caster
+}
+
+-- Returns the filters of a spell / item ability whose projectile is `missileType`: the filters of what cast it,
+-- (`parentFilters`, a sub-spell cast on a creature only reaches the creatures its parent reached), plus its own
+-- projectile's "affect only enemies / allies", (ZJArea's area.targets)
+function ZJCastingInfo_Private_GetFilters(parentFilters, missileType)
+	local filters = {}
+	for _, filter in ipairs(parentFilters or {}) do table.insert(filters, filter) end
+	local area = missileType ~= nil and ZJArea_GetProjectileArea(missileType) or nil
+	if area and area.targets ~= nil then table.insert(filters, area.targets) end
+	return filters
+end
+
+-- Whether the projectile `missileType`, (nil = none), explodes in an area
+function ZJCastingInfo_Private_HasProjectileArea(missileType)
+	local area = missileType ~= nil and ZJArea_GetProjectileArea(missileType) or nil
+	return area and area.range > 0 or false
+end
+
 -- Appends the effects of the ability at `abilityAddress`, (an SPL or ITM ability, both keep their effect count at
 -- 0x1E and their first effect index at 0x20), to `effects`. `origin` is what the effects are blocked by: the spell's
--- resref, level, school and secondary type.
+-- resref, level, school and secondary type, and the filters of its projectiles, (origin.filters), and whether it was
+-- cast on the caster, (origin.castOnCaster, a sub-spell cast by an op146 that targets the caster).
+--
+-- Each effect gets `lands`: "target" for an effect that lands on the creature the spell reaches, (or every creature in
+-- its area), "caster" for one that lands on the caster itself, (see ZJCastingInfo_Private_EffectsLandingOn()).
 function ZJCastingInfo_Private_ReadAbilityEffects(headerAddress, abilityAddress, origin, effects, depth, caster)
 
 	local effectsAddress = headerAddress + EEex_ReadU32(headerAddress + 0x6A)
@@ -392,21 +472,40 @@ function ZJCastingInfo_Private_ReadAbilityEffects(headerAddress, abilityAddress,
 			["origin"]     = origin,
 		}
 
-		if ZJCastingInfo_Private_TargetsCreature[effect.target] then
+		local onTarget = ZJCastingInfo_Private_TargetsCreature[effect.target]
+		local onCaster = ZJCastingInfo_Private_TargetsCaster[effect.target]
 
+		if onTarget or onCaster then
+
+			effect.lands = onTarget and "target" or "caster"
 			table.insert(effects, effect)
 
-			-- Follow a spell cast on the target into its own effects, one level deep is enough for wands and sub-spells
+			-- Follow a spell cast on the target, (or on the caster), into its own effects, one level deep is enough for
+			-- wands and sub-spells. One cast on the creature only reaches the creatures this spell reaches, one cast on
+			-- the caster starts afresh from the caster, (Chant casts SPPR203D / SPPR203E on the priest). op326 applies
+			-- the effects without a projectile of their own.
+			-- op148 casts it at the point aimed at whatever its target, (a Web scroll, SCRL99, has target 1): its own
+			-- projectile decides who it reaches there.
 			if ZJCastingInfo_Private_CastSpellOpcodes[effect.opcode] and depth < 2 and effect.res ~= "" then
-				ZJCastingInfo_Private_ReadSpell(effect.res, caster, effects, depth + 1)
+				local atPoint = effect.opcode == 148
+				ZJCastingInfo_Private_ReadSpell(effect.res, caster, effects, depth + 1, {
+					["filters"]      = (onTarget and not atPoint) and origin.filters or {},
+					["hasArea"]      = (onTarget and not atPoint) and origin.hasArea or false,
+					["castOnCaster"] = (onCaster and not atPoint) or origin.castOnCaster,
+					["noProjectile"] = effect.opcode == 326,
+				})
 			end
 		end
 	end
 end
 
--- Appends the effects that the spell `resref` has for `caster`'s level to `effects`. Returns the spell's header and the
--- address of the ability used, or nil.
-function ZJCastingInfo_Private_ReadSpell(resref, caster, effects, depth)
+-- Appends the effects that the spell `resref` has for `caster`'s level to `effects`. `parent`, for a sub-spell, is
+-- { filters, hasArea, castOnCaster, noProjectile }, (see ZJCastingInfo_Private_ReadAbilityEffects()). Returns the
+-- spell's header and the address of the ability used, or nil.
+--
+-- origin.hasArea: its effects reach the creatures in an area, (its projectile explodes, or it was cast on a creature
+-- that its parent's area reached).
+function ZJCastingInfo_Private_ReadSpell(resref, caster, effects, depth, parent)
 
 	local spellHeader = EEex_Resource_Demand(resref, "SPL")
 	if spellHeader == nil then return nil end
@@ -416,12 +515,17 @@ function ZJCastingInfo_Private_ReadSpell(resref, caster, effects, depth)
 	if ability == nil then return nil end
 
 	local headerAddress = EEex_UDToPtr(spellHeader)
+	local missileType = not (parent and parent.noProjectile) and ability.missileType or nil
 
 	local origin = {
 		["resref"]        = resref,
 		["level"]         = EEex_ReadU32(headerAddress + 0x34),
 		["school"]        = EEex_ReadU8(headerAddress + 0x25),
 		["secondaryType"] = EEex_ReadU8(headerAddress + 0x27),
+		["casterLevel"]   = casterLevel, -- The level its effects are cast at, (an op58 dispel "at caster level" uses it)
+		["filters"]       = ZJCastingInfo_Private_GetFilters(parent and parent.filters, missileType),
+		["hasArea"]       = (parent ~= nil and parent.hasArea) or ZJCastingInfo_Private_HasProjectileArea(missileType),
+		["castOnCaster"]  = parent ~= nil and parent.castOnCaster or false,
 	}
 
 	local abilityAddress = EEex_UDToPtr(ability)
@@ -468,7 +572,9 @@ function ZJCastingInfo_Private_ReadUsed(caster)
 	local headerAddress = EEex_UDToPtr(itemHeader)
 	local abilityAddress = headerAddress + itemHeader.abilityOffset + 0x38 * abilityNum
 
-	local origin = { ["resref"] = itemResref, ["level"] = 0, ["school"] = 0, ["secondaryType"] = 0 }
+	local origin = { ["resref"] = itemResref, ["level"] = 0, ["school"] = 0, ["secondaryType"] = 0,
+		["filters"] = ZJCastingInfo_Private_GetFilters(nil, EEex_ReadU16(abilityAddress + 0x2A)),
+		["hasArea"] = ZJCastingInfo_Private_HasProjectileArea(EEex_ReadU16(abilityAddress + 0x2A)), ["castOnCaster"] = false }
 	ZJCastingInfo_Private_ReadAbilityEffects(headerAddress, abilityAddress, origin, effects, 0, caster)
 
 	local name = ZJCastingInfo_Private_FetchString(itemHeader.identifiedName)
@@ -607,8 +713,395 @@ function ZJCastingInfo_Private_FindBlocker(target, effect)
 	return reason
 end
 
--- Returns the lines that describe `effects` against `target`
-function ZJCastingInfo_Private_Describe(target, effects)
+-- Whether `target` is on the enemy side, (EA.IDS: EVILCUTOFF and up), so that hurting it is better for the caster
+function ZJCastingInfo_Private_IsEnemy(target)
+	return target.m_typeAI.m_EnemyAlly >= 200
+end
+
+-- The side of a creature, (EA.IDS): "good" up to GOODCUTOFF, (the party, its summons and allies), "evil" from
+-- EVILCUTOFF, (enemies), "neutral" in between
+function ZJCastingInfo_Private_GetSide(sprite)
+	local ea = sprite.m_typeAI.m_EnemyAlly
+	if ea <= 30 then return "good" end
+	if ea >= 200 then return "evil" end
+	return "neutral"
+end
+
+-- Whether `target` passes the projectile filter `filter`, ("enemies" / "allies"), of a spell `caster` casts. A
+-- neutral creature is neither the caster's enemy nor its ally.
+function ZJCastingInfo_Private_PassesFilter(caster, target, filter)
+	if EEex_UDEqual(caster, target) then return filter == "allies" end
+	local casterSide, targetSide = ZJCastingInfo_Private_GetSide(caster), ZJCastingInfo_Private_GetSide(target)
+	if filter == "allies" then return targetSide == casterSide and targetSide ~= "neutral" end
+	return targetSide ~= casterSide and targetSide ~= "neutral" and casterSide ~= "neutral"
+end
+
+-- Returns the effects of `effects`, (ZJCastingInfo_Private_ReadUsed() / ReadSpell()), that land on `target` when `caster`
+-- casts them, in the context `context`:
+--
+--   "single" - `target` is the creature the spell is cast on, (aimed at, or the caster for a spell cast on itself)
+--   "aim"    - `target` stands in the area of a spell aimed at a creature / point, (not the creature aimed at)
+--   "around" - `target` stands in the area around the caster of a spell cast on the caster, (Chant)
+--
+--   * An effect that lands on the caster, (lands = "caster"), only on the caster
+--   * In an area, only the effects of a spell / sub-spell whose projectile has an area, (origin.hasArea), reach a
+--     creature; a sub-spell cast on the caster has its area around the caster, so not around the point aimed at
+--   * Aimed at a creature, a sub-spell cast on the caster only lands on the caster
+--   * Target type 5, (everyone except party), not on the party's side; 8, (everyone except self), not on the caster
+--   * Only on the side of the caster that the projectiles of the spell and of what cast it affect, (origin.filters)
+function ZJCastingInfo_Private_EffectsLandingOn(caster, target, effects, context)
+
+	local isCaster = EEex_UDEqual(caster, target)
+	local landing = {}
+
+	for _, effect in ipairs(effects) do
+
+		local origin = effect.origin
+		local lands
+		if effect.lands == "caster" then
+			lands = isCaster
+		elseif context == "single" and origin.castOnCaster then
+			lands = isCaster
+		elseif context == "aim" and (origin.castOnCaster or not origin.hasArea) then
+			lands = false
+		elseif context == "around" and not origin.hasArea then
+			lands = isCaster
+		elseif effect.target == 5 then
+			lands = ZJCastingInfo_Private_GetSide(target) ~= "good"
+		elseif effect.target == 8 then
+			lands = not isCaster
+		else
+			lands = true
+		end
+
+		if lands and effect.lands ~= "caster" then
+			for _, filter in ipairs(effect.origin.filters or {}) do
+				if not ZJCastingInfo_Private_PassesFilter(caster, target, filter) then
+					lands = false
+					break
+				end
+			end
+		end
+
+		if lands then table.insert(landing, effect) end
+	end
+
+	return landing
+end
+
+ZJCastingInfo_Private_AnyoneObjectType = nil -- "[ANYONE]", parsed the first time it is needed and kept
+ZJCastingInfo_Private_MaxAreaLines = 12
+
+-- Whether the creature `sprite` should be listed in an area: alive, and seen, (an enemy that is invisible isn't listed)
+function ZJCastingInfo_Private_IsListable(sprite)
+	local state = sprite:getActiveStats().m_generalState
+	if EEex_BAnd(state, 0x800) ~= 0 then return false end -- STATE_DEAD
+	if EEex_BAnd(state, 0x10) ~= 0 and ZJCastingInfo_Private_GetSide(sprite) ~= "good" then return false end -- STATE_INVISIBLE
+	return true
+end
+
+-- Returns one line per creature that `effects` reach in the area `area`, (ZJArea's), around (centerX, centerY) in game
+-- coordinates, "Kobold: Save vs. Spell: saves on 14+ (35%)", nearest first. A cone, (area.coneSize), starts at the
+-- caster, (centerX, centerY), and points at (aimX, aimY). `skip` is a creature that isn't listed, (the one under the
+-- cursor, described in full above), `aroundCaster` is true for an area around the caster of a spell cast on itself,
+-- (the "around" context of ZJCastingInfo_Private_EffectsLandingOn(), else "aim"). The area is measured
+-- the way it is drawn, with the vertical axis stretched by 4/3.
+function ZJCastingInfo_Private_DescribeArea(caster, effects, area, centerX, centerY, aimX, aimY, skip, aroundCaster)
+
+	-- Built again when the spell, the caster or the spot changes, and every so often, (creatures move); not every frame
+	local first = effects[1]
+	local key = string.format("%d|%s|%d|%d|%d|%d|%d|%s|%d", caster.m_id, first and first.origin.resref or "", #effects,
+		math.floor(centerX / 8), math.floor(centerY / 8), math.floor(aimX / 8), math.floor(aimY / 8),
+		tostring(aroundCaster), skip ~= nil and skip.m_id or -1)
+	local cache = ZJCastingInfo_Private_AreaLinesCache
+	local now = Infinity_GetClockTicks()
+	if cache.key == key and now - cache.builtAt < ZJCastingInfo_Private_AreaLinesRefreshInterval then
+		return cache.lines
+	end
+
+	local lines = ZJCastingInfo_Private_BuildAreaLines(caster, effects, area, centerX, centerY, aimX, aimY, skip, aroundCaster)
+	cache.key, cache.builtAt, cache.lines = key, now, lines
+	return lines
+end
+
+ZJCastingInfo_Private_AreaLinesCache = { ["key"] = nil, ["builtAt"] = 0, ["lines"] = nil }
+ZJCastingInfo_Private_AreaLinesRefreshInterval = 250 -- Milliseconds
+
+-- ZJCastingInfo_Private_DescribeArea() without the cache
+function ZJCastingInfo_Private_BuildAreaLines(caster, effects, area, centerX, centerY, aimX, aimY, skip, aroundCaster)
+
+	if ZJCastingInfo_Private_AnyoneObjectType == nil then
+		ZJCastingInfo_Private_AnyoneObjectType = EEex_Object_ParseString("[ANYONE]")
+	end
+
+	local gameArea = caster.m_pArea
+	if gameArea == nil then return {} end
+
+	local range = area.range
+	-- Aimed at the caster's own spot the engine has no direction and treats a cone as a circle, (as it is drawn)
+	local isCone = ZJArea_IsCone(area) and (aimX ~= centerX or aimY ~= centerY)
+	local atan2 = math.atan2 or math.atan -- Lua 5.4 has only math.atan(y, x)
+	local aimAngle = isCone and atan2((aimY - centerY) * 4 / 3, aimX - centerX) or 0
+	local halfCone = isCone and math.rad(area.coneSize / 2) or 0
+
+	local found = {}
+	-- The engine's search is wider than the drawn area, the creatures are measured here; the explosion needs a line of
+	-- sight from its center
+	gameArea:forAllOfTypeInRange(centerX, centerY, ZJCastingInfo_Private_AnyoneObjectType, range + 64, function(sprite)
+
+		if not EEex_GameObject_IsSprite(sprite) then return end
+		if skip ~= nil and EEex_UDEqual(sprite, skip) then return end
+		if isCone and EEex_UDEqual(sprite, caster) then return end -- A cone never hits its caster
+
+		local offsetX = sprite.m_pos.x - centerX
+		local offsetY = (sprite.m_pos.y - centerY) * 4 / 3
+		local distance = math.sqrt(offsetX * offsetX + offsetY * offsetY)
+		if distance > range then return end
+
+		if isCone then
+			local angle = math.abs(atan2(offsetY, offsetX) - aimAngle)
+			if angle > math.pi then angle = 2 * math.pi - angle end
+			if angle > halfCone then return end
+		end
+
+		if not ZJCastingInfo_Private_IsListable(sprite) then return end
+
+		table.insert(found, { ["sprite"] = sprite, ["distance"] = distance })
+	end)
+
+	table.sort(found, function(a, b) return a.distance < b.distance end)
+
+	local lines, listed = {}, 0
+	local grey = ZJCastingInfo_Private_GreyColorStr
+
+	for _, entry in ipairs(found) do
+		local sprite = entry.sprite
+		local landing = ZJCastingInfo_Private_EffectsLandingOn(caster, sprite, effects, aroundCaster and "around" or "aim")
+		-- A creature the spell's projectile passes over, (an enemies-only area on an ally), isn't listed
+		if #landing > 0 then
+			listed = listed + 1
+			if listed <= ZJCastingInfo_Private_MaxAreaLines then
+				local parts = ZJCastingInfo_Private_Describe(sprite, landing, true)
+				local text = #parts > 0 and table.concat(parts, ", ")
+					or string.format("%s%s^-", grey, ZJCastingInfo_Private_T("NoSave"))
+				table.insert(lines, string.format("%s: %s", sprite:getName(), text))
+			end
+		end
+	end
+
+	if listed > ZJCastingInfo_Private_MaxAreaLines then
+		table.insert(lines, string.format("%s%s^-", grey,
+			string.format(ZJCastingInfo_Private_T("MoreInArea"), listed - ZJCastingInfo_Private_MaxAreaLines)))
+	end
+
+	return lines
+end
+
+-- Returns the "Hit points: 12/40 -> 40/40 (+28)" line for the op17 effects in `effects`, or nil if there are none.
+-- op17: parameter 2's low word is the type, 0 = add parameter 1, 1 = set to parameter 1, 2 = add parameter 1 percent of
+-- the maximum hit points, (Heal, SPPR607, is type 2 with 100: a full heal; the same reading as Item Info's); the dice are
+-- added to parameter 1. Its high word BIT0 raises the dead. The result stays between 0 and the maximum hit points. With
+-- dice it is a range, "15-22/40".
+function ZJCastingInfo_Private_DescribeHealing(target, effects)
+
+	local stats = target:getActiveStats()
+	local maxHitPoints = stats.m_nMaxHitPoints
+	local oldHitPoints = target.m_baseStats.m_hitPoints
+	local low, high = oldHitPoints, oldHitPoints
+	local found, raises = false, false
+
+	for _, effect in ipairs(effects) do
+		if effect.opcode == 17 then
+			found = true
+			local mode = EEex_BAnd(effect.param2, 0xFFFF)
+			if EEex_BAnd(EEex_RShift(effect.param2, 16), 0x1) ~= 0 then raises = true end
+			local minAmount, maxAmount = effect.param1, effect.param1
+			if effect.numDice > 0 and effect.diceSize > 0 then
+				minAmount = minAmount + effect.numDice
+				maxAmount = maxAmount + effect.numDice * effect.diceSize
+			end
+			if mode == 0 then
+				low, high = low + minAmount, high + maxAmount
+			elseif mode == 1 then
+				low, high = minAmount, maxAmount
+			elseif mode == 2 then
+				low = low + math.floor(maxHitPoints * minAmount / 100)
+				high = high + math.floor(maxHitPoints * maxAmount / 100)
+			end
+		end
+	end
+	if not found then return nil end
+
+	local label = ZJCastingInfo_Private_T("HitPoints")
+	local grey = ZJCastingInfo_Private_GreyColorStr
+
+	-- STATE_DEAD: only an op17 that raises the dead does anything
+	if EEex_BAnd(stats.m_generalState, 0x800) ~= 0 and not raises then
+		return string.format("%s: %s%s^-", label, grey, ZJCastingInfo_Private_T("DeadNoHeal"))
+	end
+
+	local clamp = function(value) return math.max(0, math.min(value, maxHitPoints)) end
+	low, high = clamp(math.min(low, high)), clamp(math.max(low, high))
+
+	if low == oldHitPoints and high == oldHitPoints then
+		return string.format("%s: %d/%d %s(%s)^-", label, oldHitPoints, maxHitPoints, grey,
+			ZJCastingInfo_Private_T(oldHitPoints >= maxHitPoints and "AlreadyFull" or "NoChange"))
+	end
+
+	local newStr, changeStr
+	if low == high then
+		newStr = tostring(low)
+		changeStr = string.format("%+d", low - oldHitPoints)
+	else
+		newStr = string.format("%d-%d", low, high)
+		changeStr = string.format("%+d %s %+d", low - oldHitPoints, ZJCastingInfo_Private_T("To"), high - oldHitPoints)
+	end
+
+	-- Hit points gained are good on the party's side and bad on an enemy, (the "Good Color" / "Bad Color" options)
+	local gains = (low + high) / 2 > oldHitPoints
+	local good = gains ~= ZJCastingInfo_Private_IsEnemy(target)
+	local color = good and ZJBarColors_BetterColorStr() or ZJBarColors_WorseColorStr()
+
+	return string.format("%s: %d/%d -> %s%s/%d (%s)^-", label, oldHitPoints, maxHitPoints, color, newStr,
+		maxHitPoints, changeStr)
+end
+
+-- Returns the chance in percent that a dispel at `dispelLevel` removes an effect cast at `effectLevel`. IESDP, op58:
+-- "Base chance is 49%. [...] Each level below gives a -10% chance, each level above gives a +5% chance. Maximum is 99%
+-- chance to dispel. [...] at 5 levels or more below it will always fail."
+function ZJCastingInfo_Private_GetDispelChance(dispelLevel, effectLevel)
+	local difference = dispelLevel - effectLevel
+	local chance = difference >= 0 and 49 + 5 * difference or 49 + 10 * difference
+	return math.max(0, math.min(chance, 99))
+end
+
+-- Returns the lines that list what the op58 effects in `effects` would dispel from `target`, or nil if there are none:
+-- "Dispels at level 9:", then a line per spell on the target with the chance it is dispelled, likeliest first.
+--
+-- op58, (IESDP): parameter 2's low word is the type, 0 = always dispel, 1 = at the caster's level, 2 = at parameter 1's
+-- level. It removes the target's effects whose Dispel/Resistance field, (CGameEffect.m_flags), has BIT0 set; those of
+-- one spell share its caster level, (m_casterLevel), so the chance is per spell. Equipped effects aren't in the timed
+-- list and aren't touched.
+function ZJCastingInfo_Private_DescribeDispel(target, effects, compact)
+
+	-- The strongest dispel among the effects: "always" beats any level, (nil = unknown level, an item "at caster level")
+	local found, always, dispelLevel = false, false, nil
+	for _, effect in ipairs(effects) do
+		if effect.opcode == 58 then
+			found = true
+			local mode = EEex_BAnd(effect.param2, 0xFFFF)
+			local level
+			if mode == 0 then
+				always = true
+			elseif mode == 1 then
+				level = effect.origin.casterLevel
+			elseif mode == 2 then
+				level = effect.param1
+			end
+			if level ~= nil and (dispelLevel == nil or level > dispelLevel) then dispelLevel = level end
+		end
+	end
+	if not found then return nil end
+
+	-- The spells / potions on the target that can be dispelled: [resref] = highest caster level of their effects
+	local levels, order = {}, {}
+	EEex_Utility_IterateCPtrList(target.m_timedEffectList, function(effect)
+		if EEex_BAnd(effect.m_flags, 0x1) == 0 then return end
+		local resref = effect.m_sourceRes:get():upper()
+		if resref == "" then return end
+		local level = effect.m_casterLevel
+		if levels[resref] == nil then
+			levels[resref] = level
+			table.insert(order, resref)
+		elseif level > levels[resref] then
+			levels[resref] = level
+		end
+	end)
+
+	-- One line per name, (a spell and its sub-spells share their parent's name), at the chance of its strongest part.
+	-- A behind-the-scenes spell without a name isn't listed.
+	local entries, byName = {}, {}
+	for _, resref in ipairs(order) do
+		local name = ZJCastingInfo_Private_GetSourceName(resref)
+		if name ~= "" then
+			local chance = 100
+			if not always and dispelLevel ~= nil then
+				chance = ZJCastingInfo_Private_GetDispelChance(dispelLevel, levels[resref])
+			elseif not always then
+				chance = nil
+			end
+			local entry = byName[name]
+			if entry == nil then
+				entry = { ["name"] = name, ["chance"] = chance, ["level"] = levels[resref] }
+				byName[name] = entry
+				table.insert(entries, entry)
+			elseif chance ~= nil and entry.chance ~= nil and chance < entry.chance then
+				entry.chance = chance
+				entry.level = levels[resref]
+			end
+		end
+	end
+
+	table.sort(entries, function(a, b)
+		local chanceA, chanceB = a.chance or -1, b.chance or -1
+		if chanceA ~= chanceB then return chanceA > chanceB end
+		return a.name < b.name
+	end)
+
+	local lines = {}
+	local grey = ZJCastingInfo_Private_GreyColorStr
+
+	local header
+	if always then
+		header = ZJCastingInfo_Private_T("DispelsAlways")
+	elseif dispelLevel ~= nil then
+		header = string.format(ZJCastingInfo_Private_T("DispelsAtLevel"), dispelLevel)
+	else
+		header = ZJCastingInfo_Private_T("DispelsUnknownLevel")
+	end
+
+	if #entries == 0 then
+		table.insert(lines, string.format("%s %s%s^-", header, grey, ZJCastingInfo_Private_T("NothingToDispel")))
+		return lines
+	end
+	table.insert(lines, header)
+
+	-- Dispelling is good against an enemy and bad on the party's side
+	local color = ZJCastingInfo_Private_IsEnemy(target) and ZJBarColors_BetterColorStr() or ZJBarColors_WorseColorStr()
+
+	for _, entry in ipairs(entries) do
+		local chanceStr
+		if entry.chance == nil then
+			chanceStr = string.format("%s?^-", grey)
+		elseif entry.chance >= 100 then
+			chanceStr = string.format("%s%s^-", color, ZJCastingInfo_Private_T("DispelCertain"))
+		elseif entry.chance <= 0 then
+			chanceStr = string.format("%s%s^-", grey, ZJCastingInfo_Private_T("DispelNever"))
+		else
+			chanceStr = string.format("%s%d%%^-", color, entry.chance)
+		end
+		local levelStr = (not always and entry.level > 0)
+			and string.format(" %s(%s)^-", grey, string.format(ZJCastingInfo_Private_T("CastAtLevel"), entry.level)) or ""
+		if compact then
+			table.insert(lines, string.format("%s %s", entry.name, chanceStr))
+		else
+			table.insert(lines, string.format("  %s: %s%s", entry.name, chanceStr, levelStr))
+		end
+	end
+
+	-- In an area's list, all on one line: "Dispels at level 9: Haste 74%, Bless 99%"
+	if compact then
+		local header = table.remove(lines, 1)
+		return { header.." "..table.concat(lines, ", ") }
+	end
+
+	return lines
+end
+
+-- Returns the lines that describe `effects` against `target`. `compact` gives the short parts of one line of an area's
+-- list instead: magic resistance only when it can stop the spell, the dispels on one line, and only the reasons it is
+-- unaffected when there are any.
+function ZJCastingInfo_Private_Describe(target, effects, compact)
 
 	local lines = {}
 	-- Worse / better for the caster, (the "Bad Color" / "Good Color" options, ZJBarCol.lua)
@@ -654,6 +1147,10 @@ function ZJCastingInfo_Private_Describe(target, effects)
 	local magicResistance = stats.m_nResistMagic
 	if not anyEffect or ZJCastingInfo_Private_ShowMagicResistance:get() == 0 then
 		-- Nothing lands on the target, (a spell aimed at a point / the caster)
+	elseif compact then
+		if resistible and magicResistance > 0 then
+			table.insert(lines, string.format("%s %s%d%%^-", ZJCastingInfo_Private_T("MagicResistanceShort"), red, magicResistance))
+		end
 	elseif not resistible then
 		table.insert(lines, string.format("%s: %d%% %s(%s)^-", ZJCastingInfo_Private_T("MagicResistance"),
 			magicResistance, grey, ZJCastingInfo_Private_T("Bypassed")))
@@ -685,7 +1182,8 @@ function ZJCastingInfo_Private_Describe(target, effects)
 					saveStr = string.format(ZJCastingInfo_Private_T("SavesOn"), need, (21 - need) * 5)
 				end
 
-				local modStr = effect.saveMod ~= 0 and string.format(" %s(%+d)^-", grey, effect.saveMod) or ""
+				local modStr = (effect.saveMod ~= 0 and not compact)
+					and string.format(" %s(%+d)^-", grey, effect.saveMod) or ""
 				table.insert(lines, string.format("%s %s%s: %s", ZJCastingInfo_Private_T("SaveVs"),
 					ZJCastingInfo_Private_T("Save"..saveType[2]), modStr, saveStr))
 			end
@@ -743,6 +1241,23 @@ function ZJCastingInfo_Private_Describe(target, effects)
 			amountStr, resistStr))
 	end
 
+	-- What it heals, and what it dispels, read from the effects, (op17 / op58), so a spell a mod changes is read as changed.
+	-- Only the effects of spells that don't exclude the target, (a cure that skips the undead heals nothing).
+	local landing = {}
+	for _, effect in ipairs(effects) do
+		if excluded[effect.origin.resref] == nil then table.insert(landing, effect) end
+	end
+	if ZJCastingInfo_Private_ShowHealing:get() ~= 0 then
+		local ok, healLine = pcall(ZJCastingInfo_Private_DescribeHealing, target, landing)
+		if ok and healLine ~= nil then table.insert(lines, healLine) end
+	end
+	if ZJCastingInfo_Private_ShowDispels:get() ~= 0 then
+		local ok, dispelLines = pcall(ZJCastingInfo_Private_DescribeDispel, target, landing, compact)
+		if ok and dispelLines ~= nil then
+			for _, line in ipairs(dispelLines) do table.insert(lines, line) end
+		end
+	end
+
 	-- Why the target would be unaffected, one line per reason
 	if ZJCastingInfo_Private_ShowImmunities:get() == 0 then return lines end
 
@@ -791,6 +1306,9 @@ function ZJCastingInfo_Private_Describe(target, effects)
 		end
 	end
 
+	-- In an area's list, a creature that is unaffected only says why
+	if compact and #reasons > 0 then lines = {} end
+
 	for _, reason in ipairs(reasons) do
 		table.insert(lines, red..reason.."^-")
 	end
@@ -805,27 +1323,76 @@ function ZJCastingInfo_Private_BuildText(caster, target)
 	if name == nil then return nil end
 
 	local title = string.format(ZJCastingInfo_Private_T("Title"), name, target:getName())
-	local lines = ZJCastingInfo_Private_Describe(target, effects)
+	local lines = ZJCastingInfo_Private_Describe(target, ZJCastingInfo_Private_EffectsLandingOn(caster, target, effects, "single"))
 	if ZJCastingInfo_Private_ShowDistance:get() ~= 0 then
 		table.insert(lines, 1, ZJCastingInfo_Private_DescribeDistance(caster, target.m_pos.x, target.m_pos.y, range))
 	end
 	table.insert(lines, 1, title)
+	ZJCastingInfo_Private_AddAimAreaLines(lines, caster, effects, target)
 	return table.concat(lines, "\n")
 end
 
--- Returns the popup's text for `caster` aiming what it is about to use at the ground under the cursor: only the
--- distance line, or nil if there is nothing to show
+-- Returns the popup's text for `caster` aiming what it is about to use at the ground under the cursor: the distance
+-- line, and the creatures in its area, or nil if there is nothing to show
 function ZJCastingInfo_Private_BuildGroundText(caster)
 
-	if ZJCastingInfo_Private_ShowDistance:get() == 0 then return nil end
-
-	local name, _, range = ZJCastingInfo_Private_ReadUsed(caster)
+	local name, effects, range = ZJCastingInfo_Private_ReadUsed(caster)
 	if name == nil then return nil end
 
-	local cursorX, cursorY = ZJCastingInfo_Private_GetCursorGamePos()
-	if cursorX == nil then return nil end
+	local lines = { name }
+	if ZJCastingInfo_Private_ShowDistance:get() ~= 0 then
+		local cursorX, cursorY = ZJCastingInfo_Private_GetCursorGamePos()
+		if cursorX ~= nil then
+			table.insert(lines, ZJCastingInfo_Private_DescribeDistance(caster, cursorX, cursorY, range))
+		end
+	end
+	ZJCastingInfo_Private_AddAimAreaLines(lines, caster, effects, nil)
 
-	return name.."\n"..ZJCastingInfo_Private_DescribeDistance(caster, cursorX, cursorY, range)
+	if #lines <= 1 then return nil end
+	return table.concat(lines, "\n")
+end
+
+-- Returns the area of what `caster` is about to use, and where it lands in game coordinates: the area, (ZJArea's), its
+-- center, (centerX, centerY), the point a cone points at, (aimX, aimY), and whether it is around the caster, or nil if
+-- it has no area. `target` is the creature under the cursor, or nil.
+function ZJCastingInfo_Private_GetAimGeometry(caster, target)
+
+	local headerAddress, abilityAddress, missileType = ZJCastingInfo_Private_GetUsedAbility(caster)
+	if headerAddress == nil then return nil end
+
+	local area = ZJArea_ReadAbilityArea(headerAddress, abilityAddress, missileType)
+	if not area or area.range <= 0 then return nil end
+
+	-- 2 = aimed at a creature: the projectile goes to where it stands
+	local onCreature = EngineGlobals.g_pBaldurChitin.m_pObjectGame.m_nState == 2 and target ~= nil
+	local pointX, pointY
+	if onCreature then
+		pointX, pointY = target.m_pos.x, target.m_pos.y
+	else
+		pointX, pointY = ZJCastingInfo_Private_GetCursorGamePos()
+		if pointX == nil then return nil end
+	end
+
+	local casterX, casterY = caster.m_pos.x, caster.m_pos.y
+	if ZJArea_IsCone(area) then return area, casterX, casterY, pointX, pointY, false end
+	if area.onCaster then return area, casterX, casterY, casterX, casterY, true end
+	return area, pointX, pointY, pointX, pointY, false
+end
+
+-- Adds to `lines` a line per creature in the area of what `caster` is about to use, (the "Show Creatures In Area"
+-- option), below an "In the area:" heading. `target`, the creature under the cursor, is described in full already.
+function ZJCastingInfo_Private_AddAimAreaLines(lines, caster, effects, target)
+
+	if ZJCastingInfo_Private_ShowAreaCreatures:get() == 0 then return end
+
+	local area, centerX, centerY, aimX, aimY, aroundCaster = ZJCastingInfo_Private_GetAimGeometry(caster, target)
+	if area == nil then return end
+
+	local areaLines = ZJCastingInfo_Private_DescribeArea(caster, effects, area, centerX, centerY, aimX, aimY, target, aroundCaster)
+	if #areaLines == 0 then return end
+
+	table.insert(lines, ZJCastingInfo_Private_T(target ~= nil and "AlsoInArea" or "InArea"))
+	for _, line in ipairs(areaLines) do table.insert(lines, line) end
 end
 
 -- Returns the game coordinates of the cursor, (the inverse of EEex_Menu_TranslateXYFromGame()), or nil
@@ -1095,6 +1662,8 @@ function ZJCastingInfo_Private_GetAimArea()
 
 	local result = { ["range"] = area.range, ["areaType"] = "spell" }
 
+	-- 2 = aimed at a creature, 1 = at a point, (see ZJCastingInfo_Private_IsAimingAbility())
+	local state = EngineGlobals.g_pBaldurChitin.m_pObjectGame.m_nState
 	local target = EEex_GameObject_GetUnderCursor()
 	if ZJArea_IsCone(area) then
 		-- A cone starts at the caster and points at the creature / point it is aimed at
@@ -1165,6 +1734,129 @@ function ZJCastingInfo_Private_FindSpellByTooltip(sprite, text)
 	return best
 end
 
+-- The action bar's button types of the quick spell slots, (EEex_Actionbar_ButtonType QUICK_SPELL_1 - 3)
+ZJCastingInfo_Private_QuickSpellButtonTypes = { [24] = true, [25] = true, [26] = true }
+
+-- The action bar's states, (EEex_Actionbar_GetState), that list spells as buttons: 102 = pick a quick spell, 103 = cast
+-- a spell, 106 = special abilities, 113 / 114 = the cast / pick lists of a cleric / mage
+ZJCastingInfo_Private_SpellListStates = { [102] = true, [103] = true, [106] = true, [113] = true, [114] = true }
+
+-- The spell of action bar button `index` of `sprite`: a quick spell slot, or a button of a spell list, found by the name
+-- in its tooltip. nil for any other button, (a quick item named like a spell, "Wand of Sleep", isn't taken for it).
+function ZJCastingInfo_Private_GetButtonSpell(sprite, index)
+
+	local buttonType = EEex_Actionbar_GetArray().m_buttonTypes:get(index)
+	if not ZJCastingInfo_Private_QuickSpellButtonTypes[buttonType]
+		and not ZJCastingInfo_Private_SpellListStates[EEex_Actionbar_GetState()]
+	then
+		return nil
+	end
+
+	local text = actionBarTooltip ~= nil and actionBarTooltip[index] or nil
+	if type(text) ~= "string" or text == "" then return nil end
+
+	local cache = ZJCastingInfo_Private_HoverSpellCache
+	local key = string.format("%d:%d:%s", sprite.m_id, index, text)
+	if cache.key ~= key then
+		cache.key = key
+		cache.resref = ZJCastingInfo_Private_FindSpellByTooltip(sprite, text)
+	end
+	return cache.resref
+end
+
+-- The action bar button under the cursor: its index and area, (x, y, w, h), or nil
+function ZJCastingInfo_Private_FindHoveredButton()
+	if not Infinity_IsMenuOnStack(ZJCastingInfo_Private_ActionbarMenuName) then return nil end
+	for _, button in ipairs(ZJCastingInfo_Private_GetActionbarButtons()) do
+		local x, y, w, h = button.item:getArea()
+		if EEex_Menu_IsCursorWithinRect(x, y, w, h) then return button.index, x, y, w, h end
+	end
+	return nil
+end
+
+ZJCastingInfo_Private_HoveredButtonIndex = nil -- The action bar button the hover panel shows for, its tooltip is hidden
+
+-- The text of the panel over an action bar button, (see ZJPopup_AddPanel()), and the button to put it above: what a
+-- spell that needs no target, (its ability targets the caster), does when cast. A spell cast on the caster alone is
+-- described in full on the caster, one with an area around the caster, (Chant), as a line per creature in the area.
+-- nil for any other button, (Spell Info shows instead).
+function ZJCastingInfo_Private_GetHoverText()
+
+	ZJCastingInfo_Private_HoveredButtonIndex = nil
+
+	if not ZJCastingInfo_Private_Enabled or ZJCastingInfo_Private_ShowOnActionbar:get() == 0 then return nil end
+	if e:GetActiveEngine() ~= worldScreen then return nil end
+	if ZJCastingInfo_Private_IsAimingAbility() then return nil end
+
+	local index, x, y, w, h = ZJCastingInfo_Private_FindHoveredButton()
+	if index == nil then return nil end
+
+	local caster = EEex_Sprite_GetSelected()
+	if not EEex_GameObject_IsSprite(caster) then return nil end
+
+	local resref = ZJCastingInfo_Private_GetButtonSpell(caster, index)
+	if resref == nil then return nil end
+
+	local effects = {}
+	local spellHeader, abilityAddress = ZJCastingInfo_Private_ReadSpell(resref, caster, effects, 0)
+	if spellHeader == nil then return nil end
+
+	-- Only a spell that needs no target, (an ability that targets the caster)
+	if not ZJCastingInfo_Private_SelfTargets[EEex_ReadU8(abilityAddress + 0x0C)] then return nil end
+
+	local name = ZJCastingInfo_Private_GetSourceName(resref)
+	if name == "" then name = resref end
+
+	local lines
+	local area = ZJArea_ReadAbilityArea(EEex_UDToPtr(spellHeader), abilityAddress, EEex_ReadU16(abilityAddress + 0x26))
+	if ZJCastingInfo_Private_IsDrawableArea(area) then
+		local pos = caster.m_pos
+		-- A copy: the area's lines are cached
+		lines = { string.format(ZJCastingInfo_Private_T("AroundTitle"), name, caster:getName()) }
+		for _, line in ipairs(ZJCastingInfo_Private_DescribeArea(caster, effects, area, pos.x, pos.y, pos.x, pos.y, nil, true)) do
+			table.insert(lines, line)
+		end
+		if #lines == 1 then
+			table.insert(lines, string.format("%s%s^-", ZJCastingInfo_Private_GreyColorStr, ZJCastingInfo_Private_T("NoOneInArea")))
+		end
+	else
+		local landing = ZJCastingInfo_Private_EffectsLandingOn(caster, caster, effects, "single")
+		-- Nothing worth saying, (a buff like Armor: no save, damage, healing or dispel): Spell Info shows instead, with
+		-- its duration
+		if #ZJCastingInfo_Private_Describe(caster, landing, true) == 0 then return nil end
+		lines = ZJCastingInfo_Private_Describe(caster, landing)
+		table.insert(lines, 1, string.format(ZJCastingInfo_Private_T("Title"), name, caster:getName()))
+	end
+
+	ZJCastingInfo_Private_HoveredButtonIndex = index
+	return table.concat(lines, "\n"), { ["above"] = { x, y, w, h } }
+end
+
+-- The action bar button's own tooltip, (the spell's name), would sit under the popup. UI.menu defines
+-- getActionBarTooltip() each time it loads, so it is wrapped again every time, (Spell Info wraps it too).
+function ZJCastingInfo_Private_WrapActionBarTooltip()
+
+	local original = getActionBarTooltip
+	if type(original) ~= "function" or original == ZJCastingInfo_Private_ActionBarTooltipWrapper then return end
+
+	ZJCastingInfo_Private_ActionBarTooltipWrapper = function(index, ...)
+		if ZJCastingInfo_Private_HoveredButtonIndex == index and ZJPopup_GetCursorPanel() == "Casting Info" then
+			return ""
+		end
+		return original(index, ...)
+	end
+
+	getActionBarTooltip = ZJCastingInfo_Private_ActionBarTooltipWrapper
+end
+
+-- Over an action bar button, before Spell Info, (6): a spell that needs no target shows what it does instead
+ZJPopup_AddPanel({
+	["name"]         = "Casting Info",
+	["priority"]     = 5.5,
+	["getText"]      = ZJCastingInfo_Private_GetHoverText,
+	["getFontPoint"] = function() return ZJCastingInfo_Private_FontPoint:get() end,
+})
+
 -- The area of the action bar button under the cursor while the "Popup Key" allows the popup, see ZJCastingInfo_Private_GetAimArea()
 function ZJCastingInfo_Private_GetHoverArea()
 
@@ -1193,17 +1885,7 @@ function ZJCastingInfo_Private_GetHoverArea()
 		}
 	end
 
-	-- A spell button, (in the spell list, or a quick spell): found by its name
-	local text = actionBarTooltip ~= nil and actionBarTooltip[index] or nil
-	if type(text) ~= "string" or text == "" then return nil end
-
-	local cache = ZJCastingInfo_Private_HoverSpellCache
-	local key = string.format("%d:%d:%s", sprite.m_id, index, text)
-	if cache.key ~= key then
-		cache.key = key
-		cache.resref = ZJCastingInfo_Private_FindSpellByTooltip(sprite, text)
-	end
-	local resref = cache.resref
+	local resref = ZJCastingInfo_Private_GetButtonSpell(sprite, index)
 	if resref == nil then return nil end
 
 	local spellHeader = EEex_Resource_Demand(resref, "SPL")
@@ -1349,6 +2031,7 @@ EEex_Menu_AddMainFileLoadedListener(function()
 	EEex_Menu_LoadFile("ZJCstInf")
 	-- The UI was (re)loaded, its items are new
 	ZJCastingInfo_Private_ActionbarButtons = nil
+	ZJCastingInfo_Private_WrapActionBarTooltip()
 end)
 
 -- The ticker is always open while a game is running

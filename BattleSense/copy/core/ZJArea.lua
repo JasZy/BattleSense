@@ -2,7 +2,8 @@
 +--------------------------------------------------------------------------------------------------------------+
 | ZJArea - The area a spell / item ability affects, read from its projectile, (shared by the modules)         |
 +--------------------------------------------------------------------------------------------------------------+
-|   An area is { range = radius in pixels, coneSize = degrees or nil, onCaster = boolean or nil }. The engine  |
+|   An area is { range = radius in pixels, coneSize = degrees or nil, onCaster = boolean or nil, targets =     |
+|   "enemies" / "allies" / nil, (the side of the caster it affects, nil = everyone) }. The engine             |
 |   measures distances in pixels, with the vertical axis stretched by 4/3.                                    |
 +--------------------------------------------------------------------------------------------------------------+
 --]]
@@ -35,10 +36,17 @@ function ZJArea_Private_ReadProjectileArea(missileType)
 	-- 3 = area of effect
 	if projectile.m_wFileType ~= 3 then return false end
 
+	-- Bit 6 = affects only one side of the caster: its enemies, or with bit 7 its allies, (IESDP, PRO area flags)
+	local targets = nil
+	if EEex_IsBitSet(projectile.m_dwAreaFlags, 6) then
+		targets = EEex_IsBitSet(projectile.m_dwAreaFlags, 7) and "allies" or "enemies"
+	end
+
 	return {
 		["range"]    = projectile.m_explosionRange,
 		-- Bit 11 = cone shaped, the cone starts at the caster
 		["coneSize"] = EEex_IsBitSet(projectile.m_dwAreaFlags, 11) and projectile.m_coneSize or nil,
+		["targets"]  = targets,
 	}
 end
 
