@@ -1109,6 +1109,14 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_ShowTraps_Description"] = 
 Displays the difficulty of a trap you have found, on a container, a door or the floor, and the chance to disarm it for each selected character with Remove Traps.
 ]]
 
+uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_ShowTrapDamage"] = "Show Trap Effects"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_ShowTrapDamage_Description"] = [[
+With "Show Traps", displays what a trap you have found does when it is sprung: the damage, e.g. "Damage: 10D6 fire, half on save vs. Spell", and the spells that do no damage, e.g. "Effect: Web".
+
+Both come from the spells the trap's script casts. A save that halves the damage says "half on save", one that prevents it says "none on save". A trap that casts no spell, (monsters that appear), shows neither.
+]]
+
 uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_ShowSkill"] = "Show Skill"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_ShowSkill_Description"] = [[
@@ -1131,6 +1139,32 @@ uiStrings["ZJBattleSense_TRANSLATION_LockInfo_Disarm"]         = "disarm %d%%"
 -- The roll after a chance: the character's skill, plus a d10, (0 to 9), and Luck if it isn't 0
 uiStrings["ZJBattleSense_TRANSLATION_LockInfo_Roll"]           = "(%d + d10)"
 uiStrings["ZJBattleSense_TRANSLATION_LockInfo_RollLuck"]       = "(%d + d10 %+d Luck)"
+
+-- Below the trap difficulty: what springing the trap does, its damage effects separated by "; ", "Damage: 10D6 fire, half
+-- on save vs. Spell; 1D6 piercing x2"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_TrapDamage"]  = "Damage: %s"
+-- Below the damage: the names of the trap's spells that do no damage, separated by ", ", "Effect: Web"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_TrapEffect"]  = "Effect: %s"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_SaveHalf"]    = "half on save vs. %s"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_SaveNegates"] = "none on save vs. %s"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_SaveSpell"]     = "Spell"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_SaveBreath"]    = "Breath"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_SaveDeath"]     = "Death"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_SaveWand"]      = "Wand"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_SavePolymorph"] = "Polymorph"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_DamageCrushing"]    = "crushing"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_DamageAcid"]        = "acid"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_DamageCold"]        = "cold"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_DamageElectricity"] = "electricity"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_DamageFire"]        = "fire"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_DamagePiercing"]    = "piercing"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_DamagePoison"]      = "poison"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_DamageMagic"]       = "magic"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_DamageMissile"]     = "missile"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_DamageSlashing"]    = "slashing"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_DamageMagicFire"]   = "magic fire"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_DamageMagicCold"]   = "magic cold"
+uiStrings["ZJBattleSense_TRANSLATION_LockInfo_DamageStunning"]    = "stunning"
 
 -------------------
 -- Thieving Info --

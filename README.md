@@ -204,9 +204,9 @@ More screenshots: [settings](docs/images/container-info-settings.jpg)
 
 Hover a locked container or door to see its lock difficulty and each selected character's chance to pick it (with Open Locks) or force it (with their Strength). Each chance is followed by the character's skill, so you can see how far off they are: `Montaron: pick 40% (25 + d10)`.
 
-A trap you have found, on a container, a door or the floor, shows its difficulty and the chance to disarm it. Traps you haven't found are never mentioned.
+A trap you have found, on a container, a door or the floor, shows its difficulty, what it does when sprung and the chance to disarm it: `Damage: 10D6 fire, half on save vs. Spell`, or for a spell without damage `Effect: Web`. Traps you haven't found are never mentioned.
 
-The pick chance, the force chance, the traps and the skills can each be switched off. Without a thief in the party, switch off the pick chance. With "Best Character Only", only the selected character with the best chance is listed, for picking, forcing and disarming each.
+The pick chance, the force chance, the traps, the trap effects and the skills can each be switched off. Without a thief in the party, switch off the pick chance. With "Best Character Only", only the selected character with the best chance is listed, for picking, forcing and disarming each.
 
 ![Lock Info on a chest](docs/images/lock-info-pick-and-force.jpg)
 

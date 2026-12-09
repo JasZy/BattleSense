@@ -7,6 +7,9 @@
 |   has been detected, (on a container or door, or on the floor), adds its difficulty and each     |
 |   selected character's chance to disarm it. Undetected traps are never mentioned.                |
 |                                                                                                  |
+|   A trap's damage is read from its script: the spells it casts, (ForceSpell and the like), and    |
+|   their damage effects, with the saving throw that halves or prevents them.                      |
+|                                                                                                  |
 |     Lock difficulty 50                                                                           |
 |     Imoen: pick 40% (45 + d10), force 0% (15 + d10)                                              |
 |     Minsc: force 0% (35 + d10)                                                                   |
@@ -59,6 +62,7 @@ end
 ZJLockInfo_Private_ShowPick   = registerToggle("ShowPick",   "Show Pick Chance",      1)
 ZJLockInfo_Private_ShowForce  = registerToggle("ShowForce",  "Show Force Chance",     1)
 ZJLockInfo_Private_ShowTraps  = registerToggle("ShowTraps",  "Show Traps",            1)
+ZJLockInfo_Private_ShowTrapDamage = registerToggle("ShowTrapDamage", "Show Trap Damage", 1)
 ZJLockInfo_Private_ShowSkill  = registerToggle("ShowSkill",  "Show Skill",            1)
 ZJLockInfo_Private_BestOnly   = registerToggle("BestOnly",   "Best Character Only",   0)
 
@@ -86,6 +90,7 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_LockInfo_TabTitle", funct
 		toggleEntry("ShowPick"),
 		toggleEntry("ShowForce"),
 		toggleEntry("ShowTraps"),
+		toggleEntry("ShowTrapDamage"),
 		toggleEntry("ShowSkill"),
 		toggleEntry("BestOnly"),
 	},
@@ -138,6 +143,252 @@ function ZJLockInfo_Private_GetTrapDifficulty(object)
 	-- A container / door names it m_trapRemovalDifficulty, a trap on the floor, (a trigger), m_trapDisarmingDifficulty
 	return ZJLockInfo_Private_Field(object, "m_trapRemovalDifficulty")
 		or ZJLockInfo_Private_Field(object, "m_trapDisarmingDifficulty")
+end
+
+-----------------
+-- Trap damage --
+-----------------
+
+-- A trap is a script on the container / door / trigger that casts a spell on whoever springs it, (BPTRAP01:
+-- "ForceSpell(LastTrigger,WIZARD_GREASE)", URNTRAP1: "ForceSpell([PC],TRAP_LIGHTNING_BOLT)"). The damage the trap does
+-- is the damage of those spells. A spell that does no damage, (GTWEB: Web), is named.
+
+-- The actions that cast a spell, (ACTION.IDS), each with its RES version under the same id
+ZJLockInfo_Private_SpellActions = {
+	[31]  = true, -- Spell
+	[95]  = true, -- SpellPoint
+	[113] = true, -- ForceSpell
+	[114] = true, -- ForceSpellPoint
+	[160] = true, -- ApplySpell
+	[181] = true, -- ReallyForceSpell
+	[191] = true, -- SpellNoDec
+	[192] = true, -- SpellPointNoDec
+	[240] = true, -- ReallyForceSpellDead
+	[318] = true, -- ForceSpellRange
+	[319] = true, -- ForceSpellPointRange
+	[337] = true, -- ReallyForceSpellPoint
+}
+
+-- The resref of a spell number, (SPELL.IDS): the thousands its type, the rest its number, 2001 = SPWI001
+ZJLockInfo_Private_SpellPrefixes = { [1] = "SPPR", [2] = "SPWI", [3] = "SPIN", [4] = "SPCL" }
+
+-- op12 damage type, (the high word of the second parameter) => its translation key
+ZJLockInfo_Private_DamageTypes = {
+	[0x0]   = "Crushing",
+	[0x1]   = "Acid",
+	[0x2]   = "Cold",
+	[0x4]   = "Electricity",
+	[0x8]   = "Fire",
+	[0x10]  = "Piercing",
+	[0x20]  = "Poison",
+	[0x40]  = "Magic",
+	[0x80]  = "Missile",
+	[0x100] = "Slashing",
+	[0x200] = "MagicFire",
+	[0x400] = "MagicCold",
+	[0x800] = "Stunning",
+}
+
+-- { saving throw bit, translation key }, (the saving throw type of an effect)
+ZJLockInfo_Private_SaveTypes = {
+	{ 0x01, "SaveSpell"     },
+	{ 0x02, "SaveBreath"    },
+	{ 0x04, "SaveDeath"     },
+	{ 0x08, "SaveWand"      },
+	{ 0x10, "SavePolymorph" },
+}
+
+-- [script resref] = { damage = Array of the op12 effects its spells do, names = Array of the names of its spells that do
+-- no damage, (GTWEB: "Web") }
+ZJLockInfo_Private_ScriptSpells = {}
+
+function ZJLockInfo_Private_ReadResref(address)
+	local chars = {}
+	for i = 0, 7 do
+		local byte = EEex_ReadU8(address + i)
+		if byte == 0 then break end
+		chars[#chars + 1] = string.char(byte)
+	end
+	return table.concat(chars):upper()
+end
+
+-- Appends the damage effects, (op12), of the spell `resref` to `effects`, following the spells it casts, (op146 / op148),
+-- one level deep. A trap has no caster level: its spell uses the first ability, (trap spells have only one).
+function ZJLockInfo_Private_ReadSpellDamage(resref, effects, depth)
+
+	local spellHeader = EEex_Resource_Demand(resref, "SPL")
+	local ability = spellHeader ~= nil and spellHeader:getAbility(0) or nil
+	if ability == nil then return end
+
+	-- SPL files keep their effects offset at 0x6A, an ability its effect count at 0x1E and first effect at 0x20
+	local headerAddress = EEex_UDToPtr(spellHeader)
+	local abilityAddress = EEex_UDToPtr(ability)
+	local effectsAddress = headerAddress + EEex_ReadU32(headerAddress + 0x6A)
+	local count = EEex_ReadU16(abilityAddress + 0x1E)
+	local first = EEex_ReadU16(abilityAddress + 0x20)
+
+	for i = first, first + count - 1 do
+		local address = effectsAddress + 0x30 * i
+		local opcode = EEex_ReadU16(address)
+		-- Target 1 is the caster, (for a trap the container / door / trigger itself, never who springs it)
+		if opcode == 12 and EEex_ReadU8(address + 0x2) ~= 1 then
+			table.insert(effects, {
+				["param1"]   = EEex_Read32(address + 0x4),
+				["param2"]   = EEex_ReadU32(address + 0x8),
+				["numDice"]  = EEex_ReadU32(address + 0x1C),
+				["diceSize"] = EEex_ReadU32(address + 0x20),
+				["saveType"] = EEex_ReadU32(address + 0x24),
+				-- Special bit 8: a successful save halves the damage, else it prevents it
+				["saveHalf"] = EEex_BAnd(EEex_ReadU32(address + 0x2C), 0x100) ~= 0,
+			})
+		elseif (opcode == 146 or opcode == 148) and depth < 1 then
+			local subResref = ZJLockInfo_Private_ReadResref(address + 0x14)
+			if subResref ~= "" then
+				ZJLockInfo_Private_ReadSpellDamage(subResref, effects, depth + 1)
+			end
+		end
+	end
+end
+
+-- The resref of the spell `action` casts, or nil if it doesn't cast one
+function ZJLockInfo_Private_GetActionSpell(action)
+	if not ZJLockInfo_Private_SpellActions[action.m_actionID] then return nil end
+	-- The RES versions name the spell, the others give its number
+	local resref = action.m_string1.m_pchData:get()
+	if resref ~= nil and resref ~= "" then return resref:upper() end
+	local number = action.m_specificID
+	local prefix = ZJLockInfo_Private_SpellPrefixes[math.floor(number / 1000)]
+	if prefix == nil then return nil end
+	return string.format("%s%03d", prefix, number % 1000)
+end
+
+-- The name of spell `resref`, or its resref if it has none
+function ZJLockInfo_Private_GetSpellName(resref)
+	local spellHeader = EEex_Resource_Demand(resref, "SPL")
+	local strref = spellHeader ~= nil and spellHeader.genericName or -1
+	if strref >= 0 and strref < 0x7FFFFFFF then
+		local name = Infinity_FetchString(strref)
+		if name ~= nil and name ~= "" then return name end
+	end
+	return resref
+end
+
+-- The damage effects of the spells `script` casts, and the names of those that do no damage, (read once per script)
+function ZJLockInfo_Private_GetScriptSpells(script)
+
+	local scriptResref = script.cResRef:get():upper()
+	local cached = ZJLockInfo_Private_ScriptSpells[scriptResref]
+	if cached ~= nil then return cached end
+
+	local effects, names, seen = {}, {}, {}
+	EEex_Utility_IterateCPtrList(script.m_caList, function(conditionResponse)
+		EEex_Utility_IterateCPtrList(conditionResponse.m_responseSet.m_responseList, function(response)
+			EEex_Utility_IterateCPtrList(response.m_actionList, function(action)
+				local resref = ZJLockInfo_Private_GetActionSpell(action)
+				-- A trap that casts the same spell from two responses, (sprung and disarmed), does it once
+				if resref ~= nil and not seen[resref] then
+					seen[resref] = true
+					local spellEffects = {}
+					ZJLockInfo_Private_ReadSpellDamage(resref, spellEffects, 0)
+					if #spellEffects > 0 then
+						for _, effect in ipairs(spellEffects) do table.insert(effects, effect) end
+					else
+						-- A spell that holds, sickens or blinds, (Web, Stinking Cloud), is named instead
+						table.insert(names, ZJLockInfo_Private_GetSpellName(resref))
+					end
+				end
+			end)
+		end)
+	end)
+
+	local spells = { ["damage"] = effects, ["names"] = names }
+	ZJLockInfo_Private_ScriptSpells[scriptResref] = spells
+	return spells
+end
+
+-- The script levels a container / door / trigger can keep its trap script in, (SCRLEV.IDS)
+ZJLockInfo_Private_ScriptLevels = { 0, 1, 2, 4, 5, 6, 7 }
+
+-- The damage effects of the trap on / of `object`, and the names of its spells that do no damage, (each once)
+function ZJLockInfo_Private_GetTrapSpells(object)
+	local effects, names, named = {}, {}, {}
+	for _, level in ipairs(ZJLockInfo_Private_ScriptLevels) do
+		local ok, script = pcall(function() return object:getScriptLevel(level) end)
+		if ok and script ~= nil then
+			local okRead, spells = pcall(ZJLockInfo_Private_GetScriptSpells, script)
+			if okRead then
+				for _, effect in ipairs(spells.damage) do table.insert(effects, effect) end
+				for _, name in ipairs(spells.names) do
+					if not named[name] then
+						named[name] = true
+						table.insert(names, name)
+					end
+				end
+			end
+		end
+	end
+	return effects, names
+end
+
+-- "10D6 fire" and ", half on save vs. Spell", (or ""), one damage effect
+function ZJLockInfo_Private_FormatDamage(effect)
+
+	local amount
+	local mode = EEex_BAnd(effect.param2, 0xFFFF)
+	if mode == 2 then
+		-- A percentage of the hit points
+		amount = string.format("%d%%", effect.param1)
+	elseif effect.numDice > 0 and effect.diceSize > 0 then
+		amount = string.format("%dD%d", effect.numDice, effect.diceSize)
+		if effect.param1 ~= 0 then amount = amount..string.format("%+d", effect.param1) end
+	else
+		amount = tostring(effect.param1)
+	end
+
+	local typeKey = ZJLockInfo_Private_DamageTypes[EEex_RShift(effect.param2, 16)]
+	local text = typeKey ~= nil and string.format("%s %s", amount, ZJLockInfo_Private_T("Damage"..typeKey)) or amount
+
+	for _, saveType in ipairs(ZJLockInfo_Private_SaveTypes) do
+		if EEex_BAnd(effect.saveType, saveType[1]) ~= 0 then
+			local key = effect.saveHalf and "SaveHalf" or "SaveNegates"
+			return text, ", "..string.format(ZJLockInfo_Private_T(key), ZJLockInfo_Private_T(saveType[2]))
+		end
+	end
+	return text, ""
+end
+
+-- Appends what springing the trap on / of `object` does to `lines`: "Damage: 10D6 fire, half on save vs. Spell; 1D6
+-- piercing x2", then "Effect: Web" for its spells that do no damage. Nothing for a trap that casts no spell.
+function ZJLockInfo_Private_DescribeTrapSpells(lines, object)
+	local effects, names = ZJLockInfo_Private_GetTrapSpells(object)
+	local damage = ZJLockInfo_Private_DescribeTrapDamage(effects)
+	if damage ~= nil then table.insert(lines, damage) end
+	if #names > 0 then
+		table.insert(lines, string.format(ZJLockInfo_Private_T("TrapEffect"), table.concat(names, ", ")))
+	end
+end
+
+-- "Damage: 10D6 fire, half on save vs. Spell; 1D6 piercing x2", or nil if `effects`, (op12), is empty
+function ZJLockInfo_Private_DescribeTrapDamage(effects)
+	local parts, byKey = {}, {}
+	for _, effect in ipairs(effects) do
+		local text, save = ZJLockInfo_Private_FormatDamage(effect)
+		local key = text..save
+		local part = byKey[key]
+		if part == nil then
+			part = { ["text"] = text, ["save"] = save, ["count"] = 0 }
+			byKey[key] = part
+			table.insert(parts, part)
+		end
+		part.count = part.count + 1
+	end
+	if #parts == 0 then return nil end
+	local texts = {}
+	for _, part in ipairs(parts) do
+		local count = part.count > 1 and string.format(" x%d", part.count) or ""
+		table.insert(texts, part.text..count..part.save)
+	end
+	return string.format(ZJLockInfo_Private_T("TrapDamage"), table.concat(texts, "; "))
 end
 
 -------------
@@ -233,14 +484,17 @@ function ZJLockInfo_Private_DescribeLock(lines, difficulty, characters)
 	end
 end
 
-function ZJLockInfo_Private_DescribeTrap(lines, difficulty, characters)
+function ZJLockInfo_Private_DescribeTrap(lines, difficulty, characters, object)
 
-	if difficulty == 100 then
-		table.insert(lines, ZJLockInfo_Private_T("TrapImpossible"))
-		return
+	table.insert(lines, difficulty == 100 and ZJLockInfo_Private_T("TrapImpossible")
+		or string.format(ZJLockInfo_Private_T("Trap"), difficulty))
+
+	-- What springing it does, (also for a trap that can't be disarmed: it is the one to walk around)
+	if ZJLockInfo_Private_ShowTrapDamage:get() ~= 0 then
+		ZJLockInfo_Private_DescribeTrapSpells(lines, object)
 	end
 
-	table.insert(lines, string.format(ZJLockInfo_Private_T("Trap"), difficulty))
+	if difficulty == 100 then return end
 
 	local shown = ZJLockInfo_Private_GetShown(characters, ZJLockInfo_Private_DisarmSkill, difficulty)
 
@@ -273,7 +527,7 @@ function ZJLockInfo_Private_GetText()
 		ZJLockInfo_Private_DescribeLock(lines, lockDifficulty, characters)
 	end
 	if trapDifficulty ~= nil then
-		ZJLockInfo_Private_DescribeTrap(lines, trapDifficulty, characters)
+		ZJLockInfo_Private_DescribeTrap(lines, trapDifficulty, characters, object)
 	end
 
 	return table.concat(lines, "\n")
