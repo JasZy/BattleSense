@@ -2039,7 +2039,8 @@ ZJCreatureInfo_Private_InventorySlotCount = 39
 -- [resref] = false if the creature can't use it, else {
 --   identifiedName, genericName, lore => As in the file
 --   stackable                         => It stacks, (a potion, a scroll): its first charge count is how many there are
---   abilities                         => Array of { index, charges }, its abilities used from a quick item slot, (the
+--   scroll                            => It is a scroll, (category 11), whose name is only that of its spell
+--   abilities                        => Array of { index, charges }, its abilities used from a quick item slot, (the
 --                                        magical ones), index from 0, charges from the file, 0 = it has no charges
 -- }
 ZJCreatureInfo_Private_UsableItemInfos = {}
@@ -2072,6 +2073,7 @@ function ZJCreatureInfo_Private_ReadUsableItemInfo(resref)
 		["genericName"]    = header.genericName,
 		["lore"]           = header.loreValue,
 		["stackable"]      = EEex_ReadU16(headerAddress + 0x38) > 1, -- 0x38 = max stack size
+		["scroll"]         = EEex_ReadU16(headerAddress + 0x1C) == 11, -- 0x1C = category, 11 = scroll
 		["abilities"]      = abilities,
 	}
 end
@@ -2140,6 +2142,13 @@ function ZJCreatureInfo_Private_GetUsableItemLines(sprite)
 					local identified = EEex_BAnd(item.m_flags, 0x1) ~= 0 or info.lore == 0
 					local name = identified and fetch(info.identifiedName) or ""
 					if name == "" then name = fetch(info.genericName) end
+
+					-- A scroll is named after its spell, "Armor", which reads as a spell; an unidentified one's generic
+					-- name, "Scroll", already says what it is
+					local scrollWord = uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ScrollWord"]
+					if info.scroll and name ~= "" and not name:lower():find(scrollWord:lower(), 1, true) then
+						name = string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ScrollName"], name)
+					end
 
 					if name ~= "" then
 						local entry = entries[name]

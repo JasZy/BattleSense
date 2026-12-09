@@ -566,11 +566,14 @@ uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_NoSpellsLeft"]      = "Spells 
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_SpellCount"]        = " x%d"
 
 -- At the end of the effect list: the items the creature can use, one per line below this heading, "Potion of Healing x2",
--- "Wand of Fire (9 charges)"
+-- "Wand of Fire (9 charges)". A scroll's name is only that of its spell, "Armor", so it is shown as "Scroll of Armor",
+-- unless its name already has ScrollWord in it, (case ignored).
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_UsableItems"] = "Usable items:"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ItemCount"]   = " x%d"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ItemCharge"]  = "(%d charge)"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ItemCharges"] = "(%d charges)"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ScrollName"]  = "Scroll of %s"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ScrollWord"]  = "scroll"
 
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Poison"] = "poison"
 
