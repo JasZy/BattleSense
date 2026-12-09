@@ -455,10 +455,10 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowInSpellbook_Descripti
 Opens the popup when hovering a spell in the wizard or priest spellbook.
 ]]
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowInQuickSpell"] = "Show In Quick Spell Slots"
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowInQuickSpell"] = "Show On The Action Bar"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowInQuickSpell_Description"] = [[
-Opens the popup when hovering a quick spell slot of the action bar.
+Opens the popup when hovering a quick spell slot of the action bar, or a spell in the list the action bar shows after clicking Cast Spell.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_ShowInBubbMenu"] = "Show In Bubb's Spell Menu"

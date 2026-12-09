@@ -256,8 +256,53 @@ ZJSpellInfo_Private_QuickSpellButtonTypes = { [24] = 0, [25] = 1, [26] = 2 }
 
 ZJSpellInfo_Private_HoveredQuickSpellIndex = nil -- The action bar button the popup is showing for, its tooltip is hidden
 
--- The spell in a quick spell slot of the action bar under the cursor: its resref, the area of its button, (x, y, w, h),
--- and the button's index, or nil
+-- The action bar's states, (EEex_Actionbar_GetState), that list the character's spells as buttons: 102 = pick a quick
+-- spell, 103 = cast a spell, 113 / 114 = the same for a cleric / mage
+ZJSpellInfo_Private_SpellListStates = { [102] = true, [103] = true, [113] = true, [114] = true }
+
+ZJSpellInfo_Private_SpellListCache = { ["key"] = nil, ["resref"] = nil }
+
+-- Returns the resref of the memorized spell of `sprite` whose name is in the tooltip `text` of a button of the spell
+-- list, ("F6 : Power Word, Sleep"; the engine's button data isn't in EEex's bindings, its tooltip is), the longest name
+-- that matches, or nil. The same way Casting Info finds a hovered spell button.
+function ZJSpellInfo_Private_FindSpellByTooltip(sprite, text)
+
+	local best, bestLength = nil, 0
+
+	-- 2 = the memorized spells
+	local list = sprite:GetQuickButtons(2, false)
+	EEex_Utility_IterateCPtrList(list, function(buttonData)
+		local resref = buttonData.m_abilityId.m_res:get():upper()
+		local header = resref ~= "" and EEex_Resource_Demand(resref, "SPL") or nil
+		local name = header ~= nil and Infinity_FetchString(header.genericName) or ""
+		if name ~= "" and #name > bestLength and text:find(name, 1, true) then
+			best, bestLength = resref, #name
+		end
+	end)
+	EEex_Utility_FreeCPtrList(list)
+
+	return best
+end
+
+-- The spell of the spell list button `index`, (the action bar while it lists the spells), of `sprite`, or nil
+function ZJSpellInfo_Private_GetSpellListSpell(sprite, index)
+
+	if not ZJSpellInfo_Private_SpellListStates[EEex_Actionbar_GetState()] then return nil end
+
+	local text = actionBarTooltip ~= nil and actionBarTooltip[index] or nil
+	if type(text) ~= "string" or text == "" then return nil end
+
+	local cache = ZJSpellInfo_Private_SpellListCache
+	local key = string.format("%d:%d:%s", sprite.m_id, index, text)
+	if cache.key ~= key then
+		cache.key = key
+		cache.resref = ZJSpellInfo_Private_FindSpellByTooltip(sprite, text)
+	end
+	return cache.resref
+end
+
+-- The spell in a quick spell slot of the action bar under the cursor, or in the spell list the action bar shows after
+-- Cast Spell: its resref, the area of its button, (x, y, w, h), and the button's index, or nil
 function ZJSpellInfo_Private_FindHoveredQuickSpell()
 
 	if e:GetActiveEngine() ~= worldScreen then return nil end
@@ -269,12 +314,17 @@ function ZJSpellInfo_Private_FindHoveredQuickSpell()
 
 		if EEex_Menu_IsCursorWithinRect(x, y, w, h) then
 
-			local buttonType = EEex_Actionbar_GetArray().m_buttonTypes:get(button.index)
-			local quickSpellIndex = ZJSpellInfo_Private_QuickSpellButtonTypes[buttonType]
-			if quickSpellIndex == nil then return nil end
-
 			local sprite = EEex_Sprite_GetSelected()
 			if not EEex_GameObject_IsSprite(sprite) then return nil end
+
+			local buttonType = EEex_Actionbar_GetArray().m_buttonTypes:get(button.index)
+			local quickSpellIndex = ZJSpellInfo_Private_QuickSpellButtonTypes[buttonType]
+			if quickSpellIndex == nil then
+				-- Not a quick spell slot: a button of the spell list, (after Cast Spell), or no spell at all
+				local resref = ZJSpellInfo_Private_GetSpellListSpell(sprite, button.index)
+				if resref == nil then return nil end
+				return resref, { x, y, w, h }, button.index
+			end
 
 			-- The quick slots are kept with the character's save data, (CGameSaveCharacter). It is an array of the buttons'
 			-- data itself, (not of pointers), which the bindings index with getReference()

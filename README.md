@@ -148,7 +148,7 @@ More screenshots: [level limit](docs/images/casting-info-level-limit.jpg), [race
 
 ### Spell Info
 
-Hover a spell in the wizard or priest spellbook, in a quick spell slot of the action bar, or in [Bubb's Spell Menu](https://github.com/Bubb13/Bubbs-Spell-Menu-Extended). The popup shows:
+Hover a spell in the wizard or priest spellbook, in a quick spell slot of the action bar or the spell list it shows after Cast Spell, or in [Bubb's Spell Menu](https://github.com/Bubb13/Bubbs-Spell-Menu-Extended). The popup shows:
 
 - Its school, green when it is the character's specialist school
 - Its casting time, and its duration at the character's caster level: `Duration 8 rounds`
