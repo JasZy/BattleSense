@@ -866,7 +866,7 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_AbilityInfo_Enable"] = "Enable Abil
 uiStrings["ZJBattleSense_Options_TRANSLATION_AbilityInfo_Enable_Description"] = [[
 The popup opens, (see "Popup Key"), when hovering an ability on the abilities screen of character creation. It lists what the character's current score in that ability gives: to-hit and damage bonus, armor class, hit points per level, chance to learn spells, bonus priest spells, lore, store prices, ...
 
-Values that only matter to some classes, (spells, thieving skills), are only listed for those classes. The popup follows the score as it is rerolled or changed.
+Values that only matter to some classes or races, (spells, thieving skills, the saving throw bonus dwarves, halflings and gnomes get from Constitution), are only listed for those. The popup follows the score as it is rerolled or changed.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_AbilityInfo_FontPoint"] = "Font Point"
@@ -917,6 +917,11 @@ uiStrings["ZJBattleSense_TRANSLATION_AbilityInfo_Stat_SET_TRAPS"]         = "Set
 uiStrings["ZJBattleSense_TRANSLATION_AbilityInfo_Stat_HitPointsPerLevel"] = "Hit points per level"
 uiStrings["ZJBattleSense_TRANSLATION_AbilityInfo_Stat_MinimumRoll"]       = "Lowest hit point roll"
 uiStrings["ZJBattleSense_TRANSLATION_AbilityInfo_Stat_FatigueBonus"]      = "Hours before fatigue"
+uiStrings["ZJBattleSense_TRANSLATION_AbilityInfo_Stat_Save_DEATH"]        = "Save vs. Death"
+uiStrings["ZJBattleSense_TRANSLATION_AbilityInfo_Stat_Save_WANDS"]        = "Save vs. Wand"
+uiStrings["ZJBattleSense_TRANSLATION_AbilityInfo_Stat_Save_POLY"]         = "Save vs. Polymorph"
+uiStrings["ZJBattleSense_TRANSLATION_AbilityInfo_Stat_Save_BREATH"]       = "Save vs. Breath"
+uiStrings["ZJBattleSense_TRANSLATION_AbilityInfo_Stat_Save_SPELL"]        = "Save vs. Spell"
 uiStrings["ZJBattleSense_TRANSLATION_AbilityInfo_Stat_LearnSpell"]        = "Chance to learn spells"
 uiStrings["ZJBattleSense_TRANSLATION_AbilityInfo_Stat_MaxSpellsPerLevel"] = "Spells known per level"
 uiStrings["ZJBattleSense_TRANSLATION_AbilityInfo_Stat_Lore"]              = "Lore"

@@ -155,11 +155,11 @@ More screenshots: [quick spell slot, save penalty](docs/images/spell-info-spellb
 
 ### Ability Info
 
-On the abilities screen of character creation, hover an ability to see what the current score gives a character of that class:
+On the abilities screen of character creation, hover an ability to see what the current score gives a character of that class and race:
 
 - **Strength**: to-hit and damage bonus, weight allowance, bend bars / lift gates
 - **Dexterity**: armor class, missile to-hit bonus, thieving skills
-- **Constitution**: hit points per level, hours before fatigue
+- **Constitution**: hit points per level, hours before fatigue, saving throw bonus (dwarves, halflings and gnomes)
 - **Intelligence**: chance to learn spells, spells per level (wizards and bards), lore
 - **Wisdom**: bonus priest spells (priests, paladins and rangers), lore
 - **Charisma**: store prices
