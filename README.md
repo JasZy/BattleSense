@@ -216,7 +216,7 @@ More screenshots: [no chance](docs/images/lock-info-no-chance.jpg), [floor trap]
 
 The chances of the thieving skills, before you use them:
 
-- **Pick Pockets**: hover a creature with the thieving cursor to see each selected character's chance and which slots their skill reaches. It also says whether a failure turns the creature hostile.
+- **Pick Pockets**: hover a creature with the thieving cursor to see each selected character's chance, which slots their skill reaches, and the items they can take from those slots. It also says whether a failure turns the creature hostile.
 - **Set Snare**: while the snare waits for its spot, the chance to set it, and whether a failure can hurt the thief
 - **Hide in Shadows**: hover the Stealth button to see the chance in the dark and in daylight
 - **Find Traps**: hover the Find Traps button to see the trap difficulty the skill finds

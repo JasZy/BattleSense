@@ -5,7 +5,7 @@
 |   While the "Popup Key" allows it, the popup shows:                                              |
 |                                                                                                  |
 |     * Pick Pockets: hovering a creature with the thieving cursor, each selected character's      |
-|       chance to steal from it, and the slots its skill reaches                                    |
+|       chance to steal from it, the slots its skill reaches, and the items it can take from them  |
 |     * Set Snare: while a snare waits for its spot, the caster's chance to set it                 |
 |     * Hide in Shadows: hovering the Stealth button, the chance in the dark and in daylight       |
 |     * Find Traps: hovering the Find Traps button, the traps the skill finds                      |
@@ -17,7 +17,10 @@
 |     * Pick Pockets: d100 < thief's skill - target's skill, a roll of 100 always fails, Luck      |
 |       doesn't count. A target with 255 can't be robbed. A thief / bard target uses its full      |
 |       skill, any other creature the value of its creature file. The thief's skill alone decides   |
-|       which slots it can take from, (SKILL column of SLTSTEAL.2DA).                               |
+|       which slots it can take from, (SKILL column of SLTSTEAL.2DA). The item taken is one of the |
+|       items in those slots that can be stolen, (not flagged unstealable on the creature,          |
+|       droppable in its item file, and not the weapon the target holds); with none the theft      |
+|       fails with "nothing to steal". Every theft rolls the full chance, whichever item it takes.  |
 |     * Hide in Shadows: d100 - 1 - Luck < (Move Silently + Hide in Shadows) / 2 / light, where    |
 |       light is 1 in the dark up to 2 in bright daylight. A roll of 100 always fails, unless      |
 |       Luck lowers it. Hiding always fails while an enemy is in view.                              |
@@ -60,6 +63,7 @@ end
 
 ZJThievingInfo_Private_ShowPickPockets = registerToggle("ShowPickPockets", "Show Pick Pockets")
 ZJThievingInfo_Private_ShowSlots       = registerToggle("ShowSlots",       "Show Reachable Slots")
+ZJThievingInfo_Private_ShowItems       = registerToggle("ShowItems",       "Show Stealable Items")
 ZJThievingInfo_Private_ShowSnare       = registerToggle("ShowSnare",       "Show Set Snare")
 ZJThievingInfo_Private_ShowHide        = registerToggle("ShowHide",        "Show Hide in Shadows")
 ZJThievingInfo_Private_ShowFindTraps   = registerToggle("ShowFindTraps",   "Show Find Traps")
@@ -89,6 +93,7 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_ThievingInfo_TabTitle", f
 		}),
 		toggleEntry("ShowPickPockets"),
 		toggleEntry("ShowSlots"),
+		toggleEntry("ShowItems"),
 		toggleEntry("ShowSnare"),
 		toggleEntry("ShowHide"),
 		toggleEntry("ShowFindTraps"),
@@ -185,6 +190,116 @@ function ZJThievingInfo_Private_DescribeSlots(skill)
 	return #names > 0 and table.concat(names, ", ") or nil
 end
 
+-- The rows of SLTSTEAL.2DA in the order of a creature's inventory slots, (m_equipment.m_items, SLOTS.IDS): the first is
+-- slot 0
+ZJThievingInfo_Private_SlotRows = {
+	"AMULET", "ARMOUR", "BELT", "BOOTS", "CLOAK", "GAUNTLETS", "HELMET", "RING_LEFT", "RING_RIGHT", "SHIELD", "FIST",
+	"AMMO1", "AMMO2", "AMMO3", "AMMO4", "MISC1", "MISC2", "MISC3",
+	"INV1", "INV2", "INV3", "INV4", "INV5", "INV6", "INV7", "INV8",
+	"INV9", "INV10", "INV11", "INV12", "INV13", "INV14", "INV15", "INV16",
+	"SUMMONED", "WEAPON1", "WEAPON2", "WEAPON3", "WEAPON4",
+}
+
+ZJThievingInfo_Private_SlotRowSkills = nil -- [slot] = the skill it needs, or false if it can't be stolen from
+
+function ZJThievingInfo_Private_GetSlotRowSkills()
+	local skills = ZJThievingInfo_Private_SlotRowSkills
+	if skills ~= nil then return skills end
+	skills = {}
+	local ok, array = pcall(EEex_Resource_Load2DA, "SLTSTEAL")
+	for index, row in ipairs(ZJThievingInfo_Private_SlotRows) do
+		local value = ok and tonumber(array:getAtLabels("SKILL", row)) or nil
+		-- 0 is a slot that can't be stolen from
+		skills[index - 1] = value ~= nil and value > 0 and value or false
+	end
+	ZJThievingInfo_Private_SlotRowSkills = skills
+	return skills
+end
+
+-- The most items listed per thief, the rest are counted in one line
+ZJThievingInfo_Private_MaxItemLines = 8
+
+ZJThievingInfo_Private_ItemHeaders = {} -- [resref] = { droppable, identifiedName, genericName }, or false if not found
+
+function ZJThievingInfo_Private_FetchString(strref)
+	if strref == nil or strref == -1 or strref == 0xFFFFFFFF then return "" end
+	return Infinity_FetchString(strref) or ""
+end
+
+-- What the popup needs of the item file `resref`, or nil if there is none
+function ZJThievingInfo_Private_GetItemHeader(resref)
+	local cached = ZJThievingInfo_Private_ItemHeaders[resref]
+	if cached ~= nil then return cached or nil end
+	local header = EEex_Resource_Demand(resref, "ITM")
+	cached = header ~= nil and {
+		["droppable"]      = EEex_BAnd(header.itemFlags, 0x4) ~= 0, -- BIT2 = droppable
+		["identifiedName"] = ZJThievingInfo_Private_FetchString(header.identifiedName),
+		["genericName"]    = ZJThievingInfo_Private_FetchString(header.genericName),
+	} or false
+	ZJThievingInfo_Private_ItemHeaders[resref] = cached
+	return cached or nil
+end
+
+-- The name of a carried item `item`, (its unidentified name until it is identified), or nil if it can't be stolen:
+-- flagged unstealable on the creature, (BIT1 of its flags), or not droppable in its item file
+function ZJThievingInfo_Private_GetStealableItemName(item)
+	if EEex_BAnd(item.m_flags, 0x2) ~= 0 then return nil end
+	local resref = item.cResRef:get():upper()
+	local header = ZJThievingInfo_Private_GetItemHeader(resref)
+	if header == nil or not header.droppable then return nil end
+	local name = EEex_BAnd(item.m_flags, 0x1) ~= 0 and header.identifiedName or ""
+	if name == "" then name = header.genericName end
+	return name ~= "" and name or resref
+end
+
+-- The items of `target` that a thief with `skill` can take, in slot order, as a list of { name, count }, (items with
+-- the same name are listed once, count = the slots holding one), and the number of slots they are in. The weapon the
+-- target holds, (its selected weapon slot), is never taken.
+function ZJThievingInfo_Private_GetStealableItems(target, skill)
+	local list, byName, total = {}, {}, 0
+	local equipment = target.m_equipment
+	local items = equipment.m_items
+	local selectedWeapon = equipment.m_selectedWeapon
+	local skills = ZJThievingInfo_Private_GetSlotRowSkills()
+	for slot = 0, #ZJThievingInfo_Private_SlotRows - 1 do
+		local needed = skills[slot]
+		if needed and skill >= needed and slot ~= selectedWeapon then
+			local ok, item = pcall(function() return items:get(slot) end)
+			local name = ok and item ~= nil and ZJThievingInfo_Private_GetStealableItemName(item) or nil
+			if name ~= nil then
+				total = total + 1
+				local entry = byName[name]
+				if entry == nil then
+					entry = { ["name"] = name, ["count"] = 0 }
+					byName[name] = entry
+					table.insert(list, entry)
+				end
+				entry.count = entry.count + 1
+			end
+		end
+	end
+	return list, total
+end
+
+-- The lines of the items `skill` can take from `target`, "Potion of Healing x2". Every theft rolls the thief's full
+-- chance, (the item it takes doesn't change it), so the items have no chance of their own.
+function ZJThievingInfo_Private_DescribeItems(target, skill)
+	local list, total = ZJThievingInfo_Private_GetStealableItems(target, skill)
+	if total == 0 then
+		return { "   "..ZJThievingInfo_Private_Color(ZJThievingInfo_Private_T("PickPocketsNoItems"), false) }
+	end
+	local lines = {}
+	for index, entry in ipairs(list) do
+		if index > ZJThievingInfo_Private_MaxItemLines then
+			table.insert(lines, "   "..string.format(ZJThievingInfo_Private_T("PickPocketsMoreItems"), #list - index + 1))
+			break
+		end
+		local count = entry.count > 1 and string.format(" x%d", entry.count) or ""
+		table.insert(lines, "   "..entry.name..count)
+	end
+	return lines
+end
+
 -- Whether a failure turns the target hostile, (TURN_HOSTILE of PPBEHAVE.2DA)
 function ZJThievingInfo_Private_FailureTurnsHostile()
 	local ok, hostile = pcall(function() return EngineGlobals.g_pBaldurChitin.m_pObjectGame.m_ruleTables.m_bPPHostile end)
@@ -215,6 +330,11 @@ function ZJThievingInfo_Private_DescribePickPockets(target)
 				line = line..", "..string.format(ZJThievingInfo_Private_T("PickPocketsSlots"), slots)
 			end
 			table.insert(lines, line)
+			if chance > 0 and ZJThievingInfo_Private_ShowItems:get() ~= 0 then
+				for _, itemLine in ipairs(ZJThievingInfo_Private_DescribeItems(target, skill)) do
+					table.insert(lines, itemLine)
+				end
+			end
 		end
 	end
 	if not anyThief then return nil end

@@ -1177,7 +1177,7 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_Enable"] = "Enable Thi
 uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_Enable_Description"] = [[
 Shows the chances of the thieving skills before they are used:
 
-Pick Pockets: hovering a creature with the thieving cursor shows each selected character's chance to steal from it, (a d100 below the thief's Pick Pockets minus the creature's), and the slots their skill reaches.
+Pick Pockets: hovering a creature with the thieving cursor shows each selected character's chance to steal from it, (a d100 below the thief's Pick Pockets minus the creature's), the slots their skill reaches, and the items they can take from those slots.
 
 Set Snare: while a snare waits for its spot, the chance to set it, (a d100 below Set Traps, lowered by Luck).
 
@@ -1206,6 +1206,16 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowSlots"] = "Show Re
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowSlots_Description"] = [[
 With Pick Pockets, displays the slots each thief's skill can steal from, e.g. "backpack, quick items, rings".
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowItems"] = "Show Stealable Items"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowItems_Description"] = [[
+With Pick Pockets, lists below each thief the items in the slots their skill reaches that can be stolen, e.g. "Potion of Healing x2".
+
+Every theft rolls the thief's full chance, whichever item it takes, so the items have no chance of their own. Items the creature can't lose, (unstealable, not droppable, or the weapon in its hand), aren't listed. With none in reach, the theft fails with nothing to steal.
+
+At most 8 items are listed per thief. Items are shown by the name the party knows them by.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_ShowSnare"] = "Show Set Snare"
@@ -1245,6 +1255,8 @@ uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_PickPocketsRoll"]       = "(%d
 uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_PickPocketsRollTarget"] = "(%d - %d)"
 uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_PickPocketsSlots"]      = "reaches %s"
 uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_PickPocketsHostile"]    = "A failure turns %s hostile"
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_PickPocketsNoItems"]    = "Nothing in reach to steal"
+uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_PickPocketsMoreItems"]  = "and %d more"
 uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_SlotsBackpack"]         = "backpack"
 uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_SlotsQuickItems"]       = "quick items"
 uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_SlotsRings"]            = "rings"
