@@ -113,6 +113,14 @@ ZJCreatureInfo_Private_ShowSpellEffects = EEex_Options_Register("ZJCreatureInfo_
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Show Spell Effects" }),
 }))
 
+-- The items an enemy carries that it can use, (potions, wands, scrolls), at the end of the effect list
+ZJCreatureInfo_Private_ShowUsableItems = EEex_Options_Register("ZJCreatureInfo_ShowUsableItems", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Show Usable Items" }),
+}))
+
 ZJCreatureInfo_Private_ShowRowTimers = EEex_Options_Register("ZJCreatureInfo_ShowRowTimers", EEex_Options_Option.new({
 	["default"]  = 1,
 	["type"]     = EEex_Options_ToggleType.new(),
@@ -235,6 +243,12 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CreatureInfo_TabTitle", f
 			["optionID"]    = "ZJCreatureInfo_ShowSpellEffects",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowSpellEffects",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowSpellEffects_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCreatureInfo_ShowUsableItems",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowUsableItems",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowUsableItems_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
@@ -1824,6 +1838,154 @@ function ZJCreatureInfo_Private_GetSpellEffectNames(sprite)
 	return result, lineIcons
 end
 
+-- The inventory slots of a creature, (armor to the last backpack slot), that are searched for items it can use
+ZJCreatureInfo_Private_InventorySlotCount = 39
+
+-- What is read from an .ITM file to list it as a usable item, kept for the lifetime of the Lua state:
+-- [resref] = false if the creature can't use it, else {
+--   identifiedName, genericName, lore => As in the file
+--   stackable                         => It stacks, (a potion, a scroll): its first charge count is how many there are
+--   abilities                         => Array of { index, charges }, its abilities used from a quick item slot, (the
+--                                        magical ones), index from 0, charges from the file, 0 = it has no charges
+-- }
+ZJCreatureInfo_Private_UsableItemInfos = {}
+
+function ZJCreatureInfo_Private_ReadUsableItemInfo(resref)
+
+	local header = EEex_Resource_Demand(resref, "ITM")
+	if header == nil then return false end
+
+	-- A creature's built-in abilities come from hidden items it can't drop, (BIT2 = droppable); listing those would
+	-- suggest it carries something
+	if EEex_BAnd(header.itemFlags, 0x4) == 0 then return false end
+
+	local headerAddress = EEex_UDToPtr(header)
+	local abilitiesAddress = headerAddress + header.abilityOffset
+	local abilities = {}
+
+	for i = 0, header.abilityCount - 1 do
+		local address = abilitiesAddress + 0x38 * i
+		-- 0x00 = attack type, 3 = magical, (used from a quick item slot: a potion, a wand, a scroll)
+		if EEex_ReadU8(address) == 3 then
+			table.insert(abilities, { ["index"] = i, ["charges"] = EEex_ReadU16(address + 0x22) })
+		end
+	end
+
+	if #abilities == 0 then return false end
+
+	return {
+		["identifiedName"] = header.identifiedName,
+		["genericName"]    = header.genericName,
+		["lore"]           = header.loreValue,
+		["stackable"]      = EEex_ReadU16(headerAddress + 0x38) > 1, -- 0x38 = max stack size
+		["abilities"]      = abilities,
+	}
+end
+
+function ZJCreatureInfo_Private_GetUsableItemInfo(resref)
+	local info = ZJCreatureInfo_Private_UsableItemInfos[resref]
+	if info == nil then
+		local ok, readInfo = pcall(ZJCreatureInfo_Private_ReadUsableItemInfo, resref)
+		info = ok and readInfo or false
+		ZJCreatureInfo_Private_UsableItemInfos[resref] = info
+	end
+	return info
+end
+
+-- Returns a line per item `sprite` carries that it can use right now, sorted by name: the items with a magical ability,
+-- (potions, wands, scrolls, a ring's or weapon's ability), that has a charge left or doesn't use charges. An item whose
+-- charges are spent, (one that recharges after resting), isn't listed.
+--
+-- The name is the one the party sees, (the identified name only once it is identified, or if it needs no lore), with
+-- how many there are, "Potion of Healing x3", or the charges left, "Wand of Fire (9 charges)". The same item in several
+-- slots shares a line.
+function ZJCreatureInfo_Private_GetUsableItemLines(sprite)
+
+	local entries = {}   -- [name] = { count, charges }
+	local names = {}
+
+	local fetch = function(strref)
+		if strref == nil or strref == -1 or strref == 0xFFFFFFFF then return "" end
+		return Infinity_FetchString(strref) or ""
+	end
+
+	local items = sprite.m_equipment.m_items
+
+	for slot = 0, ZJCreatureInfo_Private_InventorySlotCount - 1 do
+
+		local ok, item = pcall(function() return items:get(slot) end)
+
+		if ok and item ~= nil then
+
+			local info = ZJCreatureInfo_Private_GetUsableItemInfo(item.cResRef:get():upper())
+
+			if info then
+
+				-- The engine keeps a charge count for each of the first three abilities
+				local useCounts = { [0] = item.m_useCount1, [1] = item.m_useCount2, [2] = item.m_useCount3 }
+
+				local available = false
+				local charges = nil -- The charges left of its first usable ability that has charges
+
+				for _, ability in ipairs(info.abilities) do
+					if ability.charges == 0 then
+						available = true
+					else
+						local left = useCounts[ability.index]
+						if left == nil then
+							available = true -- No count is kept for it
+						elseif left > 0 then
+							available = true
+							if charges == nil then charges = left end
+						end
+					end
+				end
+
+				if available then
+
+					local identified = EEex_BAnd(item.m_flags, 0x1) ~= 0 or info.lore == 0
+					local name = identified and fetch(info.identifiedName) or ""
+					if name == "" then name = fetch(info.genericName) end
+
+					if name ~= "" then
+						local entry = entries[name]
+						if entry == nil then
+							entry = { ["count"] = 0, ["charges"] = nil }
+							entries[name] = entry
+							table.insert(names, name)
+						end
+						if info.stackable then
+							entry.count = entry.count + math.max(item.m_useCount1, 1)
+						else
+							entry.count = entry.count + 1
+							if charges ~= nil then entry.charges = (entry.charges or 0) + charges end
+						end
+					end
+				end
+			end
+		end
+	end
+
+	table.sort(names)
+
+	local lines = {}
+	for _, name in ipairs(names) do
+		local entry = entries[name]
+		local text = name
+		if entry.count > 1 then
+			text = text..string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ItemCount"], entry.count)
+		end
+		if entry.charges ~= nil then
+			local key = entry.charges == 1 and "ZJBattleSense_TRANSLATION_CreatureInfo_ItemCharge"
+				or "ZJBattleSense_TRANSLATION_CreatureInfo_ItemCharges"
+			text = text.." "..string.format(uiStrings[key], entry.charges)
+		end
+		table.insert(lines, text)
+	end
+
+	return lines
+end
+
 -- The highest a resistance can be, (the engine keeps it in a signed byte)
 ZJCreatureInfo_Private_MaxResistance = 127
 
@@ -3160,6 +3322,18 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 			end
 		end
 		lines[lineIndex] = lineText
+	end
+
+	-- Last, the items an enemy carries that it can use, (potions, wands, scrolls), below a heading and indented. The
+	-- party's side isn't given them: its inventory is there to look at.
+	if not targetIsFriendly and ZJCreatureInfo_Private_ShowUsableItems:get() ~= 0 then
+		local ok, itemLines = pcall(ZJCreatureInfo_Private_GetUsableItemLines, targetSprite)
+		if ok and #itemLines > 0 then
+			table.insert(lines, uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_UsableItems"])
+			for _, itemLine in ipairs(itemLines) do
+				table.insert(lines, getIconIndent()..itemLine)
+			end
+		end
 	end
 
 	if #lines > 0 then

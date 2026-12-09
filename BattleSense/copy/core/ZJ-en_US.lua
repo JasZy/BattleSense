@@ -239,6 +239,18 @@ After the spells come the lasting conditions, the portrait icons of equipped ite
 Last comes a line for every resistance the creature has: the total, with its element's icon, and what each spell and item gives, e.g. "Fire 90%: Resist Fire and Cold 50%, Batalista's Passport 40%". What they don't account for, (the creature's own resistance, how they stack), is "other". A resistance can't go above 127%, it then shows "(max)".
 ]]
 
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowUsableItems"] = "Show Usable Items"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowUsableItems_Description"] = [[
+Lists the items an enemy or neutral creature under the cursor carries that it can use, at the end of the right panel's header: potions, wands, scrolls, and the abilities of rings, weapons and other equipment, e.g. "Potion of Healing x2" or "Wand of Fire (9 charges)".
+
+An item is only listed while it can be used: an ability with a charge left, or one without charges. An item whose charges are spent, (one that recharges after resting), isn't listed. The same item in several slots shares a line, with how many there are and their charges added up.
+
+Items are shown by the name the party knows them by: an unidentified item by its unidentified name. The creature's built-in abilities, (hidden items it can't drop), aren't listed.
+
+The popup over party members and the party's summons / allies doesn't list items.
+]]
+
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_TabTitle"] = "Battle Sense: Casting Info"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_Enable"] = "Enable Casting Info Module"
@@ -469,6 +481,13 @@ uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Walk"]          = "walk %d"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Stoneskins"] = "Stoneskins"
 
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_MirrorImages"] = "Mirror images"
+
+-- At the end of the effect list: the items the creature can use, one per line below this heading, "Potion of Healing x2",
+-- "Wand of Fire (9 charges)"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_UsableItems"] = "Usable items:"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ItemCount"]   = " x%d"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ItemCharge"]  = "(%d charge)"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ItemCharges"] = "(%d charges)"
 
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Poison"] = "poison"
 
