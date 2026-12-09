@@ -101,7 +101,7 @@ This is an extended version of EEex's own "Timer" module and replaces it.
 Extra lines in the combat log that explain what the game leaves out:
 
 - Spells and conditions ending: `Edwin- Mirror Image wore off`, `Viconia- Haste ended`
-- Failed saving throws: `Gnoll- Failed save vs. Spell against Sleep`
+- Failed saving throws, with the roll that was made and the roll that was needed: `Gnoll- Failed save vs. Spell against Sleep (rolled 7, needed 12+)`
 - Why a spell did nothing: `Werewolf- Unaffected by Sleep: level 7 is above the limit of 4`
 - Why a weapon is ineffective: `Montaron- Arrow is ineffective against Werewolf: it requires a magical weapon`
 - How picking a pocket, stealing from a store or setting a snare went, and the chance it had: `Grabbyhands- Stole Lynx Eye Gem from Phlydia (81% chance)`

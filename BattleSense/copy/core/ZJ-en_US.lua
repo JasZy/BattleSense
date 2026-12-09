@@ -674,7 +674,9 @@ Reports spells and conditions ending on a creature.
 uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportFailedSaves"] = "Report Failed Saves"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportFailedSaves_Description"] = [[
-Reports a creature failing its saving throw against a spell, with the d20 roll it needed to save, e.g. "Gnoll- Failed save vs. Spell against Sleep (needed 12+)".
+Reports a creature failing its saving throw against a spell, with the d20 roll it made and the roll it needed to save, e.g. "Gnoll- Failed save vs. Spell against Sleep (rolled 7, needed 12+)". Spells that only do damage are reported too, e.g. "Skeleton- Failed save vs. Spell against Skull Trap (rolled 9, needed 17+)".
+
+Like Report Immunities, this adds an invisible effect to every creature, which is saved with the game. Turning both off removes it again as creatures are seen.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportImmunities"] = "Report Immunities"
@@ -682,7 +684,7 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportImmunities"] = "Rep
 uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportImmunities_Description"] = [[
 Reports why a spell did nothing to a creature, and what protects it, e.g. "Skeleton- Unaffected by Sleep: immune to sleep".
 
-To see the effects the engine throws away, this adds an invisible effect to every creature, which is saved with the game. Turning this off removes it again as creatures are seen.
+To see the effects the engine throws away, this adds an invisible effect to every creature, which is saved with the game. Turning this off, (and Report Failed Saves), removes it again as creatures are seen.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_ReportIneffectiveWeapons"] = "Report Ineffective Weapons"
