@@ -2422,7 +2422,6 @@ end
 
 ZJItemInfo_Private_ActionbarMenuName = "WORLD_ACTIONBAR"
 ZJItemInfo_Private_ActionbarButtons = nil      -- Array of { item, index }, the buttons of the action bar
-ZJItemInfo_Private_HoveredActionbarIndex = nil -- The action bar button the popup is showing for, its tooltip is hidden
 
 -- The action bar's buttons type, (EEex_Actionbar_ButtonType), => the quick item slot it uses
 ZJItemInfo_Private_QuickItemButtonTypes = { [21] = 0, [22] = 1, [23] = 2 }
@@ -2614,28 +2613,6 @@ end
 ZJItemInfo_Private_PanelText    = nil -- The panel's text, built again when what it is for changes, (and every so often)
 ZJItemInfo_Private_PanelKey     = nil -- What the text was last built for
 ZJItemInfo_Private_PanelBuiltAt = 0
-
--- Whether the popup shows this module's panel
-function ZJItemInfo_Private_IsShowing()
-	return ZJPopup_GetCursorPanel() == "Item Info"
-end
-
--- The action bar button's own tooltip, (the item's name), would sit under the popup. UI.menu defines
--- getActionBarTooltip() each time it loads, so it is wrapped again every time.
-function ZJItemInfo_Private_WrapActionBarTooltip()
-
-	local original = getActionBarTooltip
-	if type(original) ~= "function" or original == ZJItemInfo_Private_ActionBarTooltipWrapper then return end
-
-	ZJItemInfo_Private_ActionBarTooltipWrapper = function(index, ...)
-		if ZJItemInfo_Private_HoveredActionbarIndex == index and ZJItemInfo_Private_IsShowing() then
-			return ""
-		end
-		return original(index, ...)
-	end
-
-	getActionBarTooltip = ZJItemInfo_Private_ActionBarTooltipWrapper
-end
 
 -- Whether the selected character can use the item under the cursor. The engine works this out itself, (class, kit, race,
 -- alignment, ability scores, ...), and shows it by tinting the item's icon. Its other tint is for an item that isn't
@@ -2843,8 +2820,6 @@ end
 -- bar button, or beside the cursor at the height of a list's row), or nil
 function ZJItemInfo_Private_GetPanelText()
 
-	ZJItemInfo_Private_HoveredActionbarIndex = nil
-
 	if not ZJItemInfo_Private_Enabled then return nil end
 
 	local hovered = ZJItemInfo_Private_FindHoveredItem()
@@ -2853,7 +2828,8 @@ function ZJItemInfo_Private_GetPanelText()
 	local sprite = ZJItemInfo_Private_GetSelectedSprite()
 
 	if hovered.use ~= nil then sprite = hovered.use.sprite end
-	ZJItemInfo_Private_HoveredActionbarIndex = hovered.buttonIndex
+	-- A quick item button's own tooltip, (the item's name), would sit under the popup
+	if hovered.buttonIndex ~= nil then ZJPopup_HideActionbarTooltip(hovered.buttonIndex) end
 
 	local key = string.format("%s|%s|%s|%s|%s", hovered.resref, tostring(hovered.identified), tostring(hovered.tint),
 		sprite and sprite.m_id or -1, hovered.use and hovered.use.abilityNum or "")
@@ -2880,8 +2856,6 @@ EEex_Menu_AddMainFileLoadedListener(function()
 
 	ZJItemInfo_Private_ResetUICaches()
 	ZJItemInfo_Private_PanelKey = nil
-	ZJItemInfo_Private_HoveredActionbarIndex = nil
-	ZJItemInfo_Private_WrapActionBarTooltip()
 
 	-- The popup's ticker is opened when a game starts. Opening it again with the quick loot bar, the inventory and a
 	-- store's lists makes sure it runs where it is needed, should something have closed it.

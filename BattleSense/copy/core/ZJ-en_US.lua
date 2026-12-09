@@ -313,6 +313,14 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDamage_Description"
 Displays the damage the spell does, per element, with the creature's resistance to that element.
 ]]
 
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowStatChanges"] = "Show Stat Changes"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowStatChanges_Description"] = [[
+Displays how the spell changes the creature's stats, e.g. "Armor Class: 10 -> 6 (-4)": armor class, THAC0, saves, ability scores, luck, resistances, damage bonus, maximum hit points and thieving skills. In the list of an area the five saves are shown together when they change alike, "Saves -1".
+
+Worked out against the creature's current stats, the way Item Info does for a potion: a base armor class, like Armor's, only counts when it is better than the one the creature has. What a changed ability score does to other stats, and bonuses that don't stack with ones the creature already has, aren't taken into account.
+]]
+
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowHealing"] = "Show Healing"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowHealing_Description"] = [[
@@ -342,7 +350,7 @@ A spell whose area only affects the caster's enemies, or only its allies, lists 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowOnActionbar"] = "Show On The Action Bar"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowOnActionbar_Description"] = [[
-Hovering a spell on the action bar that needs no target, (it is cast on the caster), shows what it will do instead of Spell Info: on the caster, or for a spell with an area around the caster, like Chant, a line per creature in the area.
+Hovering a spell on the action bar that needs no target, (it is cast on the caster), shows what it will do instead of Spell Info: on the caster, e.g. "Armor Class: 10 -> 6 (-4)" for Armor, or for a spell with an area around the caster, like Chant, a line per creature in the area. Spell Info's casting time and duration are shown below it.
 
 Works for quick spell slots, and for the spell and special ability lists the action bar shows after Cast Spell / Special Abilities.
 ]]
@@ -356,9 +364,11 @@ Displays why the creature would be unaffected by the spell: its immunities to th
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDistance"] = "Show Distance"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDistance_Description"] = [[
-Shows how far the creature is from the caster, next to the range of the spell / item, e.g. "Distance: 12 (range 20)". When the creature is out of range, also shows by how much: the caster walks at least that far before casting, (usually a bit further, the caster walks along the area's walking grid).
+Shows how far the creature is from the caster, next to the range of the spell / item and how far the caster reaches with it, e.g. "Distance: 6 (range 5, reach 7)". The reach includes the size of both creatures, so it is a bit longer than the range: a man-sized caster reaches a man-sized creature 2 further. When the creature is out of reach, also shows by how much: the caster walks at least that far before casting, (usually a bit further, the caster walks along the area's walking grid).
 
-The caster also has to see the creature, so a range longer than the caster's sight range is cut down to it, e.g. "Distance: 26 (range 35, sight 28)". Sight is 28 for most creatures.
+The game measures this distance in squares, (16 wide and 12 high), and takes the larger of the two, the way it does for attacks.
+
+The caster also has to see the creature, so a reach longer than the caster's sight range is cut down to it, e.g. "Distance: 26 (range 35, sight 28)". Sight is 28 for most creatures.
 
 With the cursor over the ground instead of a creature, the popup shows only this line, measured to the cursor.
 
@@ -468,7 +478,7 @@ Opens the popup when hovering a spell in Bubb's Spell Menu, (if it is installed)
 ]]
 
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Title"]              = "%s on %s"
-uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Distance"]           = "Distance: %d (range %d)"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Distance"]           = "Distance: %d (range %d, reach %d)"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_DistanceSight"]      = "Distance: %d (range %d, sight %d)"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_OutOfRange"]         = "%d out of range"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_MagicResistance"]    = "Magic resistance"
@@ -505,6 +515,7 @@ uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_AlsoInArea"]         = "Also in
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_MoreInArea"]         = "and %d more"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_AroundTitle"]        = "%s around %s"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_NoOneInArea"]        = "no one in the area"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Saves"]              = "Saves"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_AboveLevel"]         = "Unaffected by %s: level %d is above the limit of %d"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_BelowLevel"]         = "Unaffected by %s: level %d is below the minimum of %d"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_ImmuneTo"]           = "Immune to %s"

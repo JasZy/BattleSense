@@ -254,7 +254,6 @@ end
 -- The action bar's button types, (EEex_Actionbar_ButtonType), of the quick spell slots => their index in m_quickSpells
 ZJSpellInfo_Private_QuickSpellButtonTypes = { [24] = 0, [25] = 1, [26] = 2 }
 
-ZJSpellInfo_Private_HoveredQuickSpellIndex = nil -- The action bar button the popup is showing for, its tooltip is hidden
 
 -- The action bar's states, (EEex_Actionbar_GetState), that list the character's spells as buttons: 102 = pick a quick
 -- spell, 103 = cast a spell, 113 / 114 = the same for a cleric / mage
@@ -289,7 +288,8 @@ function ZJSpellInfo_Private_GetSpellListSpell(sprite, index)
 
 	if not ZJSpellInfo_Private_SpellListStates[EEex_Actionbar_GetState()] then return nil end
 
-	local text = actionBarTooltip ~= nil and actionBarTooltip[index] or nil
+	-- Its tooltip, also while a popup hides it, (ZJPopup_HideActionbarTooltip())
+	local text = ZJPopup_GetActionbarTooltip(index)
 	if type(text) ~= "string" or text == "" then return nil end
 
 	local cache = ZJSpellInfo_Private_SpellListCache
@@ -339,23 +339,6 @@ function ZJSpellInfo_Private_FindHoveredQuickSpell()
 	end
 
 	return nil
-end
-
--- The action bar button's own tooltip, (the spell's name), would sit under the popup. UI.menu defines
--- getActionBarTooltip() each time it loads, so it is wrapped again every time.
-function ZJSpellInfo_Private_WrapActionBarTooltip()
-
-	local original = getActionBarTooltip
-	if type(original) ~= "function" or original == ZJSpellInfo_Private_ActionBarTooltipWrapper then return end
-
-	ZJSpellInfo_Private_ActionBarTooltipWrapper = function(index, ...)
-		if ZJSpellInfo_Private_HoveredQuickSpellIndex == index and ZJPopup_GetCursorPanel() == "Spell Info" then
-			return ""
-		end
-		return original(index, ...)
-	end
-
-	getActionBarTooltip = ZJSpellInfo_Private_ActionBarTooltipWrapper
 end
 
 -- Bubb's Spell Menu, (bubb_spell_menu_extended): its spell buttons are instances of a template, each with the spell
@@ -463,12 +446,9 @@ end
 -- The text of the spellbook panel, (see ZJPopup_AddPanel()), and the cell to put it above, or nil
 function ZJSpellInfo_Private_GetSpellbookText()
 
-	ZJSpellInfo_Private_HoveredQuickSpellIndex = nil
-
 	if not ZJSpellInfo_Private_Enabled then return nil end
 
 	local ok, resref, area, buttonIndex, ofSelected = pcall(ZJSpellInfo_Private_FindHoveredSpell)
-	ZJSpellInfo_Private_HoveredQuickSpellIndex = ok and buttonIndex or nil
 	if not ok then
 		if not ZJSpellInfo_Private_SpellbookErrorReported then
 			ZJSpellInfo_Private_SpellbookErrorReported = true
@@ -497,6 +477,9 @@ function ZJSpellInfo_Private_GetSpellbookText()
 		ZJSpellInfo_Private_SpellbookKey = key
 		ZJSpellInfo_Private_SpellbookBuiltAt = curTick
 	end
+
+	-- An action bar button's own tooltip, (the spell's name), would sit under the popup
+	if buttonIndex ~= nil then ZJPopup_HideActionbarTooltip(buttonIndex) end
 
 	return ZJSpellInfo_Private_SpellbookText, { ["above"] = area }
 end
@@ -559,7 +542,6 @@ EEex_Menu_AddMainFileLoadedListener(function()
 	ZJSpellInfo_Private_SpellbookItems = nil
 	ZJSpellInfo_Private_SpellbookKey = nil
 	ZJSpellInfo_Private_WrapSpellTooltip()
-	ZJSpellInfo_Private_WrapActionBarTooltip()
 	ZJSpellInfo_Private_WrapBubbMenu()
 
 	-- The popup's ticker is opened when a game starts. Opening it again with the spellbooks makes sure it runs there,

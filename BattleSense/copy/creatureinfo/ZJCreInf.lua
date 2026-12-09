@@ -1428,8 +1428,9 @@ end
 
 -- Returns the text of the distance column for `sprite` casting a spell / using an item: how far it has to walk before
 -- it can cast, e.g. "walk 11", or "" if it can cast from where it is. It is measured to what the spell is aimed at,
--- (a creature, or a point), the way Casting Info's "Show Distance" measures it: in pixels with the vertical axis
--- stretched by 4/3, against the range, cut down to the caster's sight.
+-- (a creature, or a point), the way Casting Info's "Show Distance" measures it, (ZJCastingInfo_Private_GetCastReach()):
+-- in the squares of CAIUtil::CountSquares(), against the range plus (personal space - 1) / 2 of the caster and of a
+-- targeted creature, cut down to the caster's sight.
 function ZJCreatureInfo_Private_GetCastReachText(sprite, walkColorStr)
 
 	local ok, text = pcall(function()
@@ -1437,20 +1438,22 @@ function ZJCreatureInfo_Private_GetCastReachText(sprite, walkColorStr)
 		local range = ZJCreatureInfo_Private_GetActionRange(sprite)
 		if range == nil then return "" end
 
+		local reach = range + math.floor((sprite:getPersonalSpace() - 1) / 2)
 		local curAction = sprite.m_curAction
 		local aimX, aimY = curAction.m_dest.x, curAction.m_dest.y
 		if ZJCreatureInfo_Private_TargetedCastActions[curAction.m_actionID] then
 			local target = EEex_GameObject_Get(curAction.m_acteeID.m_Instance)
 			if not EEex_GameObject_IsSprite(target) then return "" end
 			aimX, aimY = target.m_pos.x, target.m_pos.y
+			reach = reach + math.floor((target:getPersonalSpace() - 1) / 2)
 		end
 
 		local pos = sprite.m_pos
-		local offsetX = aimX - pos.x
-		local offsetY = (aimY - pos.y) * 4 / 3
-		local distance = math.floor(math.sqrt(offsetX * offsetX + offsetY * offsetY) / 16 + 0.5)
+		local distance = math.max(
+			math.abs(math.floor(pos.x / 16) - math.floor(aimX / 16)),
+			math.abs(math.floor(pos.y / 12) - math.floor(aimY / 12)))
 
-		local reach = math.min(range, ZJCreatureInfo_Private_GetSightSquares(sprite))
+		reach = math.min(reach, ZJCreatureInfo_Private_GetSightSquares(sprite))
 		if distance <= reach then return "" end
 		return walkColorStr..string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Walk"], distance - reach)
 	end)

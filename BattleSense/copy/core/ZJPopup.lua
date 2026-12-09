@@ -301,8 +301,66 @@ function ZJPopup_Private_GetChoice()
 	if frame ~= ZJPopup_Private_ChoiceFrame then
 		ZJPopup_Private_ChoiceFrame = frame
 		ZJPopup_Private_Choice = ZJPopup_Private_Choose()
+		-- A tooltip that no panel hid this frame comes back
+		ZJPopup_Private_RestoreActionbarTooltip(frame)
 	end
 	return ZJPopup_Private_Choice
+end
+
+-------------------------
+-- Action bar tooltips --
+-------------------------
+
+-- UI.menu shows `actionBarTooltip[i]` as the tooltip of action bar button i, (`tooltip lua "actionBarTooltip[0]"`), a
+-- table the engine fills in when the buttons change. A panel that shows over a button blanks its entry so the tooltip
+-- doesn't sit under the popup, and the entry gets its text back once no panel shows over it.
+ZJPopup_Private_HiddenTooltip = nil -- { index, text, frame } of the blanked entry, or nil
+
+-- Hides the tooltip of action bar button `index` for this frame. A panel calls it every frame it shows over the button.
+function ZJPopup_HideActionbarTooltip(index)
+
+	if type(actionBarTooltip) ~= "table" or index == nil then return end
+	local frame = Infinity_GetFrameCounter()
+	local hidden = ZJPopup_Private_HiddenTooltip
+
+	if hidden ~= nil and hidden.index ~= index then
+		ZJPopup_Private_RestoreActionbarTooltip(nil)
+		hidden = nil
+	end
+
+	local current = actionBarTooltip[index]
+	if hidden == nil then
+		if type(current) ~= "string" or current == "" then return end
+		ZJPopup_Private_HiddenTooltip = { ["index"] = index, ["text"] = current, ["frame"] = frame }
+		actionBarTooltip[index] = ""
+		return
+	end
+
+	-- The engine wrote a new text meanwhile, (the buttons changed): that one is kept to put back
+	if type(current) == "string" and current ~= "" then
+		hidden.text = current
+		actionBarTooltip[index] = ""
+	end
+	hidden.frame = frame
+end
+
+-- The text of the tooltip of action bar button `index`, also while a panel hides it, or nil
+function ZJPopup_GetActionbarTooltip(index)
+	if type(actionBarTooltip) ~= "table" then return nil end
+	local hidden = ZJPopup_Private_HiddenTooltip
+	if hidden ~= nil and hidden.index == index and actionBarTooltip[index] == "" then return hidden.text end
+	return actionBarTooltip[index]
+end
+
+-- Puts the hidden tooltip back, unless it was hidden again in frame `frame`, (nil = put it back anyway). Only an entry
+-- that is still blank is filled, the engine may have written a newer one, (or UI.menu a new table, on a reload).
+function ZJPopup_Private_RestoreActionbarTooltip(frame)
+	local hidden = ZJPopup_Private_HiddenTooltip
+	if hidden == nil or (frame ~= nil and hidden.frame == frame) then return end
+	if type(actionBarTooltip) == "table" and actionBarTooltip[hidden.index] == "" then
+		actionBarTooltip[hidden.index] = hidden.text
+	end
+	ZJPopup_Private_HiddenTooltip = nil
 end
 
 -- The name of the module whose panel the popup shows this frame, or nil

@@ -24,6 +24,8 @@ Infinity_DoFile("ZJPopup")
 Infinity_DoFile("ZJArea")
 -- The colors, and the button that steps through them, (shared with Timer and Creature Info)
 Infinity_DoFile("ZJBarCol")
+-- The casting time and duration of a spell, (shared with Spell Info)
+Infinity_DoFile("ZJSplPty")
 
 -------------
 -- Options --
@@ -67,6 +69,13 @@ ZJCastingInfo_Private_ShowDamage = EEex_Options_Register("ZJCastingInfo_ShowDama
 	["type"]     = EEex_Options_ToggleType.new(),
 	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Casting Info Module: Show Damage" }),
+}))
+
+ZJCastingInfo_Private_ShowStatChanges = EEex_Options_Register("ZJCastingInfo_ShowStatChanges", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Casting Info Module: Show Stat Changes" }),
 }))
 
 ZJCastingInfo_Private_ShowHealing = EEex_Options_Register("ZJCastingInfo_ShowHealing", EEex_Options_Option.new({
@@ -185,6 +194,12 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CastingInfo_TabTitle", fu
 			["optionID"]    = "ZJCastingInfo_ShowDamage",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDamage",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDamage_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCastingInfo_ShowStatChanges",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowStatChanges",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowStatChanges_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
@@ -1098,10 +1113,220 @@ function ZJCastingInfo_Private_DescribeDispel(target, effects, compact)
 	return lines
 end
 
+-- The stats a spell can change that are listed, (the same as Item Info's, its "Stat_<key>" strings name them):
+--   field => the CDerivedStats field, lowerIsBetter => a lower value is better, suffix => what goes behind the value
+ZJCastingInfo_Private_Stats = {
+	{ ["key"] = "ArmorClass",        ["field"] = "m_nArmorClass",            ["lowerIsBetter"] = true },
+	{ ["key"] = "THAC0",             ["field"] = "m_nTHAC0",                 ["lowerIsBetter"] = true },
+	{ ["key"] = "MaxHitPoints",      ["field"] = "m_nMaxHitPoints"           },
+	{ ["key"] = "DamageBonus",       ["field"] = "m_nDamageBonus"            },
+	{ ["key"] = "SaveDeath",         ["field"] = "m_nSaveVSDeath",           ["lowerIsBetter"] = true, ["save"] = true },
+	{ ["key"] = "SaveWands",         ["field"] = "m_nSaveVSWands",           ["lowerIsBetter"] = true, ["save"] = true },
+	{ ["key"] = "SavePoly",          ["field"] = "m_nSaveVSPoly",            ["lowerIsBetter"] = true, ["save"] = true },
+	{ ["key"] = "SaveBreath",        ["field"] = "m_nSaveVSBreath",          ["lowerIsBetter"] = true, ["save"] = true },
+	{ ["key"] = "SaveSpell",         ["field"] = "m_nSaveVSSpell",           ["lowerIsBetter"] = true, ["save"] = true },
+	{ ["key"] = "STR",               ["field"] = "m_nSTR"                    },
+	{ ["key"] = "DEX",               ["field"] = "m_nDEX"                    },
+	{ ["key"] = "CON",               ["field"] = "m_nCON"                    },
+	{ ["key"] = "INT",               ["field"] = "m_nINT"                    },
+	{ ["key"] = "WIS",               ["field"] = "m_nWIS"                    },
+	{ ["key"] = "CHR",               ["field"] = "m_nCHR"                    },
+	{ ["key"] = "Luck",              ["field"] = "m_nLuck"                   },
+	{ ["key"] = "ResistMagic",       ["field"] = "m_nResistMagic",           ["suffix"] = "%" },
+	{ ["key"] = "ResistFire",        ["field"] = "m_nResistFire",            ["suffix"] = "%" },
+	{ ["key"] = "ResistCold",        ["field"] = "m_nResistCold",            ["suffix"] = "%" },
+	{ ["key"] = "ResistElectricity", ["field"] = "m_nResistElectricity",     ["suffix"] = "%" },
+	{ ["key"] = "ResistAcid",        ["field"] = "m_nResistAcid",            ["suffix"] = "%" },
+	{ ["key"] = "ResistPoison",      ["field"] = "m_nResistPoison",          ["suffix"] = "%" },
+	{ ["key"] = "ResistMagicDamage", ["field"] = "m_nMagicDamageResistance", ["suffix"] = "%" },
+	{ ["key"] = "ResistMagicFire",   ["field"] = "m_nResistMagicFire",       ["suffix"] = "%" },
+	{ ["key"] = "ResistMagicCold",   ["field"] = "m_nResistMagicCold",       ["suffix"] = "%" },
+	{ ["key"] = "ResistSlashing",    ["field"] = "m_nResistSlashing",        ["suffix"] = "%" },
+	{ ["key"] = "ResistCrushing",    ["field"] = "m_nResistCrushing",        ["suffix"] = "%" },
+	{ ["key"] = "ResistPiercing",    ["field"] = "m_nResistPiercing",        ["suffix"] = "%" },
+	{ ["key"] = "ResistMissile",     ["field"] = "m_nResistMissile",         ["suffix"] = "%" },
+	{ ["key"] = "OpenLocks",         ["field"] = "m_nLockPicking",           ["suffix"] = "%" },
+	{ ["key"] = "FindTraps",         ["field"] = "m_nTraps",                 ["suffix"] = "%" },
+	{ ["key"] = "PickPockets",       ["field"] = "m_nPickPocket",            ["suffix"] = "%" },
+	{ ["key"] = "MoveSilently",      ["field"] = "m_nMoveSilently",          ["suffix"] = "%" },
+	{ ["key"] = "HideInShadows",     ["field"] = "m_nHideInShadows",         ["suffix"] = "%" },
+}
+
+-- The opcodes that change one of the stats above, (as Item Info reads them):
+--   stats => the stat key(s), sign => -1 if a positive amount lowers the stat, (a bonus where lower is better),
+--   canSet => its second parameter 1 sets the stat to the amount, (0 adds it, 2 is a percentage of it)
+ZJCastingInfo_Private_OpcodeStats = {
+	[6]   = { ["stats"] = { "CHR" }, ["canSet"] = true },
+	[10]  = { ["stats"] = { "CON" }, ["canSet"] = true },
+	[15]  = { ["stats"] = { "DEX" }, ["canSet"] = true },
+	[19]  = { ["stats"] = { "INT" }, ["canSet"] = true },
+	[44]  = { ["stats"] = { "STR" }, ["canSet"] = true },
+	[49]  = { ["stats"] = { "WIS" }, ["canSet"] = true },
+	[18]  = { ["stats"] = { "MaxHitPoints" } },
+	[22]  = { ["stats"] = { "Luck" } },
+	[27]  = { ["stats"] = { "ResistAcid" },        ["canSet"] = true },
+	[28]  = { ["stats"] = { "ResistCold" },        ["canSet"] = true },
+	[29]  = { ["stats"] = { "ResistElectricity" }, ["canSet"] = true },
+	[30]  = { ["stats"] = { "ResistFire" },        ["canSet"] = true },
+	[31]  = { ["stats"] = { "ResistMagicDamage" }, ["canSet"] = true },
+	[84]  = { ["stats"] = { "ResistMagicFire" },   ["canSet"] = true },
+	[85]  = { ["stats"] = { "ResistMagicCold" },   ["canSet"] = true },
+	[86]  = { ["stats"] = { "ResistSlashing" },    ["canSet"] = true },
+	[87]  = { ["stats"] = { "ResistCrushing" },    ["canSet"] = true },
+	[88]  = { ["stats"] = { "ResistPiercing" },    ["canSet"] = true },
+	[89]  = { ["stats"] = { "ResistMissile" },     ["canSet"] = true },
+	[166] = { ["stats"] = { "ResistMagic" },       ["canSet"] = true },
+	[173] = { ["stats"] = { "ResistPoison" },      ["canSet"] = true },
+	[33]  = { ["stats"] = { "SaveDeath" },  ["sign"] = -1 },
+	[34]  = { ["stats"] = { "SaveWands" },  ["sign"] = -1 },
+	[35]  = { ["stats"] = { "SavePoly" },   ["sign"] = -1 },
+	[36]  = { ["stats"] = { "SaveBreath" }, ["sign"] = -1 },
+	[37]  = { ["stats"] = { "SaveSpell" },  ["sign"] = -1 },
+	[325] = { ["stats"] = { "SaveDeath", "SaveWands", "SavePoly", "SaveBreath", "SaveSpell" }, ["sign"] = -1 },
+	[54]  = { ["stats"] = { "THAC0" }, ["sign"] = -1 },
+	[278] = { ["stats"] = { "THAC0" }, ["sign"] = -1 },
+	[73]  = { ["stats"] = { "DamageBonus" } },
+	[90]  = { ["stats"] = { "OpenLocks" },     ["canSet"] = true },
+	[91]  = { ["stats"] = { "FindTraps" },     ["canSet"] = true },
+	[92]  = { ["stats"] = { "PickPockets" },   ["canSet"] = true },
+	[59]  = { ["stats"] = { "MoveSilently" },  ["canSet"] = true },
+	[275] = { ["stats"] = { "HideInShadows" }, ["canSet"] = true },
+}
+
+-- The name of stat `key`, (Item Info's string, in the shared language file)
+function ZJCastingInfo_Private_GetStatName(key)
+	return uiStrings["ZJBattleSense_TRANSLATION_ItemInfo_Stat_"..key] or key
+end
+
+-- Returns how `effects` change the stats of `target`: an array of { stat, (an entry of ZJCastingInfo_Private_Stats),
+-- old, new }, in the order of that list, the stats an effect is about, (new == old when it doesn't change them: Armor
+-- on a creature that has armor class 6 already). Worked out against the creature's current stats,
+-- like Item Info does for a potion: op0's base armor class, (Armor), only counts if it is better than the one the
+-- creature has; what a changed ability score does to other stats, and effects that don't stack, aren't looked at.
+function ZJCastingInfo_Private_GetStatChanges(target, effects)
+
+	local stats = target:getActiveStats()
+	local values = {}
+	for _, stat in ipairs(ZJCastingInfo_Private_Stats) do values[stat.key] = stats[stat.field] end
+
+	local touched = {} -- [stat key] = true, the stats an effect is about, (listed even when they don't change)
+
+	local apply = function(key, mode, amount, sign, canSet)
+		local value = values[key]
+		if value == nil then return end
+		touched[key] = true
+		if mode == 0 then
+			values[key] = value + amount * (sign or 1)
+		elseif mode == 1 and canSet then
+			values[key] = amount
+		elseif mode == 2 then
+			values[key] = math.floor(value * amount / 100)
+		end
+	end
+
+	local baseArmorClass = nil -- The best base armor class the creature has, found the first time it is needed
+
+	for _, effect in ipairs(effects) do
+		local opcode, amount, mode = effect.opcode, effect.param1, effect.param2
+		if opcode == 0 then
+			if mode == 0 then
+				apply("ArmorClass", 0, -amount)
+			elseif mode == 16 then
+				if baseArmorClass == nil then
+					baseArmorClass = target.m_baseStats.m_armorClass
+					local scan = function(list)
+						EEex_Utility_IterateCPtrList(list, function(active)
+							if active.m_effectId == 0 and active.m_dWFlags == 16 and active.m_effectAmount < baseArmorClass then
+								baseArmorClass = active.m_effectAmount
+							end
+						end)
+					end
+					scan(target.m_equipedEffectList)
+					scan(target.m_timedEffectList)
+				end
+				touched["ArmorClass"] = true
+				if amount < baseArmorClass then
+					apply("ArmorClass", 0, amount - baseArmorClass)
+					baseArmorClass = amount
+				end
+			end
+		else
+			local opcodeStats = ZJCastingInfo_Private_OpcodeStats[opcode]
+			if opcodeStats ~= nil then
+				for _, key in ipairs(opcodeStats.stats) do
+					apply(key, mode, amount, opcodeStats.sign, opcodeStats.canSet)
+				end
+			end
+		end
+	end
+
+	local changes = {}
+	for _, stat in ipairs(ZJCastingInfo_Private_Stats) do
+		local old, new = stats[stat.field], values[stat.key]
+		if new ~= old or touched[stat.key] then table.insert(changes, { ["stat"] = stat, ["old"] = old, ["new"] = new }) end
+	end
+	return changes
+end
+
+-- Returns the lines for the stat changes of `effects` on `target`: "Armor Class: 10 -> 6 (-4)", or with `compact` the
+-- short parts of an area's line, "Armor Class 10->6", with the five saves together when they change alike, "Saves -1".
+-- Colored better / worse for the caster: a bonus is good on the party's side and bad on an enemy.
+function ZJCastingInfo_Private_DescribeStatChanges(target, effects, compact)
+
+	local changes = ZJCastingInfo_Private_GetStatChanges(target, effects)
+	if #changes == 0 then return {} end
+
+	local isEnemy = ZJCastingInfo_Private_IsEnemy(target)
+	local color = function(text, change, lowerIsBetter)
+		if isEnemy then lowerIsBetter = not lowerIsBetter end
+		return ZJBarColors_ColorChange(text, change, lowerIsBetter)
+	end
+
+	-- The five saves changing by the same amount make one part in an area's line
+	local saveChange, saveCount = nil, 0
+	if compact then
+		for _, change in ipairs(changes) do
+			if change.stat.save and change.new ~= change.old then
+				local delta = change.new - change.old
+				if saveChange == nil then saveChange = delta elseif saveChange ~= delta then saveChange = false end
+				saveCount = saveCount + 1
+			end
+		end
+	end
+	local groupSaves = compact and saveCount == 5 and saveChange
+
+	local lines = {}
+	for _, change in ipairs(changes) do
+		local stat = change.stat
+		local suffix = stat.suffix or ""
+		local delta = change.new - change.old
+		if delta == 0 then
+			-- A stat the spell is about that it doesn't change, (Armor on a creature with a better armor class already):
+			-- said in full, left out of an area's short line
+			if not compact then
+				table.insert(lines, string.format("%s: %d%s %s(%s)^-", ZJCastingInfo_Private_GetStatName(stat.key), change.old,
+					suffix, ZJCastingInfo_Private_GreyColorStr, ZJCastingInfo_Private_T("NoChange")))
+			end
+		elseif stat.save and groupSaves then
+			if stat.key == "SaveDeath" then
+				table.insert(lines, color(string.format("%s %+d", ZJCastingInfo_Private_T("Saves"), delta), delta, true))
+			end
+		elseif compact then
+			table.insert(lines, string.format("%s %d%s->%s", ZJCastingInfo_Private_GetStatName(stat.key), change.old, suffix,
+				color(string.format("%d%s", change.new, suffix), delta, stat.lowerIsBetter)))
+		else
+			table.insert(lines, string.format("%s: %d%s -> %s", ZJCastingInfo_Private_GetStatName(stat.key), change.old, suffix,
+				color(string.format("%d%s (%+d)", change.new, suffix, delta), delta, stat.lowerIsBetter)))
+		end
+	end
+	return lines
+end
+
 -- Returns the lines that describe `effects` against `target`. `compact` gives the short parts of one line of an area's
 -- list instead: magic resistance only when it can stop the spell, the dispels on one line, and only the reasons it is
 -- unaffected when there are any.
-function ZJCastingInfo_Private_Describe(target, effects, compact)
+-- `selfCast`: the spell is cast on the caster itself, (from the action bar), magic resistance isn't said.
+function ZJCastingInfo_Private_Describe(target, effects, compact, selfCast)
 
 	local lines = {}
 	-- Worse / better for the caster, (the "Bad Color" / "Good Color" options, ZJBarCol.lua)
@@ -1145,7 +1370,7 @@ function ZJCastingInfo_Private_Describe(target, effects, compact)
 	end
 
 	local magicResistance = stats.m_nResistMagic
-	if not anyEffect or ZJCastingInfo_Private_ShowMagicResistance:get() == 0 then
+	if not anyEffect or selfCast or ZJCastingInfo_Private_ShowMagicResistance:get() == 0 then
 		-- Nothing lands on the target, (a spell aimed at a point / the caster)
 	elseif compact then
 		if resistible and magicResistance > 0 then
@@ -1247,6 +1472,12 @@ function ZJCastingInfo_Private_Describe(target, effects, compact)
 	for _, effect in ipairs(effects) do
 		if excluded[effect.origin.resref] == nil then table.insert(landing, effect) end
 	end
+	if ZJCastingInfo_Private_ShowStatChanges:get() ~= 0 then
+		local ok, statLines = pcall(ZJCastingInfo_Private_DescribeStatChanges, target, landing, compact)
+		if ok then
+			for _, line in ipairs(statLines) do table.insert(lines, line) end
+		end
+	end
 	if ZJCastingInfo_Private_ShowHealing:get() ~= 0 then
 		local ok, healLine = pcall(ZJCastingInfo_Private_DescribeHealing, target, landing)
 		if ok and healLine ~= nil then table.insert(lines, healLine) end
@@ -1325,7 +1556,7 @@ function ZJCastingInfo_Private_BuildText(caster, target)
 	local title = string.format(ZJCastingInfo_Private_T("Title"), name, target:getName())
 	local lines = ZJCastingInfo_Private_Describe(target, ZJCastingInfo_Private_EffectsLandingOn(caster, target, effects, "single"))
 	if ZJCastingInfo_Private_ShowDistance:get() ~= 0 then
-		table.insert(lines, 1, ZJCastingInfo_Private_DescribeDistance(caster, target.m_pos.x, target.m_pos.y, range))
+		table.insert(lines, 1, ZJCastingInfo_Private_DescribeDistance(caster, target.m_pos.x, target.m_pos.y, range, target))
 	end
 	table.insert(lines, 1, title)
 	ZJCastingInfo_Private_AddAimAreaLines(lines, caster, effects, target)
@@ -1439,31 +1670,42 @@ function ZJCastingInfo_Private_IsCursorOverWorldMenu()
 	return false
 end
 
--- Returns the line with how far `target` is from `caster`, and how far it is out of reach, in the units of an ability's
--- range field, (search map squares of 16 pixels). The engine measures distances in pixels, with the vertical axis
--- stretched by 4/3, (see Creature Info's ZJCreatureInfo_Private_IsInArea).
---
--- A caster also has to see the target: its visual range, (14 by default, in units of 32 pixels), caps the range.
--- Tested in game: Command, (range 35), and Magic Missile, (range 60), both walk until about 416 pixels away, straight
--- up as well as sideways, (inside the 448 pixels of the default visual range, the caster stops on the walking grid).
-function ZJCastingInfo_Private_DescribeDistance(caster, targetX, targetY, range)
+-- Returns how far the point `targetX` / `targetY` is from `caster` and how far `caster` reaches with `range`, (an
+-- ability's range field), both in the squares of CAIUtil::CountSquares(): the larger of the horizontal distance in
+-- squares of 16 pixels and the vertical one in squares of 12. The reach is the range plus (personal space - 1) / 2 of
+-- the caster and of `targetSprite`, (nil for a point on the ground), as an attack's, (see Creature Info's
+-- ZJCreatureInfo_Private_GetAttackReach()): tested in game, Burning Hands, (range 5), is cast without walking at a
+-- man-sized creature 6 squares away. Also returns the caster's sight, (its visual range, 14 by default, in units of
+-- 32 pixels), which cuts the reach down when it is shorter: a caster has to see its target.
+function ZJCastingInfo_Private_GetCastReach(caster, targetX, targetY, range, targetSprite)
 
 	local casterPos = caster.m_pos
-	local offsetX = targetX - casterPos.x
-	local offsetY = (targetY - casterPos.y) * 4 / 3
-	local distance = math.floor(math.sqrt(offsetX * offsetX + offsetY * offsetY) / 16 + 0.5)
+	local distance = math.max(
+		math.abs(math.floor(casterPos.x / 16) - math.floor(targetX / 16)),
+		math.abs(math.floor(casterPos.y / 12) - math.floor(targetY / 12)))
+
+	local reach = range + math.floor((caster:getPersonalSpace() - 1) / 2)
+	if targetSprite ~= nil then reach = reach + math.floor((targetSprite:getPersonalSpace() - 1) / 2) end
 
 	local ok, visualRange = pcall(function() return caster:getActiveStats().m_nVisualRange end)
 	if not ok or visualRange == nil or visualRange <= 0 then visualRange = 14 end
-	local sight = visualRange * 2
 
-	local reach = range
+	return distance, reach, visualRange * 2
+end
+
+-- Returns the line with how far `targetX` / `targetY` is from `caster`, the range of what it uses and how far it reaches,
+-- (see ZJCastingInfo_Private_GetCastReach()), and how far the target is out of reach. `targetSprite` is the creature
+-- aimed at, or nil for a point on the ground.
+function ZJCastingInfo_Private_DescribeDistance(caster, targetX, targetY, range, targetSprite)
+
+	local distance, reach, sight = ZJCastingInfo_Private_GetCastReach(caster, targetX, targetY, range, targetSprite)
+
 	local distanceStr
-	if sight < range then
+	if sight < reach then
 		reach = sight
 		distanceStr = string.format(ZJCastingInfo_Private_T("DistanceSight"), distance, range, sight)
 	else
-		distanceStr = string.format(ZJCastingInfo_Private_T("Distance"), distance, range)
+		distanceStr = string.format(ZJCastingInfo_Private_T("Distance"), distance, range, reach)
 	end
 
 	if distance <= reach then return distanceStr end
@@ -1752,7 +1994,8 @@ function ZJCastingInfo_Private_GetButtonSpell(sprite, index)
 		return nil
 	end
 
-	local text = actionBarTooltip ~= nil and actionBarTooltip[index] or nil
+	-- Its tooltip, also while a popup hides it, (ZJPopup_HideActionbarTooltip())
+	local text = ZJPopup_GetActionbarTooltip(index)
 	if type(text) ~= "string" or text == "" then return nil end
 
 	local cache = ZJCastingInfo_Private_HoverSpellCache
@@ -1774,15 +2017,12 @@ function ZJCastingInfo_Private_FindHoveredButton()
 	return nil
 end
 
-ZJCastingInfo_Private_HoveredButtonIndex = nil -- The action bar button the hover panel shows for, its tooltip is hidden
 
 -- The text of the panel over an action bar button, (see ZJPopup_AddPanel()), and the button to put it above: what a
 -- spell that needs no target, (its ability targets the caster), does when cast. A spell cast on the caster alone is
 -- described in full on the caster, one with an area around the caster, (Chant), as a line per creature in the area.
 -- nil for any other button, (Spell Info shows instead).
 function ZJCastingInfo_Private_GetHoverText()
-
-	ZJCastingInfo_Private_HoveredButtonIndex = nil
 
 	if not ZJCastingInfo_Private_Enabled or ZJCastingInfo_Private_ShowOnActionbar:get() == 0 then return nil end
 	if e:GetActiveEngine() ~= worldScreen then return nil end
@@ -1820,33 +2060,23 @@ function ZJCastingInfo_Private_GetHoverText()
 			table.insert(lines, string.format("%s%s^-", ZJCastingInfo_Private_GreyColorStr, ZJCastingInfo_Private_T("NoOneInArea")))
 		end
 	else
-		local landing = ZJCastingInfo_Private_EffectsLandingOn(caster, caster, effects, "single")
-		-- Nothing worth saying, (a buff like Armor: no save, damage, healing or dispel): Spell Info shows instead, with
-		-- its duration
-		if #ZJCastingInfo_Private_Describe(caster, landing, true) == 0 then return nil end
-		lines = ZJCastingInfo_Private_Describe(caster, landing)
+		lines = ZJCastingInfo_Private_Describe(caster, ZJCastingInfo_Private_EffectsLandingOn(caster, caster, effects, "single"),
+			false, true)
 		table.insert(lines, 1, string.format(ZJCastingInfo_Private_T("Title"), name, caster:getName()))
 	end
 
-	ZJCastingInfo_Private_HoveredButtonIndex = index
-	return table.concat(lines, "\n"), { ["above"] = { x, y, w, h } }
-end
-
--- The action bar button's own tooltip, (the spell's name), would sit under the popup. UI.menu defines
--- getActionBarTooltip() each time it loads, so it is wrapped again every time, (Spell Info wraps it too).
-function ZJCastingInfo_Private_WrapActionBarTooltip()
-
-	local original = getActionBarTooltip
-	if type(original) ~= "function" or original == ZJCastingInfo_Private_ActionBarTooltipWrapper then return end
-
-	ZJCastingInfo_Private_ActionBarTooltipWrapper = function(index, ...)
-		if ZJCastingInfo_Private_HoveredButtonIndex == index and ZJPopup_GetCursorPanel() == "Casting Info" then
-			return ""
-		end
-		return original(index, ...)
+	-- Spell Info's casting time and duration, which this popup shows instead of it, (ZJSplPty.lua)
+	local okCasting, castingLines = pcall(function()
+		return ZJSpellParty_Private_GetCastingLines(resref, math.max(caster:getCasterLevelForSpell(resref, true), 1))
+	end)
+	if okCasting and type(castingLines) == "table" and #castingLines > 0 then
+		table.insert(lines, "")
+		for _, line in ipairs(castingLines) do table.insert(lines, line) end
 	end
 
-	getActionBarTooltip = ZJCastingInfo_Private_ActionBarTooltipWrapper
+	-- The button's own tooltip, (the spell's name), would sit under the popup
+	ZJPopup_HideActionbarTooltip(index)
+	return table.concat(lines, "\n"), { ["above"] = { x, y, w, h } }
 end
 
 -- Over an action bar button, before Spell Info, (6): a spell that needs no target shows what it does instead
@@ -2031,7 +2261,6 @@ EEex_Menu_AddMainFileLoadedListener(function()
 	EEex_Menu_LoadFile("ZJCstInf")
 	-- The UI was (re)loaded, its items are new
 	ZJCastingInfo_Private_ActionbarButtons = nil
-	ZJCastingInfo_Private_WrapActionBarTooltip()
 end)
 
 -- The ticker is always open while a game is running
