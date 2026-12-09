@@ -239,6 +239,18 @@ After the spells come the lasting conditions, the portrait icons of equipped ite
 Last comes a line for every resistance the creature has: the total, with its element's icon, and what each spell and item gives, e.g. "Fire 90%: Resist Fire and Cold 50%, Batalista's Passport 40%". What they don't account for, (the creature's own resistance, how they stack), is "other". A resistance can't go above 127%, it then shows "(max)".
 ]]
 
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowSpellsLeft"] = "Show Spells Left"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowSpellsLeft_Description"] = [[
+Lists the wizard and priest spells an enemy or neutral creature under the cursor has memorized and not cast yet, near the end of the right panel's header, most likely first, e.g. "Magic Missile x2". These are the spells it may cast: it doesn't have to cast all of them, nor in this order.
+
+The order is a best guess from the creature's scripts. Each moment the game runs them from the top, (override, area, specifics, class, race, general, default script), and the first block whose conditions hold is what the creature does. A spell an earlier block casts comes first: the creature goes for it whenever that block's conditions hold, (a target in sight, a spell not yet on itself, a random roll), and otherwise moves on to the next one. Those conditions aren't checked here, so a spell that comes first can still be skipped, e.g. one its script only casts at a cleric when the party has none.
+
+Spells no script casts come last, dimmed, below "Not cast by its scripts", from the highest level down: the creature has them, but nothing makes it cast them.
+
+Once a caster has cast everything it memorized, the list says "Spells left: none". A creature without memorized spells has no list. The popup over party members and the party's summons / allies doesn't list spells: the spellbook shows those.
+]]
+
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowUsableItems"] = "Show Usable Items"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowUsableItems_Description"] = [[
@@ -481,6 +493,13 @@ uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Walk"]          = "walk %d"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Stoneskins"] = "Stoneskins"
 
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_MirrorImages"] = "Mirror images"
+
+-- Near the end of the effect list: the spells the creature has left, one per line below this heading, most likely first,
+-- (the order of its scripts), "Magic Missile x2". The ones its scripts never cast follow below the second heading, dimmed.
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_SpellsLeft"]        = "Spells left, most likely first:"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_SpellsUnscripted"]  = "Not cast by its scripts:"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_NoSpellsLeft"]      = "Spells left: none"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_SpellCount"]        = " x%d"
 
 -- At the end of the effect list: the items the creature can use, one per line below this heading, "Potion of Healing x2",
 -- "Wand of Fire (9 charges)"

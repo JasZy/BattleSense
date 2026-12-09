@@ -5,6 +5,8 @@ Infinity_DoFile("ZJBarCol")
 Infinity_DoFile("ZJPopup")
 -- The areas of spells / items, (shared with Casting Info)
 Infinity_DoFile("ZJArea")
+-- Reading memorized spells, (shared with Spell Info and Item Info)
+Infinity_DoFile("ZJSplPty")
 
 -------------
 -- Options --
@@ -119,6 +121,14 @@ ZJCreatureInfo_Private_ShowUsableItems = EEex_Options_Register("ZJCreatureInfo_S
 	["type"]     = EEex_Options_ToggleType.new(),
 	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Show Usable Items" }),
+}))
+
+-- The wizard / priest spells an enemy has left, in the order its scripts cast them
+ZJCreatureInfo_Private_ShowSpellsLeft = EEex_Options_Register("ZJCreatureInfo_ShowSpellsLeft", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Show Spells Left" }),
 }))
 
 ZJCreatureInfo_Private_ShowRowTimers = EEex_Options_Register("ZJCreatureInfo_ShowRowTimers", EEex_Options_Option.new({
@@ -243,6 +253,12 @@ EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CreatureInfo_TabTitle", f
 			["optionID"]    = "ZJCreatureInfo_ShowSpellEffects",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowSpellEffects",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowSpellEffects_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCreatureInfo_ShowSpellsLeft",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowSpellsLeft",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowSpellsLeft_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
@@ -1146,6 +1162,181 @@ function ZJCreatureInfo_Private_GetActionName(sprite)
 	-- The name is cosmetic, never let it take the popup down
 	local ok, name = pcall(ZJCreatureInfo_Private_ReadActionName, sprite)
 	return ok and name or nil
+end
+
+-------------------
+-- Spells left   --
+-------------------
+
+-- The script levels a creature runs on every AI pass, in that order, (SCRLEV.IDS): override, area, specifics, class,
+-- race, general, default. The engine runs the first block whose conditions hold, so the spell that an earlier block
+-- casts is the one the creature goes for first when it can.
+ZJCreatureInfo_Private_ScriptLevels = { 0, 1, 2, 4, 5, 6, 7 }
+
+-- The spell `action` casts, (its resref), or nil if it doesn't cast one. UseItem() uses an item, not a spell.
+function ZJCreatureInfo_Private_GetActionSpellResref(action)
+
+	local actionID = action.m_actionID
+	if ZJCreatureInfo_Private_ItemActions[actionID] then return nil end
+	if not ZJCreatureInfo_Private_TargetedCastActions[actionID] and not ZJCreatureInfo_Private_PointCastActions[actionID] then
+		return nil
+	end
+
+	-- SpellRES() gives the resref, Spell() its SPELL.IDS value
+	local resref = (action.m_string1.m_pchData:get() or ""):upper()
+	if resref == "" then
+		local specificID = action.m_specificID
+		local prefix = ZJCreatureInfo_Private_SpellIDPrefixes[math.floor(specificID / 1000)]
+		if prefix ~= nil then
+			resref = string.format("%s%03d", prefix, specificID % 1000)
+		end
+	end
+	return resref ~= "" and resref or nil
+end
+
+-- The position of each spell in a creature's scripts, by the block that first casts it: [spell resref] = position.
+-- Kept for the whole session per combination of scripts, ["<resref of each script level>"] = positions. A script
+-- doesn't change, a creature that gets another one has another combination.
+ZJCreatureInfo_Private_ScriptSpellOrders = {}
+
+function ZJCreatureInfo_Private_GetScriptSpellOrder(sprite)
+
+	local scripts = {}
+	local resrefs = {}
+	for _, level in ipairs(ZJCreatureInfo_Private_ScriptLevels) do
+		local script = EEex_AIBase_GetScriptLevel(sprite, level)
+		if script ~= nil then
+			table.insert(scripts, script)
+			table.insert(resrefs, script.cResRef:get())
+		else
+			table.insert(resrefs, "")
+		end
+	end
+
+	local cacheKey = table.concat(resrefs, ",")
+	local order = ZJCreatureInfo_Private_ScriptSpellOrders[cacheKey]
+	if order ~= nil then return order end
+
+	order = {}
+	local position = 0
+	for _, script in ipairs(scripts) do
+		EEex_Utility_IterateCPtrList(script.m_caList, function(conditionResponse)
+			EEex_Utility_IterateCPtrList(conditionResponse.m_responseSet.m_responseList, function(response)
+				EEex_Utility_IterateCPtrList(response.m_actionList, function(action)
+					local resref = ZJCreatureInfo_Private_GetActionSpellResref(action)
+					if resref ~= nil and order[resref] == nil then
+						position = position + 1
+						order[resref] = position
+					end
+				end)
+			end)
+		end)
+	end
+
+	ZJCreatureInfo_Private_ScriptSpellOrders[cacheKey] = order
+	return order
+end
+
+-- The name of spell `resref`, or its resref if it has none: [resref] = name. Kept for the whole session.
+ZJCreatureInfo_Private_SpellNames = {}
+
+function ZJCreatureInfo_Private_GetSpellName(resref)
+	local name = ZJCreatureInfo_Private_SpellNames[resref]
+	if name == nil then
+		local spellHeader = EEex_Resource_Demand(resref, "SPL")
+		name = spellHeader ~= nil and ZJCreatureInfo_Private_FetchName(spellHeader.genericName) or resref
+		ZJCreatureInfo_Private_SpellNames[resref] = name
+	end
+	return name
+end
+
+-- The wizard and priest spells `sprite` has memorized and not cast yet, in the order its scripts cast them.
+-- Returns:
+--     spells    => Array of { resref, name, level, count, position }, position = nil for a spell no script casts.
+--                  Those come last, from the highest level down.
+--     memorized => How many spells it had memorized in all, cast or not, (0: it isn't a caster)
+-- CCreatureFileMemorizedSpell: the resref at 0x0, the flags at 0x8, (bit 0: not cast yet).
+function ZJCreatureInfo_Private_GetSpellsLeft(sprite)
+
+	local spells = {}
+	local byResref = {}
+	local memorized = 0
+
+	for _, kind in ipairs({ { sprite.m_memorizedSpellsMage, 9 }, { sprite.m_memorizedSpellsPriest, 7 } }) do
+		for level = 1, kind[2] do
+			EEex_Utility_IterateCPtrList(ZJSpellParty_Private_GetArrayEntry(kind[1], level - 1), function(data)
+				local address = EEex_UDToPtr(data)
+				memorized = memorized + 1
+				if EEex_BAnd(EEex_ReadU16(address + 0x8), 1) ~= 0 then
+					local resref = ZJSpellParty_Private_ReadResref(address)
+					local spell = byResref[resref]
+					if spell == nil then
+						spell = { ["resref"] = resref, ["level"] = level, ["count"] = 0 }
+						byResref[resref] = spell
+						table.insert(spells, spell)
+					end
+					spell.count = spell.count + 1
+				end
+			end)
+		end
+	end
+
+	if #spells == 0 then return spells, memorized end
+
+	local order = ZJCreatureInfo_Private_GetScriptSpellOrder(sprite)
+	for _, spell in ipairs(spells) do
+		spell.position = order[spell.resref]
+		spell.name = ZJCreatureInfo_Private_GetSpellName(spell.resref)
+	end
+
+	table.sort(spells, function(a, b)
+		if a.position ~= nil and b.position ~= nil then return a.position < b.position end
+		if a.position ~= nil or b.position ~= nil then return a.position ~= nil end
+		if a.level ~= b.level then return a.level > b.level end
+		return a.name < b.name
+	end)
+
+	return spells, memorized
+end
+
+-- The lines that list the spells `sprite` has left, (see ZJCreatureInfo_Private_GetSpellsLeft()), or an empty array
+-- if it isn't a caster. Array of { text, indented }, a heading isn't indented:
+--     "Spells left, most likely first:", "Magic Missile x2", "Web", ..., (dim:) "Not cast by its scripts:", "Sleep"
+--     "Spells left: none", once it has cast them all
+function ZJCreatureInfo_Private_GetSpellsLeftLines(sprite)
+
+	local spells, memorized = ZJCreatureInfo_Private_GetSpellsLeft(sprite)
+	if memorized == 0 then return {} end
+
+	if #spells == 0 then
+		return { { uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_NoSpellsLeft"], false } }
+	end
+
+	local lines = {}
+	local scriptedHeadingAdded = false
+	local unscriptedHeadingAdded = false
+
+	for _, spell in ipairs(spells) do
+		local text = spell.name
+		if spell.count > 1 then
+			text = text..string.format(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_SpellCount"], spell.count)
+		end
+		if spell.position ~= nil then
+			if not scriptedHeadingAdded then
+				scriptedHeadingAdded = true
+				table.insert(lines, { uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_SpellsLeft"], false })
+			end
+		else
+			if not unscriptedHeadingAdded then
+				unscriptedHeadingAdded = true
+				table.insert(lines, { ZJSpellParty_DimColorStr..uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_SpellsUnscripted"]..ZJSpellParty_ColorEndStr, false })
+			end
+			text = ZJSpellParty_DimColorStr..text..ZJSpellParty_ColorEndStr
+		end
+		table.insert(lines, { text, true })
+	end
+
+	return lines
 end
 
 -- Reading an area demands the spell / item, so it is kept for as long as the sprite executes the same action
@@ -2367,6 +2558,15 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		end
 	end
 
+	-- Below them: the wizard / priest spells an enemy has left, in the order its scripts cast them. Not for the party
+	-- and its allies, the spellbook shows those.
+	local spellsLeftLines = {}
+
+	if ZJCreatureInfo_Private_ShowSpellsLeft:get() ~= 0 and not ZJCreatureInfo_Private_IsCompactTarget(targetSprite) then
+		local ok, lines = pcall(ZJCreatureInfo_Private_GetSpellsLeftLines, targetSprite)
+		if ok then spellsLeftLines = lines end
+	end
+
 	-- Above them: the target's armor class against each physical damage type, (see "Lay out spell effects"). Its THAC0
 	-- and damage are in the left panel's header, (see "Lay out attack lines").
 	local targetArmorClasses = {}
@@ -3322,6 +3522,11 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 			end
 		end
 		lines[lineIndex] = lineText
+	end
+
+	-- Then the spells an enemy has left, in the order its scripts cast them, below a heading and indented
+	for _, entry in ipairs(spellsLeftLines) do
+		table.insert(lines, entry[2] and getIconIndent()..entry[1] or entry[1])
 	end
 
 	-- Last, the items an enemy carries that it can use, (potions, wands, scrolls), below a heading and indented. The

@@ -65,6 +65,8 @@ The ground the creature's weapon reaches is shaded. A ranged attack gets a to-hi
 
 The top also lists the creature's lasting conditions and resistances from items and innate abilities, with where they come from: `Free Action: Ring of Free Action`.
 
+An enemy or neutral caster also lists the wizard and priest spells it has memorized and not cast yet, most likely first, (a best guess from the order of its AI scripts), with how many of each (`Magic Missile x2`). Spells its scripts never cast come last, dimmed.
+
 Below them, on an enemy or neutral, are the items it carries and can still use: potions, wands, scrolls and the abilities of its equipment, with how many there are or the charges left (`Potion of Healing x2`, `Wand of Fire (9 charges)`). An unidentified item shows its unidentified name.
 
 Hovering a party member or ally opens a compact popup that lists who they are fighting. Outside a fight it shows the character on their own: weapon damage, timers, and the spells on them with the time left.
