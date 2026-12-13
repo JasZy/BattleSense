@@ -64,7 +64,7 @@ ZJProficiencyInfo_Private_ShowPreviousPoint = EEex_Options_Register("ZJProficien
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Proficiency Info Module: Show Previous Point" }),
 }))
 
-EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_ProficiencyInfo_TabTitle", function() return {
+ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_ProficiencyInfo_TabTitle", function() return {
 	{
 		EEex_Options_DisplayEntry.new({
 			["optionID"]    = "ZJProficiencyInfo_FontPoint",

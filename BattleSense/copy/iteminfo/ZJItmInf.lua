@@ -111,7 +111,7 @@ ZJItemInfo_Private_ShowSpells = EEex_Options_Register("ZJItemInfo_ShowSpells", E
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Item Info Module: Show Spells" }),
 }))
 
-EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_ItemInfo_TabTitle", function() return {
+ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_ItemInfo_TabTitle", function() return {
 	{
 		EEex_Options_DisplayEntry.new({
 			["optionID"]    = "ZJItemInfo_FontPoint",

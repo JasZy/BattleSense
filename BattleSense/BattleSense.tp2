@@ -22,6 +22,7 @@ ALWAYS
 			     ~BattleSense/copy/core/ZJSprite.lua~ ~override~
 			     ~BattleSense/copy/core/ZJBarCol.lua~ ~override~
 			     ~BattleSense/copy/core/ZJPopup.lua~ ~override~
+			     ~BattleSense/copy/core/ZJOption.lua~ ~override~
 			     ~BattleSense/copy/core/ZJPopup.menu~ ~override~
 			     ~BattleSense/copy/core/ZJArea.lua~ ~override~
 			     ~BattleSense/copy/core/ZJArea.menu~ ~override~

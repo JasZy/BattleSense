@@ -204,7 +204,7 @@ function ZJCreatureInfo_MaxRowsWidget:_getColor(value)
 	return EEex_Options_Private_GetFontStyleColor(styles["EEex_Options_Normal"])
 end
 
-EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CreatureInfo_TabTitle", function() return {
+ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_CreatureInfo_TabTitle", function() return {
 	{
 		EEex_Options_DisplayEntry.new({
 			["optionID"]    = "ZJCreatureInfo_CompactForAllies",

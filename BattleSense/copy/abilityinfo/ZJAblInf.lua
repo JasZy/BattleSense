@@ -63,7 +63,7 @@ ZJAbilityInfo_Private_ShowPreviousScore = EEex_Options_Register("ZJAbilityInfo_S
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Ability Info Module: Show Previous Score" }),
 }))
 
-EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_AbilityInfo_TabTitle", function() return {
+ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_AbilityInfo_TabTitle", function() return {
 	{
 		EEex_Options_DisplayEntry.new({
 			["optionID"]    = "ZJAbilityInfo_FontPoint",

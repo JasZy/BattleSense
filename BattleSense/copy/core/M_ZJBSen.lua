@@ -72,53 +72,9 @@ end
 -- Options tabs --
 ------------------
 
--- EEex sorts its options tabs by name, which puts "Battle Sense: ..." in front of everything. Once all tabs are in,
--- EEex makes one last change to the order, (EEex_Options_Private_SpecialSortTabs()); after it, the Battle Sense
--- tabs are moved behind Bubb's "Module: ..." tabs, (or to the end if there are none), keeping their own order,
--- except that the "Battle Sense Modules" tab goes first, (as EEex puts its "Modules" tab before its module tabs).
-ZJBattleSense_Private_TabLabelPrefix = "ZJBattleSense_Options_TRANSLATION_"
-ZJBattleSense_Private_ModulesTabLabel = "ZJBattleSense_Options_TRANSLATION_Modules_TabTitle"
-
-function ZJBattleSense_Private_SortTabs()
-
-	local tabs = EEex_Options_Private_Tabs
-	local prefix = ZJBattleSense_Private_TabLabelPrefix
-	local ours = {}
-	local modulesTab
-
-	for i = #tabs, 1, -1 do
-		local label = tabs[i].label
-		if label == ZJBattleSense_Private_ModulesTabLabel then
-			modulesTab = table.remove(tabs, i)
-		elseif label:sub(1, #prefix) == prefix then
-			table.insert(ours, 1, table.remove(tabs, i))
-		end
-	end
-
-	if modulesTab ~= nil then
-		table.insert(ours, 1, modulesTab)
-	end
-
-	local insertAt = #tabs + 1
-	for i, tab in ipairs(tabs) do
-		local name = getUiString(tab.label)
-		if name:sub(1, 8) == "Module: " then
-			insertAt = i + 1
-		end
-	end
-
-	for offset, tab in ipairs(ours) do
-		table.insert(tabs, insertAt + offset - 1, tab)
-	end
-end
-
-if type(EEex_Options_Private_SpecialSortTabs) == "function" and type(EEex_Options_Private_Tabs) == "table" then
-	local specialSortTabs = EEex_Options_Private_SpecialSortTabs
-	EEex_Options_Private_SpecialSortTabs = function(...)
-		specialSortTabs(...)
-		EEex_Utility_TryIgnore(ZJBattleSense_Private_SortTabs)
-	end
-end
+-- EEex's options get one "Battle Sense" tab, with a tab inside it for the module switches and one for each module's
+-- settings. The modules add theirs with ZJBattleSense_AddTab(), so this is loaded before them.
+Infinity_DoFile("ZJOption")
 
 ------------------------------
 -- Saves from the EEex fork --
@@ -281,8 +237,8 @@ end
 -- Battle Sense Modules --
 --------------------------
 
--- Every module's on / off switch is in one "Battle Sense Modules" tab, like EEex's "Modules" tab, instead of in the
--- module's own tab. Only the modules that are installed are listed. If a module with a popup is installed, the
+-- Every module's on / off switch is in one "Modules" tab, like EEex's "Modules" tab, instead of in the module's own
+-- tab. Only the modules that are installed are listed. If a module with a popup is installed, the
 -- "Popup Key" and "Show popups automatically", shared by all of them, come first. The "Good Color" and "Bad Color",
 -- shared by every module, come next.
 function ZJBattleSense_Private_InstalledModuleToggles()
@@ -297,7 +253,7 @@ function ZJBattleSense_Private_InstalledModuleToggles()
 end
 
 if #ZJBattleSense_Private_InstalledModuleToggles() > 0 then
-	EEex_Options_AddTab(ZJBattleSense_Private_ModulesTabLabel, function()
+	ZJBattleSense_AddTab(ZJBattleSense_Private_ModulesTabLabel, function()
 		local entries = {}
 		if EEex_Options_Get(ZJPopup_KeyOptionID) ~= nil then
 			for _, entry in ipairs(ZJPopup_KeyDisplayEntries()) do

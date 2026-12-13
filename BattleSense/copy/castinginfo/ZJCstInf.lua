@@ -143,7 +143,7 @@ ZJCastingInfo_Private_ShowAreas = EEex_Options_Register("ZJCastingInfo_ShowAreas
 ZJCastingInfo_Private_SpellAreaColor = ZJBarColors_RegisterColorOption("ZJCastingInfo_SpellAreaColor",
 	"Casting Info Module: Spell Area Color", 6) -- Blue
 
-EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CastingInfo_TabTitle", function() return {
+ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_CastingInfo_TabTitle", function() return {
 	{
 		EEex_Options_DisplayEntry.new({
 			["optionID"]    = "ZJCastingInfo_FontPoint",

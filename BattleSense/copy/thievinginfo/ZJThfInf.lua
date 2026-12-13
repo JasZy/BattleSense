@@ -90,7 +90,7 @@ local toggleEntry = function(name)
 	})
 end
 
-EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_ThievingInfo_TabTitle", function() return {
+ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_ThievingInfo_TabTitle", function() return {
 	{
 		EEex_Options_DisplayEntry.new({
 			["optionID"]    = "ZJThievingInfo_FontPoint",

@@ -116,7 +116,7 @@ function ZJContainerColors_ColorWidget:_getColor(value)
 	return color and color.packed or EEex_Options_Private_GetFontStyleColor(styles["EEex_Options_Normal"])
 end
 
-EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_ContainerColors_TabTitle", function() return {
+ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_ContainerColors_TabTitle", function() return {
 	{
 		EEex_Options_DisplayEntry.new({
 			["optionID"]    = "ZJContainerColors_LockedColor",

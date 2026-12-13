@@ -42,7 +42,7 @@ ZJTimer_Private_ShowResistRings = EEex_Options_Register("ZJTimer_ShowResistRings
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Timer Module: Show Resist Rings" }),
 }))
 
-EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_Timer_TabTitle", function() return {
+ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_Timer_TabTitle", function() return {
 	{
 		EEex_Options_DisplayEntry.new({
 			["optionID"]    = "ZJTimer_HugPortraits",

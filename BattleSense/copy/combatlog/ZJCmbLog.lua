@@ -120,7 +120,7 @@ ZJCombatLog_Private_RepeatDelay = EEex_Options_Register("ZJCombatLog_RepeatDelay
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Combat Log Module: Repeat Delay" }),
 }))
 
-EEex_Options_AddTab("ZJBattleSense_Options_TRANSLATION_CombatLog_TabTitle", function() return {
+ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_CombatLog_TabTitle", function() return {
 	{
 		EEex_Options_DisplayEntry.new({
 			["optionID"]    = "ZJCombatLog_ReportEffectEnds",

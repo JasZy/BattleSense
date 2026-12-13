@@ -5,8 +5,11 @@
 -- Modules --
 -------------
 
+-- The one tab Battle Sense adds to EEex's options, which holds all of its tabs, (ZJOption.lua)
+uiStrings["ZJBattleSense_Options_TRANSLATION_TabTitle"] = "Battle Sense"
+
 -- The tab with every module's on / off switch, (M_ZJBSen.lua). Each switch's strings are the "_Enable" ones below.
-uiStrings["ZJBattleSense_Options_TRANSLATION_Modules_TabTitle"] = "Battle Sense Modules"
+uiStrings["ZJBattleSense_Options_TRANSLATION_Modules_TabTitle"] = "Modules"
 
 ------------
 -- Popups --
@@ -75,7 +78,7 @@ uiStrings["ZJBattleSense_TRANSLATION_OpenOn_RightShift"]    = "Right Shift"
 -- Creature Info --
 -----------------
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_TabTitle"] = "Battle Sense: Creature Info"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_TabTitle"] = "Creature Info"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_Enable"] = "Enable Creature Info Module"
 
@@ -281,7 +284,7 @@ Opens the popup over a party member's portrait, (on the world screen, the invent
 On the character record, hovering a condition in the status list, (e.g. "Hasted"), shows the same for that condition.
 ]]
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_TabTitle"] = "Battle Sense: Casting Info"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_TabTitle"] = "Casting Info"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_Enable"] = "Enable Casting Info Module"
 
@@ -425,7 +428,7 @@ The color of the area of a spell / item, and of a cone, (see "Show Areas"). Clic
 Pick the color of the "Cast Timer", (Timer), to match it.
 ]]
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_TabTitle"] = "Battle Sense: Spell Info"
+uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_TabTitle"] = "Spell Info"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_SpellInfo_Enable"] = "Enable Spell Info Module"
 
@@ -623,7 +626,7 @@ uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_SneakAttackNextRound"]  = "sne
 -- Timer --
 -----------
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_Timer_TabTitle"] = "Battle Sense: Timer"
+uiStrings["ZJBattleSense_Options_TRANSLATION_Timer_TabTitle"] = "Timer"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_Timer_Enable"] = "Enable Timer Module"
 
@@ -711,7 +714,7 @@ The part of the ring in the "Good Color", starting at the top and going clockwis
 -- Combat Log --
 ----------------
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_TabTitle"] = "Battle Sense: Combat Log"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_TabTitle"] = "Combat Log"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CombatLog_Enable"] = "Enable Combat Log Module"
 
@@ -797,7 +800,7 @@ The lowest value is 1.
 -- Item Info --
 ---------------
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_TabTitle"] = "Battle Sense: Item Info"
+uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_TabTitle"] = "Item Info"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_Enable"] = "Enable Item Info Module"
 
@@ -1049,7 +1052,7 @@ uiStrings["ZJBattleSense_TRANSLATION_SpellParty_NoneInParty"]      = "No one in 
 -- Ability Info --
 ------------------
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_AbilityInfo_TabTitle"] = "Battle Sense: Ability Info"
+uiStrings["ZJBattleSense_Options_TRANSLATION_AbilityInfo_TabTitle"] = "Ability Info"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_AbilityInfo_Enable"] = "Enable Ability Info Module"
 
@@ -1122,7 +1125,7 @@ uiStrings["ZJBattleSense_TRANSLATION_AbilityInfo_Stat_StorePrices"]       = "Sto
 -- Proficiency Info --
 ----------------------
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_ProficiencyInfo_TabTitle"] = "Battle Sense: Proficiency Info"
+uiStrings["ZJBattleSense_Options_TRANSLATION_ProficiencyInfo_TabTitle"] = "Proficiency Info"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ProficiencyInfo_Enable"] = "Enable Proficiency Info Module"
 
@@ -1182,7 +1185,7 @@ uiStrings["ZJBattleSense_TRANSLATION_ProficiencyInfo_Stat_CriticalRange"]     = 
 -- Container Info --
 --------------------
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_ContainerColors_TabTitle"] = "Battle Sense: Container Info"
+uiStrings["ZJBattleSense_Options_TRANSLATION_ContainerColors_TabTitle"] = "Container Info"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ContainerColors_Enable"] = "Enable Container Info Module"
 
@@ -1225,7 +1228,7 @@ uiStrings["ZJBattleSense_TRANSLATION_ContainerColors_Gray"] = "Gray"
 -- Lock Info --
 ---------------
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_TabTitle"] = "Battle Sense: Lock Info"
+uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_TabTitle"] = "Lock Info"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_LockInfo_Enable"] = "Enable Lock Info Module"
 
@@ -1322,7 +1325,7 @@ uiStrings["ZJBattleSense_TRANSLATION_LockInfo_DamageStunning"]    = "stunning"
 -- Thieving Info --
 -------------------
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_TabTitle"] = "Battle Sense: Thieving Info"
+uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_TabTitle"] = "Thieving Info"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ThievingInfo_Enable"] = "Enable Thieving Info Module"
 
@@ -1453,7 +1456,7 @@ uiStrings["ZJBattleSense_TRANSLATION_ThievingInfo_FindTraps"]             = "%s:
 -- Turn Undead Info --
 ----------------------
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_TurnUndeadInfo_TabTitle"] = "Battle Sense: Turn Undead Info"
+uiStrings["ZJBattleSense_Options_TRANSLATION_TurnUndeadInfo_TabTitle"] = "Turn Undead Info"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_TurnUndeadInfo_Enable"] = "Enable Turn Undead Info Module"
 

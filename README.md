@@ -26,10 +26,10 @@ If you would rather keep the screen clear, turn off "Show popups automatically".
 
 ## Settings
 
-All settings are in the game under **Options > EEex Options**:
+All settings are in the game under **Options > EEex Options**, in the **Battle Sense** tab:
 
-- **Battle Sense Modules** has the Popup Key (left or right Ctrl, Alt or Shift), "Show popups automatically", and the shared **Good Color** and **Bad Color** (green and red by default) that every component uses for better and worse. It also switches each installed component on or off. A component you switch off isn't loaded the next time the game starts, so switching it back on takes a restart.
-- **Battle Sense: ...** tabs hold each component's own settings.
+- **Modules** has the Popup Key (left or right Ctrl, Alt or Shift), "Show popups automatically", and the shared **Good Color** and **Bad Color** (green and red by default) that every component uses for better and worse. It also switches each installed component on or off. A component you switch off isn't loaded the next time the game starts, so switching it back on takes a restart.
+- A tab for each installed component holds its own settings.
 
 ![The Battle Sense Modules tab](docs/images/general-settings-modules-tab.jpg)
 
