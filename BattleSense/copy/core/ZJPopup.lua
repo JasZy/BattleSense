@@ -212,7 +212,11 @@ ZJPopup_Private_Panels = {}
 --                    has nothing to say about it. The box goes beside the cursor, with its top at the top of the
 --                    cursor. A second value can place it otherwise: a number puts its top at that height, (in menu
 --                    coordinates, the hovered row of a list), { ["above"] = { x, y, w, h } } centers it above that area,
---                    (or below it if there is no room above, an action bar button).
+--                    (or below it if there is no room above, an action bar button). A third value can put icons
+--                    in front of lines: { [line] = { bam, frame } }, (the line counted from 1 in the text, before
+--                    wrapping). Each line in that table gets room for an icon in front of it, (a line given as false
+--                    gets the room without one, so the lines line up), and the icon is drawn on its first row, as high
+--                    as a row of text. At most ZJPopup_MaxIcons icons are drawn.
 --   "getFontPoint" - function() returning the size of the text, (optional).
 --   "getOpacity"   - function() returning the background's opacity in percent, (optional).
 --   "wrap"         - true to wrap the text at a width that follows the size of the text, (optional, otherwise the box
@@ -242,7 +246,11 @@ ZJPopup_Private_ShownFrame  = -1  -- The frame the box was last laid out in
 ZJPopup_Private_ErrorShown  = {}  -- [panel name] = true once its error was reported
 
 ZJPopup_Private_ChoiceFrame = -1  -- The frame the choice below was made in
-ZJPopup_Private_Choice      = nil -- { panel, text, y }, or nil if no panel shows
+ZJPopup_Private_Choice      = nil -- { panel, text, y, icons }, or nil if no panel shows
+
+-- The box has this many icon items, (ZJPopup.menu), and the icons they show: [slot] = { bam, frame }
+ZJPopup_MaxIcons = 8
+ZJPopup_Private_Icons = {}
 
 -- Reports an error of a panel, once, (this runs every frame, don't flood the log)
 function ZJPopup_Private_ReportError(name, err)
@@ -252,15 +260,16 @@ function ZJPopup_Private_ReportError(name, err)
 	end
 end
 
--- Asks `panel` whether it has something to say: returns nil, or { panel, text, y }, (text and y for a text panel)
+-- Asks `panel` whether it has something to say: returns nil, or { panel, text, y, icons }, (text, y and icons for a
+-- text panel)
 function ZJPopup_Private_Ask(panel)
 	if panel.getText ~= nil then
-		local ok, text, y = pcall(panel.getText)
+		local ok, text, y, icons = pcall(panel.getText)
 		if not ok then
 			ZJPopup_Private_ReportError(panel.name, text)
 			return nil
 		end
-		return text ~= nil and { ["panel"] = panel, ["text"] = text, ["y"] = y } or nil
+		return text ~= nil and { ["panel"] = panel, ["text"] = text, ["y"] = y, ["icons"] = icons } or nil
 	end
 	local ok, shows = pcall(panel.show)
 	if not ok then
@@ -440,6 +449,25 @@ function ZJPopup_Private_Layout(choice)
 	local fontPoint = panel.getFontPoint ~= nil and panel.getFontPoint() or ZJPopup_Private_FontPoint
 	local style = styles["normal"]
 	local text = choice.text
+	local icons = type(choice.icons) == "table" and next(choice.icons) ~= nil and choice.icons or nil
+
+	local measure = function(str, wrapW)
+		return EEex_Menu_GetTextWidthHeight(str, style.font, fontPoint, style.useFontZoom, wrapW)
+	end
+
+	-- An icon is as high as a row of text. The lines that have one start with spaces where it goes.
+	local _, iconSize = measure("X")
+	iconSize = math.floor(iconSize)
+	if icons ~= nil then
+		local spaceW = math.max(1, measure("X X") - measure("XX"))
+		local indent = string.rep(" ", math.ceil((iconSize + 3) / spaceW))
+		local lines = {}
+		for line in (text.."\n"):gmatch("(.-)\n") do
+			table.insert(lines, icons[#lines + 1] ~= nil and indent..line or line)
+		end
+		text = table.concat(lines, "\n")
+	end
+
 	local plainText = ZJPopup_Private_StripColors(text)
 
 	ZJPopup_Private_Text = text
@@ -459,6 +487,26 @@ function ZJPopup_Private_Layout(choice)
 
 	local _, textH = EEex_Menu_GetTextWidthHeight(plainText, style.font, fontPoint, style.useFontZoom, textW)
 	textH = math.ceil(textH)
+
+	-- Each icon on the first row of its line: the lines above it take as many rows as they wrap to
+	local iconSlots = {} -- Array of { bam, frame, y from the top of the text }
+	if icons ~= nil then
+		local lineY = 0
+		local lineIndex = 0
+		for line in (plainText.."\n"):gmatch("(.-)\n") do
+			lineIndex = lineIndex + 1
+			local icon = icons[lineIndex]
+			if type(icon) == "table" and #iconSlots < ZJPopup_MaxIcons then
+				table.insert(iconSlots, { icon[1], icon[2], lineY })
+			end
+			local _, lineH = measure(line, textW)
+			lineY = lineY + math.max(lineH, iconSize)
+		end
+	end
+	ZJPopup_Private_Icons = {}
+	for slot, entry in ipairs(iconSlots) do
+		ZJPopup_Private_Icons[slot] = { entry[1], entry[2] }
+	end
 
 	local pad = 12
 	local backgroundW = textW + pad * 2
@@ -497,6 +545,9 @@ function ZJPopup_Private_Layout(choice)
 	Infinity_SetOffset("ZJPopup_Cursor", math.floor(backgroundX), math.floor(backgroundY))
 	Infinity_SetArea("ZJPopup_Cursor_Background", 0, 0, backgroundW, backgroundH)
 	Infinity_SetArea("ZJPopup_Cursor_Text", pad, pad, textW, textH)
+	for slot, entry in ipairs(iconSlots) do
+		Infinity_SetArea("ZJPopup_Cursor_Icon"..slot, pad, pad + math.floor(entry[3]), iconSize, iconSize)
+	end
 
 	ZJPopup_Private_ShownFrame = Infinity_GetFrameCounter()
 end

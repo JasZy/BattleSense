@@ -4930,15 +4930,22 @@ ZJCreatureInfo_Private_RecordMenuName = "CHARACTER"
 ZJCreatureInfo_Private_SidebarMenuName = "RIGHT_SIDEBAR"
 
 -- The lines of `sprite`'s effects with their details, (`filter` see ZJCreatureInfo_Private_GetSpellEffectNames()), with
--- the marks of the resistances taken out, or nil if it has none
-function ZJCreatureInfo_Private_GetPartyEffectLines(sprite, filter)
-	local names = ZJCreatureInfo_Private_GetSpellEffectNames(sprite, true, filter)
+-- the marks of the resistances taken out, or nil if it has none. Also the icons of the resistance lines for the popup,
+-- (see ZJPopup_AddPanel()), with the first line as line `firstLine`: the element's icon, a physical damage type gets the
+-- room for one without it, (its weapon icon is tinted for the attacker, which means nothing here).
+function ZJCreatureInfo_Private_GetPartyEffectLines(sprite, filter, firstLine)
+	local names, lineIcons = ZJCreatureInfo_Private_GetSpellEffectNames(sprite, true, filter)
 	if names[1] == nil then return nil end
 	local lines = {}
-	for _, text in ipairs(names) do
+	local icons = {}
+	for i, text in ipairs(names) do
 		table.insert(lines, (text:gsub("[\1\2\3]", "")))
+		local icon = lineIcons and lineIcons[i]
+		if icon ~= nil then
+			icons[firstLine + i - 1] = type(icon) == "number" and { "ZJCREELM", icon } or false
+		end
 	end
-	return lines
+	return lines, icons
 end
 
 -- The party member whose portrait of the sidebar is under the cursor, or nil. UI.menu's portrait buttons keep the
@@ -4968,9 +4975,10 @@ function ZJCreatureInfo_Private_GetPartyPanelText()
 
 	local sprite = ZJCreatureInfo_Private_GetHoveredPortraitSprite()
 	if sprite ~= nil then
-		local lines = ZJCreatureInfo_Private_GetPartyEffectLines(sprite)
+		-- Below the name
+		local lines, icons = ZJCreatureInfo_Private_GetPartyEffectLines(sprite, nil, 2)
 		if lines == nil then return nil end
-		return ZJCreatureInfo_Private_PartyTitleColorStr..sprite:getName().."^-\n"..table.concat(lines, "\n")
+		return ZJCreatureInfo_Private_PartyTitleColorStr..sprite:getName().."^-\n"..table.concat(lines, "\n"), nil, icons
 	end
 
 	-- A status row of the character record: { 2, { bam, current = its portrait icon, strRef = its name } }
@@ -4990,9 +4998,9 @@ function ZJCreatureInfo_Private_GetPartyPanelText()
 		if text ~= "" then name = text end
 	end
 
-	local lines = ZJCreatureInfo_Private_GetPartyEffectLines(sprite, { ["icon"] = status.current, ["name"] = name })
+	local lines, icons = ZJCreatureInfo_Private_GetPartyEffectLines(sprite, { ["icon"] = status.current, ["name"] = name }, 1)
 	if lines == nil then return nil end
-	return table.concat(lines, "\n"), rowY
+	return table.concat(lines, "\n"), rowY, icons
 end
 
 EEex_Menu_AddMainFileLoadedListener(function()

@@ -35,4 +35,85 @@ menu
 		text color 255 255 255 255
 		text align left top
 	}
+
+	-- The icons in front of lines, (ZJPopup_MaxIcons), areas set in ZJPopup_Private_Layout()
+	label
+	{
+		name "ZJPopup_Cursor_Icon1"
+		area 0 0 -1 -1
+		enabled "ZJPopup_Private_IsFresh() and ZJPopup_Private_Icons[1] ~= nil"
+		bam lua "ZJPopup_Private_Icons[1] and ZJPopup_Private_Icons[1][1] or 'ZJCREELM'"
+		frame lua "ZJPopup_Private_Icons[1] and ZJPopup_Private_Icons[1][2] or 0"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJPopup_Cursor_Icon2"
+		area 0 0 -1 -1
+		enabled "ZJPopup_Private_IsFresh() and ZJPopup_Private_Icons[2] ~= nil"
+		bam lua "ZJPopup_Private_Icons[2] and ZJPopup_Private_Icons[2][1] or 'ZJCREELM'"
+		frame lua "ZJPopup_Private_Icons[2] and ZJPopup_Private_Icons[2][2] or 0"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJPopup_Cursor_Icon3"
+		area 0 0 -1 -1
+		enabled "ZJPopup_Private_IsFresh() and ZJPopup_Private_Icons[3] ~= nil"
+		bam lua "ZJPopup_Private_Icons[3] and ZJPopup_Private_Icons[3][1] or 'ZJCREELM'"
+		frame lua "ZJPopup_Private_Icons[3] and ZJPopup_Private_Icons[3][2] or 0"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJPopup_Cursor_Icon4"
+		area 0 0 -1 -1
+		enabled "ZJPopup_Private_IsFresh() and ZJPopup_Private_Icons[4] ~= nil"
+		bam lua "ZJPopup_Private_Icons[4] and ZJPopup_Private_Icons[4][1] or 'ZJCREELM'"
+		frame lua "ZJPopup_Private_Icons[4] and ZJPopup_Private_Icons[4][2] or 0"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJPopup_Cursor_Icon5"
+		area 0 0 -1 -1
+		enabled "ZJPopup_Private_IsFresh() and ZJPopup_Private_Icons[5] ~= nil"
+		bam lua "ZJPopup_Private_Icons[5] and ZJPopup_Private_Icons[5][1] or 'ZJCREELM'"
+		frame lua "ZJPopup_Private_Icons[5] and ZJPopup_Private_Icons[5][2] or 0"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJPopup_Cursor_Icon6"
+		area 0 0 -1 -1
+		enabled "ZJPopup_Private_IsFresh() and ZJPopup_Private_Icons[6] ~= nil"
+		bam lua "ZJPopup_Private_Icons[6] and ZJPopup_Private_Icons[6][1] or 'ZJCREELM'"
+		frame lua "ZJPopup_Private_Icons[6] and ZJPopup_Private_Icons[6][2] or 0"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJPopup_Cursor_Icon7"
+		area 0 0 -1 -1
+		enabled "ZJPopup_Private_IsFresh() and ZJPopup_Private_Icons[7] ~= nil"
+		bam lua "ZJPopup_Private_Icons[7] and ZJPopup_Private_Icons[7][1] or 'ZJCREELM'"
+		frame lua "ZJPopup_Private_Icons[7] and ZJPopup_Private_Icons[7][2] or 0"
+		scaleToClip
+	}
+
+	label
+	{
+		name "ZJPopup_Cursor_Icon8"
+		area 0 0 -1 -1
+		enabled "ZJPopup_Private_IsFresh() and ZJPopup_Private_Icons[8] ~= nil"
+		bam lua "ZJPopup_Private_Icons[8] and ZJPopup_Private_Icons[8][1] or 'ZJCREELM'"
+		frame lua "ZJPopup_Private_Icons[8] and ZJPopup_Private_Icons[8][2] or 0"
+		scaleToClip
+	}
 }
