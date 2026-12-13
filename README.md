@@ -139,6 +139,9 @@ Pick a spell, wand, scroll or throwable potion, then hover the creature you want
 - How it changes the creature's stats: `Armor Class: 10 -> 6 (-4)`, `Save vs. Spell: 12 -> 11 (-1)`
 - The hit points it heals, capped at the creature's maximum: `Hit points: 12/40 -> 40/40 (+28)`
 - For a dispel, like Dispel Magic, the spells on the creature it can remove, each with its chance: `Haste: 74% (level 4)`
+- For a cure, like Neutralize Poison or Remove Paralysis, what it would remove and what put it there: `Cures: poison (Wyvern)`, or that there is nothing to cure
+- The protections it gives: `Mirror images: 0 -> 5`, `Stoneskins: 0 -> 6`, `Immune to spells of level 1-3`, `Immune to hold, slow, web, entangle`, the spell levels it reflects or absorbs, the weapons and creatures it protects from, and what ends invisibility or sanctuary. A creature already under the spell says so
+- Haste and Slow, with the attacks per round they give, regeneration with the hit points it adds over its duration, and whether Raise Dead can raise the creature
 - Why it would be unaffected: an immunity, the spell's own exclusions (Command doesn't affect elves), or a level limit
 
 The area the spell will hit is drawn on the ground, including cones. For a spell with an area, like Sleep or Fireball, the popup also lists every creature in it with one short line each, nearest first: `Gnoll: Unaffected by sleep: level 5 is above the limit of 4`. A spell whose area only affects enemies, or only allies, lists only those.

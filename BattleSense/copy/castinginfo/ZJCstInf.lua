@@ -96,6 +96,20 @@ ZJCastingInfo_Private_ShowDispels = EEex_Options_Register("ZJCastingInfo_ShowDis
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Casting Info Module: Show Dispels" }),
 }))
 
+ZJCastingInfo_Private_ShowProtections = EEex_Options_Register("ZJCastingInfo_ShowProtections", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Casting Info Module: Show Protections" }),
+}))
+
+ZJCastingInfo_Private_ShowCures = EEex_Options_Register("ZJCastingInfo_ShowCures", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Casting Info Module: Show Cures" }),
+}))
+
 ZJCastingInfo_Private_ShowAreaCreatures = EEex_Options_Register("ZJCastingInfo_ShowAreaCreatures", EEex_Options_Option.new({
 	["default"]  = 1,
 	["type"]     = EEex_Options_ToggleType.new(),
@@ -216,6 +230,18 @@ ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_CastingInfo_TabTitle", f
 			["optionID"]    = "ZJCastingInfo_ShowDispels",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDispels",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDispels_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCastingInfo_ShowProtections",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowProtections",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowProtections_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCastingInfo_ShowCures",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowCures",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowCures_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
@@ -494,7 +520,9 @@ function ZJCastingInfo_Private_ReadAbilityEffects(headerAddress, abilityAddress,
 			["target"]     = EEex_ReadU8(address + 0x2),
 			["param1"]     = EEex_Read32(address + 0x4),
 			["param2"]     = EEex_ReadU32(address + 0x8),
+			["timing"]     = EEex_ReadU8(address + 0xC),
 			["resist"]     = EEex_ReadU8(address + 0xD),
+			["duration"]   = EEex_ReadU32(address + 0xE),
 			["res"]        = ZJCastingInfo_Private_ReadResref(address + 0x14),
 			["numDice"]    = EEex_ReadU32(address + 0x1C),
 			["diceSize"]   = EEex_ReadU32(address + 0x20),
@@ -1016,10 +1044,12 @@ function ZJCastingInfo_Private_DescribeHealing(target, effects)
 	local maxHitPoints = stats.m_nMaxHitPoints
 	local oldHitPoints = target.m_baseStats.m_hitPoints
 	local low, high = oldHitPoints, oldHitPoints
-	local found, raises = false, false
+	local found, raises, raiseDead = false, false, false
 
 	for _, effect in ipairs(effects) do
-		if effect.opcode == 17 then
+		if effect.opcode == 32 then -- Raise Dead
+			raiseDead = true
+		elseif effect.opcode == 17 then
 			found = true
 			local mode = EEex_BAnd(effect.param2, 0xFFFF)
 			if EEex_BAnd(EEex_RShift(effect.param2, 16), 0x1) ~= 0 then raises = true end
@@ -1038,13 +1068,34 @@ function ZJCastingInfo_Private_DescribeHealing(target, effects)
 			end
 		end
 	end
-	if not found then return nil end
+	if not found and not raiseDead then return nil end
 
 	local label = ZJCastingInfo_Private_T("HitPoints")
 	local grey = ZJCastingInfo_Private_GreyColorStr
+	local isDead = EEex_BAnd(stats.m_generalState, 0x800) ~= 0 -- STATE_DEAD
+
+	-- op32 only raises a creature that is dead, not one frozen or turned to stone, (STATE_FROZEN_DEATH /
+	-- STATE_STONE_DEATH). Without an op17 there are no hit points to work out.
+	if raiseDead then
+		if not isDead then
+			if not found then
+				return string.format("%s: %d/%d %s(%s)^-", label, oldHitPoints, maxHitPoints, grey,
+					ZJCastingInfo_Private_T("NotDead"))
+			end
+		elseif EEex_BAnd(stats.m_generalState, 0xC0) ~= 0 then
+			return string.format("%s: %s%s^-", label, grey, ZJCastingInfo_Private_T("CantRaise"))
+		else
+			raises = true
+			if not found then
+				local good = not ZJCastingInfo_Private_IsEnemy(target)
+				local color = good and ZJBarColors_BetterColorStr() or ZJBarColors_WorseColorStr()
+				return string.format("%s%s^-", color, ZJCastingInfo_Private_T("Raised"))
+			end
+		end
+	end
 
 	-- STATE_DEAD: only an op17 that raises the dead does anything
-	if EEex_BAnd(stats.m_generalState, 0x800) ~= 0 and not raises then
+	if isDead and not raises then
 		return string.format("%s: %s%s^-", label, grey, ZJCastingInfo_Private_T("DeadNoHeal"))
 	end
 
@@ -1204,6 +1255,444 @@ function ZJCastingInfo_Private_DescribeDispel(target, effects, compact)
 	end
 
 	return lines
+end
+
+-- The color of something that helps `target`: good on the party's side, bad on an enemy, (the "Good Color" /
+-- "Bad Color" options)
+function ZJCastingInfo_Private_HelpColor(target)
+	return ZJCastingInfo_Private_IsEnemy(target) and ZJBarColors_WorseColorStr() or ZJBarColors_BetterColorStr()
+end
+
+-- "5 -> 8", the new value colored by whether it helps `target`, (a range "5 -> 6-9" when `newHigh` differs)
+function ZJCastingInfo_Private_FormatCountChange(target, old, newLow, newHigh)
+	newHigh = newHigh or newLow
+	local newStr = newLow == newHigh and tostring(newLow) or string.format("%d-%d", newLow, newHigh)
+	local delta = (newLow + newHigh) / 2 - old
+	if delta == 0 then
+		return string.format("%d %s(%s)^-", old, ZJCastingInfo_Private_GreyColorStr, ZJCastingInfo_Private_T("NoChange"))
+	end
+	local lowerIsBetter = ZJCastingInfo_Private_IsEnemy(target)
+	return string.format("%d -> %s", old, ZJBarColors_ColorChange(newStr, delta, lowerIsBetter))
+end
+
+------------------
+-- Regeneration --
+------------------
+
+-- Returns the line for the op98 effects in `effects` on `target`, or nil: "Regeneration: 1 HP every 6 seconds for 60
+-- seconds (12/40 -> 22/40)". IESDP, op98: type 0 / 1 restore 1 HP per second, type 2 parameter 1 HP every second,
+-- type 3 1 HP every parameter 1 seconds, (the frequency multiplier a spell can't set counts as 1). Type 4 takes its
+-- amount from a field only an EFF file has. The duration is in seconds for timing 0, (limited), and in ticks, (15 a
+-- second), for timing 10.
+function ZJCastingInfo_Private_DescribeRegeneration(target, effects)
+
+	local line = nil
+	for _, effect in ipairs(effects) do
+		if effect.opcode == 98 and line == nil then
+
+			local amount, interval
+			if effect.param2 == 0 or effect.param2 == 1 then
+				amount, interval = 1, 1
+			elseif effect.param2 == 2 then
+				amount, interval = effect.param1, 1
+			elseif effect.param2 == 3 then
+				amount, interval = 1, math.max(effect.param1, 1)
+			end
+
+			if amount ~= nil and amount > 0 then
+				local T = ZJCastingInfo_Private_T
+				local rate = interval == 1 and string.format(T("RegenPerSecond"), amount)
+					or string.format(T("RegenEvery"), amount, interval)
+
+				local seconds = nil
+				if effect.timing == 0 then
+					seconds = effect.duration
+				elseif effect.timing == 10 then
+					seconds = math.floor(effect.duration / 15)
+				end
+
+				if seconds == nil or seconds <= 0 then
+					line = string.format("%s: %s%s^-", T("Regeneration"), ZJCastingInfo_Private_HelpColor(target), rate)
+				else
+					local stats = target:getActiveStats()
+					local maxHitPoints = stats.m_nMaxHitPoints
+					local oldHitPoints = target.m_baseStats.m_hitPoints
+					local total = math.floor(seconds / interval) * amount
+					local newHitPoints = math.max(0, math.min(oldHitPoints + total, maxHitPoints))
+					line = string.format("%s: %s%s^- %s %s(%d/%d -> %d/%d)^-", T("Regeneration"),
+						ZJCastingInfo_Private_HelpColor(target), rate, string.format(T("ForSeconds"), seconds),
+						ZJCastingInfo_Private_GreyColorStr, oldHitPoints, maxHitPoints, newHitPoints, maxHitPoints)
+				end
+			end
+		end
+	end
+	return line
+end
+
+-----------
+-- Speed --
+-----------
+
+-- m_nNumberOfAttacks => half attacks, (0-5 are whole attacks, 6-10 are 1/2, 3/2, 5/2, 7/2, 9/2)
+function ZJCastingInfo_Private_DecodeAttacks(value)
+	if value > 5 then return (value - 5) * 2 - 1 end
+	return value * 2
+end
+
+-- Half attacks => "2", "3/2"
+function ZJCastingInfo_Private_FormatAttacks(halves)
+	if halves % 2 == 0 then return tostring(halves / 2) end
+	return string.format("%d/2", halves)
+end
+
+-- Returns the lines for Haste, (op16), Slow, (op40), and the attacks per round, (op1), of `effects` on `target`.
+-- IESDP: Haste doubles the movement speed; normal Haste gives one more attack per round, (at most 6), Improved Haste
+-- doubles them, (at most 10), the weak one only the speed. Slow doubles the casting time. Each cancels the other.
+-- A creature hasted already gets no more from it, (its attacks per round already count it).
+function ZJCastingInfo_Private_DescribeSpeed(target, effects, compact)
+
+	local T = ZJCastingInfo_Private_T
+	local grey = ZJCastingInfo_Private_GreyColorStr
+	local hasteType, slow, attackEffects = nil, false, {}
+
+	for _, effect in ipairs(effects) do
+		if effect.opcode == 16 then
+			-- Improved, (1), beats normal, (0), beats weak, (2)
+			local rank = { [1] = 3, [0] = 2, [2] = 1 }
+			if hasteType == nil or (rank[effect.param2] or 0) > (rank[hasteType] or 0) then hasteType = effect.param2 end
+		elseif effect.opcode == 40 then
+			slow = true
+		elseif effect.opcode == 1 then
+			table.insert(attackEffects, effect)
+		end
+	end
+	if hasteType == nil and not slow and #attackEffects == 0 then return {} end
+
+	local stats = target:getActiveStats()
+	local state = stats.m_generalState
+	local hasted = EEex_BAnd(state, 0x8000) ~= 0  -- STATE_HASTED
+	local slowed = EEex_BAnd(state, 0x10000) ~= 0 -- STATE_SLOWED
+
+	local lines = {}
+	local color = ZJCastingInfo_Private_HelpColor(target)
+	local harmColor = ZJCastingInfo_Private_IsEnemy(target) and ZJBarColors_BetterColorStr() or ZJBarColors_WorseColorStr()
+
+	local oldHalves = ZJCastingInfo_Private_DecodeAttacks(stats.m_nNumberOfAttacks)
+	local newHalves = oldHalves
+
+	for _, effect in ipairs(attackEffects) do
+		local mode, amount = effect.param2, effect.param1
+		if mode == 0 then
+			newHalves = newHalves + ZJCastingInfo_Private_DecodeAttacks(amount)
+		elseif mode == 1 or mode == 3 then
+			newHalves = ZJCastingInfo_Private_DecodeAttacks(amount)
+		elseif mode == 2 then
+			newHalves = math.floor(newHalves * amount / 100)
+		end
+	end
+
+	if hasteType ~= nil then
+		if hasted then
+			table.insert(lines, string.format("%s: %s(%s)^-", T("Hasted"), grey, T("AlreadyHasted")))
+		else
+			if hasteType == 0 then
+				newHalves = math.min(math.floor(newHalves / 2) * 2 + 2, 12)
+			elseif hasteType == 1 then
+				newHalves = math.min(newHalves * 2, 20)
+			end
+			local what = T("HasteMovement")
+			if slowed then what = what..", "..T("EndsSlow") end
+			table.insert(lines, compact and color..T("Hasted").."^-" or string.format("%s: %s%s^-", T("Hasted"), color, what))
+		end
+	end
+
+	if slow then
+		if slowed then
+			table.insert(lines, string.format("%s: %s(%s)^-", T("Slowed"), grey, T("AlreadySlowed")))
+		else
+			local what = T("SlowEffects")
+			if hasted then what = what..", "..T("EndsHaste") end
+			table.insert(lines, compact and harmColor..T("Slowed").."^-" or string.format("%s: %s%s^-", T("Slowed"), harmColor, what))
+		end
+	end
+
+	newHalves = math.max(newHalves, 0)
+	if newHalves ~= oldHalves then
+		local delta = newHalves - oldHalves
+		local lowerIsBetter = ZJCastingInfo_Private_IsEnemy(target)
+		local label = T("AttacksPerRound")
+		if compact then
+			table.insert(lines, string.format("%s %s->%s", label, ZJCastingInfo_Private_FormatAttacks(oldHalves),
+				ZJBarColors_ColorChange(ZJCastingInfo_Private_FormatAttacks(newHalves), delta, lowerIsBetter)))
+		else
+			table.insert(lines, string.format("%s: %s -> %s", label, ZJCastingInfo_Private_FormatAttacks(oldHalves),
+				ZJBarColors_ColorChange(ZJCastingInfo_Private_FormatAttacks(newHalves), delta, lowerIsBetter)))
+		end
+	end
+
+	return lines
+end
+
+-----------------
+-- Protections --
+-----------------
+
+-- op120's second parameter => the weapons it protects from, ("%d" = its first parameter, the enchantment)
+ZJCastingInfo_Private_WeaponProtections = {
+	[0]  = "weapons by enchantment (+%d)", [1] = "magical weapons",     [2]  = "non-magical weapons",
+	[3]  = "silver weapons",               [4] = "non-silver weapons",  [5]  = "non-silver, non-magical weapons",
+	[6]  = "two-handed weapons",           [7] = "one-handed weapons",  [8]  = "cursed weapons",
+	[9]  = "non-cursed weapons",           [10] = "cold iron weapons",  [11] = "non-cold iron weapons",
+}
+
+-- Secondary types, (MSECTYPE.IDS), named in a sentence
+ZJCastingInfo_Private_SecondaryTypeNames = {
+	[1]  = "spell protection",  [2]  = "specific protection", [3]  = "illusionary protection", [4]  = "magic attack",
+	[5]  = "divination attack", [6]  = "conjuration",         [7]  = "combat protection",      [8]  = "contingency",
+	[9]  = "battleground",      [10] = "offensive damage",    [11] = "disabling",              [12] = "combination",
+	[13] = "non-combat",
+}
+
+-- op101 opcodes worth naming that ZJCastingInfo_Private_OpcodeNames doesn't have
+ZJCastingInfo_Private_ExtraImmunityNames = { [126] = "movement penalties", [176] = "movement penalties" }
+
+-- op100 / op219's IDS file numbers
+ZJCastingInfo_Private_IDSFiles = {
+	[2] = "EA", [3] = "GENERAL", [4] = "RACE", [5] = "CLASS", [6] = "SPECIFIC", [7] = "GENDER", [8] = "ALIGN", [9] = "KIT",
+}
+
+-- "evil creatures", "undead", "orcs": the creatures of entry `value` in the IDS file `fileNumber`, or nil
+function ZJCastingInfo_Private_CreatureTypeName(fileNumber, value)
+	local idsName = ZJCastingInfo_Private_IDSFiles[fileNumber]
+	if idsName == nil then return nil end
+	if idsName == "EA" and value == 0 then return ZJCastingInfo_Private_T("Anyone") end
+	local ids = ZJCastingInfo_Private_LoadedIDS[idsName]
+	if ids == nil then
+		ids = EEex_Resource_LoadIDS(idsName)
+		ZJCastingInfo_Private_LoadedIDS[idsName] = ids
+	end
+	local symbol = ids and ids:getStart(value)
+	if symbol == nil or symbol == "" then return nil end
+	local name = symbol:gsub("%s+", ""):gsub("^MASK_", ""):gsub("_", " "):lower()
+	if idsName == "ALIGN" or idsName == "EA" then
+		return string.format(ZJCastingInfo_Private_T("Creatures"), name)
+	end
+	return ZJCastingInfo_Private_Plural(name)
+end
+
+-- { 1, 2, 3, 5 } => "1-3, 5"
+function ZJCastingInfo_Private_FormatLevels(set)
+	local levels = {}
+	for level in pairs(set) do table.insert(levels, level) end
+	table.sort(levels)
+	local parts, i = {}, 1
+	while i <= #levels do
+		local j = i
+		while j < #levels and levels[j + 1] == levels[j] + 1 do j = j + 1 end
+		table.insert(parts, j > i and string.format("%d-%d", levels[i], levels[j]) or tostring(levels[i]))
+		i = j + 1
+	end
+	return table.concat(parts, ", ")
+end
+
+-- Appends `name` to `list` once
+function ZJCastingInfo_Private_AddOnce(list, name)
+	if name == nil or name == "" then return end
+	for _, existing in ipairs(list) do
+		if existing == name then return end
+	end
+	table.insert(list, name)
+end
+
+-- Returns the lines for the protections `effects` give `target`: mirror images, stoneskins, immunities to effects,
+-- spell levels, schools, types and spells, spells turned or absorbed, weapons it is protected from, the creatures it
+-- is protected from, invisibility and sanctuary. Read from the effects, (IESDP), so a spell a mod changes is read as
+-- changed. Mirror Image and Stoneskin set the number, they don't add to what is left.
+function ZJCastingInfo_Private_DescribeProtections(target, effects, compact)
+
+	local T = ZJCastingInfo_Private_T
+	local stats = target:getActiveStats()
+
+	local images, skinsLow, skinsHigh = nil, nil, nil
+	local effectImmunities, levels, levelCount = {}, {}, 0
+	local schools, types, spells, weapons, creatures = {}, {}, {}, {}, {}
+	local otherLines = {}
+
+	for _, effect in ipairs(effects) do
+		local opcode, p1, p2 = effect.opcode, effect.param1, effect.param2
+
+		if opcode == 119 then
+			-- IESDP: "2 + (Caster Level of the spell containing op119 / 3)"
+			local count = 2 + math.floor((effect.origin.casterLevel or 1) / 3)
+			images = math.max(images or 0, count)
+		elseif opcode == 159 then
+			images = math.max(images or 0, p1)
+		elseif opcode == 218 or opcode == 314 then
+			local low, high = p1, p1
+			if opcode == 218 and p2 ~= 0 and effect.numDice > 0 and effect.diceSize > 0 then
+				low = low + effect.numDice
+				high = high + effect.numDice * effect.diceSize
+			end
+			skinsLow = math.max(skinsLow or 0, low)
+			skinsHigh = math.max(skinsHigh or 0, high)
+		elseif opcode == 101 then
+			ZJCastingInfo_Private_AddOnce(effectImmunities,
+				ZJCastingInfo_Private_OpcodeNames[p2] or ZJCastingInfo_Private_ExtraImmunityNames[p2])
+		elseif opcode == 102 then
+			if levels[p1] == nil then levelCount = levelCount + 1 end
+			levels[p1] = true
+		elseif opcode == 204 then
+			ZJCastingInfo_Private_AddOnce(schools, ZJCastingInfo_Private_SchoolNames[p2])
+		elseif opcode == 205 then
+			ZJCastingInfo_Private_AddOnce(types, ZJCastingInfo_Private_SecondaryTypeNames[p2])
+		elseif opcode == 206 then
+			if effect.res ~= "" then ZJCastingInfo_Private_AddOnce(spells, ZJCastingInfo_Private_GetSourceName(effect.res)) end
+		elseif opcode == 199 then
+			ZJCastingInfo_Private_AddOnce(otherLines, string.format(T("ReflectsLevel"), p1))
+		elseif opcode == 200 then
+			ZJCastingInfo_Private_AddOnce(otherLines, string.format(T("TurnsLevels"), p1, p2))
+		elseif opcode == 201 then
+			ZJCastingInfo_Private_AddOnce(otherLines, string.format(T("AbsorbsLevels"), p1, p2))
+		elseif opcode == 259 then
+			ZJCastingInfo_Private_AddOnce(otherLines, string.format(T("TrapsLevels"), p1, p2))
+		elseif opcode == 202 or opcode == 227 then
+			local school = ZJCastingInfo_Private_SchoolNames[p2]
+			if school ~= nil then
+				ZJCastingInfo_Private_AddOnce(otherLines, opcode == 202 and string.format(T("ReflectsSchool"), school)
+					or string.format(T("ReflectsSchoolLevels"), p1, school))
+			end
+		elseif opcode == 223 then
+			local school = ZJCastingInfo_Private_SchoolNames[p2]
+			if school ~= nil then
+				ZJCastingInfo_Private_AddOnce(otherLines, string.format(T("AbsorbsSchoolLevels"), p1, school))
+			end
+		elseif opcode == 203 or opcode == 226 or opcode == 228 then
+			local typeName = ZJCastingInfo_Private_SecondaryTypeNames[p2]
+			if typeName ~= nil then
+				local key = ({ [203] = "ReflectsType", [226] = "AbsorbsTypeLevels", [228] = "ReflectsTypeLevels" })[opcode]
+				ZJCastingInfo_Private_AddOnce(otherLines, opcode == 203 and string.format(T(key), typeName)
+					or string.format(T(key), p1, typeName))
+			end
+		elseif opcode == 120 then
+			local format = ZJCastingInfo_Private_WeaponProtections[p2]
+			if format ~= nil then ZJCastingInfo_Private_AddOnce(weapons, string.format(format, p1)) end
+		elseif opcode == 100 or opcode == 219 then
+			local ok, name = pcall(ZJCastingInfo_Private_CreatureTypeName, p2, p1)
+			if ok then ZJCastingInfo_Private_AddOnce(creatures, name) end
+		elseif opcode == 20 then
+			ZJCastingInfo_Private_AddOnce(otherLines, p2 == 0 and T("Invisible") or T("ImprovedInvisible"))
+		elseif opcode == 153 then
+			ZJCastingInfo_Private_AddOnce(otherLines, T("Sanctuary"))
+		end
+	end
+
+	local color = ZJCastingInfo_Private_HelpColor(target)
+	local lines = {}
+	local add = function(text) table.insert(lines, color..text.."^-") end
+	local list = function(names) return table.concat(names, ", ") end
+
+	if images ~= nil then
+		local old = target.m_nMirrorImages
+		table.insert(lines, string.format("%s%s %s", T("MirrorImages"), compact and "" or ":",
+			ZJCastingInfo_Private_FormatCountChange(target, old, images)))
+	end
+	if skinsLow ~= nil then
+		local old = stats.m_nStoneSkins + stats.m_nStoneSkinsGolem
+		table.insert(lines, string.format("%s%s %s", T("Stoneskins"), compact and "" or ":",
+			ZJCastingInfo_Private_FormatCountChange(target, old, skinsLow, skinsHigh)))
+	end
+	if #effectImmunities > 0 then add(string.format(T("GivesImmunity"), list(effectImmunities))) end
+	if levelCount > 0 then
+		add(string.format(T(levelCount == 1 and "GivesLevelImmunity" or "GivesLevelsImmunity"), ZJCastingInfo_Private_FormatLevels(levels)))
+	end
+	if #schools > 0 then add(string.format(T("GivesSchoolImmunity"), list(schools))) end
+	if #types > 0 then add(string.format(T("GivesTypeImmunity"), list(types))) end
+	if #spells > 0 then add(string.format(T("GivesSpellImmunity"), list(spells))) end
+	for _, line in ipairs(otherLines) do add(line) end
+	if #weapons > 0 then add(string.format(T("GivesWeaponImmunity"), list(weapons))) end
+	if #creatures > 0 then add(string.format(T("ProtectedFrom"), list(creatures))) end
+
+	return lines
+end
+
+-- Returns a line naming the spells in `effects` that `target` is already under, (a lasting effect of the same spell
+-- on it), or nil
+function ZJCastingInfo_Private_DescribeAlreadyUnder(target, effects)
+
+	local resrefs = {}
+	for _, effect in ipairs(effects) do resrefs[effect.origin.resref] = true end
+
+	local names = {}
+	EEex_Utility_IterateCPtrList(target.m_timedEffectList, function(active)
+		local resref = active.m_sourceRes:get():upper()
+		if resrefs[resref] then
+			ZJCastingInfo_Private_AddOnce(names, ZJCastingInfo_Private_GetSourceName(resref))
+		end
+	end)
+	if #names == 0 then return nil end
+
+	return string.format("%s%s^-", ZJCastingInfo_Private_GreyColorStr,
+		string.format(ZJCastingInfo_Private_T("AlreadyUnder"), table.concat(names, ", ")))
+end
+
+-----------
+-- Cures --
+-----------
+
+-- The opcodes that cure, (IESDP), => the opcodes of the effects they remove
+ZJCastingInfo_Private_CureOpcodes = {
+	[2]   = { 39 },       -- Cure sleep
+	[11]  = { 25 },       -- Cure poison
+	[46]  = { 45 },       -- Cure stun
+	[48]  = { 38 },       -- Cure silence
+	[75]  = { 74 },       -- Cure blindness
+	[77]  = { 76 },       -- Cure feeblemindedness
+	[79]  = { 78 },       -- Cure disease
+	[81]  = { 80 },       -- Cure deafness
+	[161] = { 24 },       -- Cure horror, (Remove Fear)
+	[162] = { 109, 175 }, -- Cure hold, (Remove Paralysis)
+}
+
+-- Returns the line for what the cures in `effects` would remove from `target`, or nil if there are none: "Cures:
+-- poison (Wyvern), hold", or "Cures poison: nothing to cure". op337 removes the effects of the opcode in its second
+-- parameter, (those whose second parameter is the first one, -1 = any); it is listed when the opcode has a name.
+function ZJCastingInfo_Private_DescribeCures(target, effects)
+
+	local removes = {}  -- [opcode] = param2 to match, or -1
+	local cureNames = {}
+	for _, effect in ipairs(effects) do
+		local removed = ZJCastingInfo_Private_CureOpcodes[effect.opcode]
+		if removed ~= nil then
+			for _, opcode in ipairs(removed) do
+				removes[opcode] = -1
+				ZJCastingInfo_Private_AddOnce(cureNames, ZJCastingInfo_Private_OpcodeNames[opcode])
+			end
+		elseif effect.opcode == 337 and ZJCastingInfo_Private_OpcodeNames[effect.param2] ~= nil then
+			removes[effect.param2] = effect.param1
+			ZJCastingInfo_Private_AddOnce(cureNames, ZJCastingInfo_Private_OpcodeNames[effect.param2])
+		end
+	end
+	if #cureNames == 0 then return nil end
+
+	-- What the target has of those: "poison (Wyvern)", in the order found
+	local found, foundNames = {}, {}
+	EEex_Utility_IterateCPtrList(target.m_timedEffectList, function(active)
+		local match = removes[active.m_effectId]
+		if match == nil or (match ~= -1 and active.m_dWFlags ~= match) then return end
+		local name = ZJCastingInfo_Private_OpcodeNames[active.m_effectId]
+		if foundNames[name] == nil then
+			local source = ZJCastingInfo_Private_GetSourceName(active.m_sourceRes:get():upper())
+			foundNames[name] = true
+			table.insert(found, source ~= "" and string.format("%s (%s)", name, source) or name)
+		end
+	end)
+
+	local T = ZJCastingInfo_Private_T
+	if #found == 0 then
+		return string.format("%s%s^-", ZJCastingInfo_Private_GreyColorStr,
+			string.format(T("NothingToCure"), table.concat(cureNames, ", ")))
+	end
+	return string.format("%s: %s%s^-", T("Cures"), ZJCastingInfo_Private_HelpColor(target), table.concat(found, ", "))
 end
 
 -- The stats a spell can change that are listed, (the same as Item Info's, its "Stat_<key>" strings name them):
@@ -1581,14 +2070,37 @@ function ZJCastingInfo_Private_Describe(target, effects, compact, selfCast)
 			for _, line in ipairs(statLines) do table.insert(lines, line) end
 		end
 	end
+	if ZJCastingInfo_Private_ShowStatChanges:get() ~= 0 then
+		local ok, speedLines = pcall(ZJCastingInfo_Private_DescribeSpeed, target, landing, compact)
+		if ok then
+			for _, line in ipairs(speedLines) do table.insert(lines, line) end
+		end
+	end
 	if ZJCastingInfo_Private_ShowHealing:get() ~= 0 then
 		local ok, healLine = pcall(ZJCastingInfo_Private_DescribeHealing, target, landing)
 		if ok and healLine ~= nil then table.insert(lines, healLine) end
+		local okRegen, regenLine = pcall(ZJCastingInfo_Private_DescribeRegeneration, target, landing)
+		if okRegen and regenLine ~= nil then table.insert(lines, regenLine) end
+	end
+	if ZJCastingInfo_Private_ShowCures:get() ~= 0 then
+		local ok, cureLine = pcall(ZJCastingInfo_Private_DescribeCures, target, landing)
+		if ok and cureLine ~= nil then table.insert(lines, cureLine) end
 	end
 	if ZJCastingInfo_Private_ShowDispels:get() ~= 0 then
 		local ok, dispelLines = pcall(ZJCastingInfo_Private_DescribeDispel, target, landing, compact)
 		if ok and dispelLines ~= nil then
 			for _, line in ipairs(dispelLines) do table.insert(lines, line) end
+		end
+	end
+	if ZJCastingInfo_Private_ShowProtections:get() ~= 0 then
+		local ok, protectionLines = pcall(ZJCastingInfo_Private_DescribeProtections, target, landing, compact)
+		if ok then
+			for _, line in ipairs(protectionLines) do table.insert(lines, line) end
+		end
+		-- Not in an area's short line
+		if not compact then
+			local okUnder, underLine = pcall(ZJCastingInfo_Private_DescribeAlreadyUnder, target, landing)
+			if okUnder and underLine ~= nil then table.insert(lines, underLine) end
 		end
 	end
 

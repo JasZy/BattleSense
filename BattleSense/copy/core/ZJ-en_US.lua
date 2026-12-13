@@ -337,7 +337,7 @@ Displays the damage the spell does, per element, with the creature's resistance 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowStatChanges"] = "Show Stat Changes"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowStatChanges_Description"] = [[
-Displays how the spell changes the creature's stats, e.g. "Armor Class: 10 -> 6 (-4)": armor class, THAC0, saves, ability scores, luck, resistances, damage bonus, maximum hit points and thieving skills. In the list of an area the five saves are shown together when they change alike, "Saves -1".
+Displays how the spell changes the creature's stats, e.g. "Armor Class: 10 -> 6 (-4)": armor class, THAC0, saves, ability scores, luck, resistances, damage bonus, maximum hit points, thieving skills, and attacks per round. Haste and Slow say what they do, "Hasted: double movement speed", or that the creature is hasted / slowed already. In the list of an area the five saves are shown together when they change alike, "Saves -1".
 
 Worked out against the creature's current stats, the way Item Info does for a potion: a base armor class, like Armor's, only counts when it is better than the one the creature has. What a changed ability score does to other stats, and bonuses that don't stack with ones the creature already has, aren't taken into account.
 ]]
@@ -345,7 +345,7 @@ Worked out against the creature's current stats, the way Item Info does for a po
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowHealing"] = "Show Healing"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowHealing_Description"] = [[
-Displays the creature's hit points before and after the spell heals it, e.g. "Hit points: 12/40 -> 40/40 (+28)", capped at its maximum. A heal with dice shows the range, "12/40 -> 15-22/40 (+3 to +10)". A spell that lowers hit points, like Harm, shows the loss the same way.
+Displays the creature's hit points before and after the spell heals it, e.g. "Hit points: 12/40 -> 40/40 (+28)", capped at its maximum. A heal with dice shows the range, "12/40 -> 15-22/40 (+3 to +10)". A spell that lowers hit points, like Harm, shows the loss the same way. Raise Dead says whether the creature can be raised, and regeneration shows its rate and the hit points it adds over its duration, "Regeneration: 1 HP every 6 seconds for 60 seconds (12/40 -> 22/40)".
 
 It is read from the spell's own effects, so it follows a spell that a mod changes.
 ]]
@@ -358,6 +358,22 @@ For a spell that dispels magic, like Dispel Magic, lists the spells on the creat
 The chance depends on the dispel's level against the level each spell was cast at: 49% at the same level, +5% for each level above, -10% for each level below, at most 99%, and never at 5 levels below. A dispel that always works shows "always".
 
 Effects from equipped items, and effects that can't be dispelled, aren't listed. It is read from the spell's own effects, so it follows a spell that a mod changes.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowProtections"] = "Show Protections"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowProtections_Description"] = [[
+Displays the protections the spell gives the creature: mirror images and stoneskins, "Mirror images: 0 -> 5", (casting them again sets the number, it doesn't add to what is left), immunities to effects, "Immune to hold, slow, web, entangle", to spell levels, "Immune to spells of level 1-3", to schools, types and single spells, the spell levels it reflects or absorbs, the weapons and creatures it protects from, and invisibility and sanctuary with what ends them.
+
+A creature already under the spell says so, "Already under Mirror Image". It is read from the spell's own effects, so it follows a spell that a mod changes.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowCures"] = "Show Cures"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowCures_Description"] = [[
+For a spell that cures, like Neutralize Poison or Remove Paralysis, lists what it would remove from the creature and what put it there, e.g. "Cures: poison (Wyvern)". A creature with nothing to cure shows "Cures poison: nothing to cure".
+
+Effects from equipped items aren't listed.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowAreaCreatures"] = "Show Creatures In Area"
@@ -563,6 +579,50 @@ uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SplprotOnly"]        = "only af
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SplprotNot"]         = "does not affect %s"  -- "does not affect undead"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SplprotOr"]          = "%s or %s"            -- "only affects undead or golems"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SplprotExcludes"]    = "excludes %s"         -- "excludes currenthp>=20"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_NotDead"]            = "not dead, nothing to raise"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_CantRaise"]          = "frozen or petrified, can't be raised"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Raised"]             = "Raised from the dead"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Regeneration"]       = "Regeneration"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_RegenPerSecond"]     = "%d HP per second"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_RegenEvery"]         = "%d HP every %d seconds"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_ForSeconds"]         = "for %d seconds"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_AttacksPerRound"]    = "Attacks per round"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Hasted"]             = "Hasted"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_HasteMovement"]      = "double movement speed"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_AlreadyHasted"]      = "already hasted"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_EndsSlow"]           = "ends Slow"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Slowed"]             = "Slowed"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_SlowEffects"]        = "double casting time"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_AlreadySlowed"]      = "already slowed"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_EndsHaste"]          = "ends Haste"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_MirrorImages"]       = "Mirror images"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Stoneskins"]         = "Stoneskins"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_GivesImmunity"]      = "Immune to %s"                      -- "Immune to hold, slow, web"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_GivesLevelImmunity"] = "Immune to level %s spells"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_GivesLevelsImmunity"] = "Immune to spells of level %s"     -- "level 1-3"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_GivesSchoolImmunity"] = "Immune to %s spells"              -- "Immune to Necromancy spells"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_GivesTypeImmunity"]  = "Immune to %s spells"               -- "Immune to magic attack spells"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_GivesSpellImmunity"] = "Protected from %s"                 -- "Protected from Magic Missile"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_GivesWeaponImmunity"] = "Immune to %s"                     -- "Immune to non-magical weapons"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_ProtectedFrom"]      = "Protected from %s"                 -- "Protected from evil creatures"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Creatures"]          = "%s creatures"                      -- "evil creatures"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Anyone"]             = "all creatures"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_ReflectsLevel"]      = "Reflects level %d spells"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TurnsLevels"]        = "Reflects %d spell levels, of spells up to level %d"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_AbsorbsLevels"]      = "Absorbs %d spell levels, of spells up to level %d"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_TrapsLevels"]        = "Traps %d spell levels, of spells up to level %d"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_ReflectsSchool"]     = "Reflects %s spells"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_ReflectsSchoolLevels"] = "Reflects %d spell levels of %s spells"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_AbsorbsSchoolLevels"] = "Absorbs %d spell levels of %s spells"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_ReflectsType"]       = "Reflects %s spells"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_AbsorbsTypeLevels"]  = "Absorbs %d spell levels of %s spells"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_ReflectsTypeLevels"] = "Reflects %d spell levels of %s spells"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Invisible"]          = "Invisible: ends when attacking or casting"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_ImprovedInvisible"]  = "Improved invisibility: stays invisible when attacking or casting"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Sanctuary"]          = "Sanctuary: ends when attacking or casting"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_AlreadyUnder"]       = "Already under %s"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Cures"]              = "Cures"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_NothingToCure"]      = "Cures %s: nothing to cure"
 
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Immune"] = "Immune"
 
