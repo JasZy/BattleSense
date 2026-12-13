@@ -2672,18 +2672,18 @@ end
 -- index, (nil in Bubb's Spell Menu), or nil
 function ZJCastingInfo_Private_FindHoveredSpell(caster)
 
+	-- Bubb's Spell Menu first: it is drawn over the action bar, so a spell of it can be over an action bar button
+	if ZJCastingInfo_Private_ShowInBubbMenu:get() ~= 0 then
+		local resref, area = ZJSpellParty_FindHoveredBubbSpell()
+		if resref ~= nil then return resref, area, nil end
+	end
+
 	if ZJCastingInfo_Private_ShowOnActionbar:get() ~= 0 then
 		local index, x, y, w, h = ZJCastingInfo_Private_FindHoveredButton()
 		if index ~= nil then
 			local resref = ZJCastingInfo_Private_GetButtonSpell(caster, index)
 			if resref ~= nil then return resref, { x, y, w, h }, index end
-			return nil
 		end
-	end
-
-	if ZJCastingInfo_Private_ShowInBubbMenu:get() ~= 0 then
-		local resref, area = ZJSpellParty_FindHoveredBubbSpell()
-		if resref ~= nil then return resref, area, nil end
 	end
 
 	return nil
@@ -2802,31 +2802,38 @@ ZJPopup_AddPanel({
 -- The area of the action bar button under the cursor while the "Popup Key" allows the popup, see ZJCastingInfo_Private_GetAimArea()
 function ZJCastingInfo_Private_GetHoverArea()
 
-	if not Infinity_IsMenuOnStack(ZJCastingInfo_Private_ActionbarMenuName) then return nil end
-
-	local index = nil
-	for _, button in ipairs(ZJCastingInfo_Private_GetActionbarButtons()) do
-		local x, y, w, h = button.item:getArea()
-		if EEex_Menu_IsCursorWithinRect(x, y, w, h) then
-			index = button.index
-			break
-		end
-	end
-	if index == nil then return nil end
-
 	local sprite = EEex_Sprite_GetSelected()
 	if not EEex_GameObject_IsSprite(sprite) then return nil end
 	local pos = sprite.m_pos
 
-	-- The areas of the Find Traps and Turn Undead buttons are Thieving Info's and Turn Undead Info's, (the tooltip of the
-	-- thief's Find Traps would otherwise be read as the priest spell of the same name)
-	local buttonType = EEex_Actionbar_GetArray().m_buttonTypes:get(index)
-	if buttonType == EEex_Actionbar_ButtonType.FIND_TRAPS or buttonType == EEex_Actionbar_ButtonType.TURN_UNDEAD then
-		return nil
-	end
+	-- A spell of Bubb's Spell Menu, which is drawn over the action bar
+	local resref = nil
+	if ZJCastingInfo_Private_ShowInBubbMenu:get() ~= 0 then resref = ZJSpellParty_FindHoveredBubbSpell() end
 
-	local resref = ZJCastingInfo_Private_GetButtonSpell(sprite, index)
-	if resref == nil then return nil end
+	if resref == nil then
+
+		if not Infinity_IsMenuOnStack(ZJCastingInfo_Private_ActionbarMenuName) then return nil end
+
+		local index = nil
+		for _, button in ipairs(ZJCastingInfo_Private_GetActionbarButtons()) do
+			local x, y, w, h = button.item:getArea()
+			if EEex_Menu_IsCursorWithinRect(x, y, w, h) then
+				index = button.index
+				break
+			end
+		end
+		if index == nil then return nil end
+
+		-- The areas of the Find Traps and Turn Undead buttons are Thieving Info's and Turn Undead Info's, (the tooltip of
+		-- the thief's Find Traps would otherwise be read as the priest spell of the same name)
+		local buttonType = EEex_Actionbar_GetArray().m_buttonTypes:get(index)
+		if buttonType == EEex_Actionbar_ButtonType.FIND_TRAPS or buttonType == EEex_Actionbar_ButtonType.TURN_UNDEAD then
+			return nil
+		end
+
+		resref = ZJCastingInfo_Private_GetButtonSpell(sprite, index)
+		if resref == nil then return nil end
+	end
 
 	local spellHeader = EEex_Resource_Demand(resref, "SPL")
 	if spellHeader == nil then return nil end
