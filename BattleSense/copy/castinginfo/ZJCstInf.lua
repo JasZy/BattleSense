@@ -559,13 +559,28 @@ function ZJCastingInfo_Private_ReadAbilityEffects(headerAddress, abilityAddress,
 			-- the effects without a projectile of their own.
 			-- op148 casts it at the point aimed at whatever its target, (a Web scroll, SCRL99, has target 1): its own
 			-- projectile decides who it reaches there.
-			if ZJCastingInfo_Private_CastSpellOpcodes[effect.opcode] and depth < 2 and effect.res ~= "" then
+			-- op326 only applies its spell to a creature that matches SPLPROT row parameter 2, (with parameter 1 as the
+			-- value): Chill Touch's "while polymorphed" check, whose spell then blocks Chill Touch for anyone. Checked here
+			-- for one cast on the caster, and against the target, (ZJCastingInfo_Private_Describe()), for one on the target.
+			local follow = true
+			local condition = origin.condition
+			if effect.opcode == 326 then
+				if onCaster then
+					local ok, matches = pcall(ZJCastingInfo_Private_EvalSplprot, caster, effect.param2, effect.param1)
+					if ok and matches == false then follow = false end
+				else
+					condition = { ["row"] = effect.param2, ["value"] = effect.param1 }
+				end
+			end
+
+			if follow and ZJCastingInfo_Private_CastSpellOpcodes[effect.opcode] and depth < 2 and effect.res ~= "" then
 				local atPoint = effect.opcode == 148
 				ZJCastingInfo_Private_ReadSpell(effect.res, caster, effects, depth + 1, {
 					["filters"]      = (onTarget and not atPoint) and origin.filters or {},
 					["hasArea"]      = (onTarget and not atPoint) and origin.hasArea or false,
 					["castOnCaster"] = (onCaster and not atPoint) or origin.castOnCaster,
 					["noProjectile"] = effect.opcode == 326,
+					["condition"]    = condition,
 				})
 			end
 		end
@@ -601,6 +616,8 @@ function ZJCastingInfo_Private_ReadSpell(resref, caster, effects, depth, parent)
 		["hasArea"]       = (parent ~= nil and parent.hasArea) or ZJCastingInfo_Private_HasProjectileArea(missileType),
 		["castOnCaster"]  = parent ~= nil and parent.castOnCaster or false,
 		["missiles"]      = ZJCastingInfo_Private_MissileCounts[EEex_ReadU16(abilityAddress + 0x26)] or 1,
+		-- An op326's SPLPROT check the target must pass for these effects to land, { row, value }, or nil
+		["condition"]     = parent and parent.condition or nil,
 	}
 
 	ZJCastingInfo_Private_ReadAbilityEffects(headerAddress, abilityAddress, origin, effects, depth, caster)
@@ -1931,6 +1948,20 @@ function ZJCastingInfo_Private_Describe(target, effects, compact, selfCast)
 	-- Keep only the effects that land on a creature of the target's level. Some spells have one version of an effect
 	-- for low levels and another for high levels, (Command: no save up to level 5, a save from level 6), so an effect
 	-- outside its range only makes the target unaffected when no other version of it applies.
+	-- The effects of a spell that op326 only applies to a creature matching a SPLPROT row, when the target doesn't
+	-- match it, don't land, (see ZJCastingInfo_Private_ReadAbilityEffects())
+	local conditionMatches = {} -- [condition] = whether the target matches it
+	local passing = {}
+	for _, effect in ipairs(effects) do
+		local condition = effect.origin.condition
+		if condition ~= nil and conditionMatches[condition] == nil then
+			local ok, matches = pcall(ZJCastingInfo_Private_EvalSplprot, target, condition.row, condition.value)
+			conditionMatches[condition] = not (ok and matches == false)
+		end
+		if condition == nil or conditionMatches[condition] then table.insert(passing, effect) end
+	end
+	effects = passing
+
 	local level = stats.m_nLevel1
 	local applying, levelReasons = {}, {}
 	for _, effect in ipairs(effects) do
