@@ -131,6 +131,13 @@ ZJCastingInfo_Private_ShowInBubbMenu = EEex_Options_Register("ZJCastingInfo_Show
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Casting Info Module: Show In Bubb's Spell Menu" }),
 }))
 
+ZJCastingInfo_Private_ShowInSpellbook = EEex_Options_Register("ZJCastingInfo_ShowInSpellbook", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Casting Info Module: Show In Spellbook" }),
+}))
+
 ZJCastingInfo_Private_ShowImmunities = EEex_Options_Register("ZJCastingInfo_ShowImmunities", EEex_Options_Option.new({
 	["default"]  = 1,
 	["type"]     = EEex_Options_ToggleType.new(),
@@ -254,6 +261,12 @@ ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_CastingInfo_TabTitle", f
 			["optionID"]    = "ZJCastingInfo_ShowOnActionbar",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowOnActionbar",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowOnActionbar_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCastingInfo_ShowInSpellbook",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowInSpellbook",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowInSpellbook_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
@@ -2653,14 +2666,28 @@ end
 function ZJCastingInfo_Private_GetHoverText()
 
 	if not ZJCastingInfo_Private_Enabled then return nil end
-	if e:GetActiveEngine() ~= worldScreen then return nil end
-	if ZJCastingInfo_Private_IsAimingAbility() then return nil end
 
-	local caster = EEex_Sprite_GetSelected()
-	if not EEex_GameObject_IsSprite(caster) then return nil end
+	local caster, resref, buttonArea, index
 
-	local resref, buttonArea, index = ZJCastingInfo_Private_FindHoveredSpell(caster)
-	if resref == nil then return nil end
+	-- A memorized spell of the open spellbook, cast by the character whose spellbook it is
+	if ZJCastingInfo_Private_ShowInSpellbook:get() ~= 0 then
+		resref, buttonArea = ZJSpellParty_FindHoveredSpellbookSpell(true)
+		if resref ~= nil then
+			caster = ZJSpellParty_GetSpellbookSprite(false)
+			if caster == nil then return nil end
+		end
+	end
+
+	if resref == nil then
+		if e:GetActiveEngine() ~= worldScreen then return nil end
+		if ZJCastingInfo_Private_IsAimingAbility() then return nil end
+
+		caster = EEex_Sprite_GetSelected()
+		if not EEex_GameObject_IsSprite(caster) then return nil end
+
+		resref, buttonArea, index = ZJCastingInfo_Private_FindHoveredSpell(caster)
+		if resref == nil then return nil end
+	end
 
 	-- The button's own tooltip, (the spell's name), would sit under the popup. Bubb's Spell Menu's is hidden by
 	-- ZJSpellParty_WrapBubbMenu().
@@ -2820,5 +2847,6 @@ ZJArea_AddAreaProvider({
 EEex_Menu_AddMainFileLoadedListener(function()
 	-- The UI was (re)loaded, its items are new
 	ZJCastingInfo_Private_ActionbarButtons = nil
+	ZJSpellParty_HookSpellbooks()
 	ZJSpellParty_WrapBubbMenu()
 end)

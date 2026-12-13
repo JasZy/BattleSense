@@ -172,19 +172,8 @@ end
 -- Spellbook --
 ---------------
 
--- The spell grids of the wizard and priest spellbooks, (UI.menu): the list's name, the menu it is on, and the Lua table
--- it shows, four spells to a row. The lists' own tables only count the rows.
-ZJSpellInfo_Private_SpellbookLists = {
-	{ ["menu"] = "MAGE",   ["list"] = "bookListMage",        ["spells"] = function() return bookSpells end },
-	{ ["menu"] = "MAGE",   ["list"] = "memorizedListMage",   ["spells"] = function() return bottomSpells end },
-	{ ["menu"] = "PRIEST", ["list"] = "memorizedListPriest", ["spells"] = function() return bottomSpells end },
-	{ ["menu"] = "PRIEST", ["list"] = "bookListPriest",      ["spells"] = function()
-		return characters[id].priestSpells[currentSpellLevel]
-	end },
-}
-ZJSpellInfo_Private_SpellbookColumns = 4
-
-ZJSpellInfo_Private_SpellbookItems = nil -- [list name] = uiItem, (false if it isn't there), found again when the UI loads
+-- The spell grids themselves are found by ZJSpellParty_FindHoveredSpellbookSpell(), (ZJSplPty.lua), which Casting Info
+-- uses for the memorized spells too
 
 ZJSpellInfo_Private_SpellbookText    = nil -- The panel's text, built again when the spell changes, (and every so often)
 ZJSpellInfo_Private_SpellbookKey     = nil -- The spell the text was last built for
@@ -193,75 +182,6 @@ ZJSpellInfo_Private_SpellbookRefreshInterval = 500 -- Milliseconds
 ZJSpellInfo_Private_SpellbookErrorReported = false
 
 ZJSpellInfo_Private_TitleColorStr = "^0xFF64D7FF"
-
--- The list item named `listName` on the menu `menuName`, or nil
-function ZJSpellInfo_Private_GetSpellbookItem(menuName, listName)
-
-	if ZJSpellInfo_Private_SpellbookItems == nil then ZJSpellInfo_Private_SpellbookItems = {} end
-	local found = ZJSpellInfo_Private_SpellbookItems[listName]
-	if found ~= nil then return found or nil end
-
-	found = false
-	local menu = EEex_Menu_Find(menuName)
-	if menu ~= nil then
-		local item = menu.items
-		while item do
-			if item.type == uiItemType.ITEM_LIST and item.name:get() == listName then
-				found = item
-				break
-			end
-			item = item.next
-		end
-	end
-
-	ZJSpellInfo_Private_SpellbookItems[listName] = found
-	return found or nil
-end
-
--- The spell of a spellbook grid under the cursor: its resref and the area of its cell, (x, y, w, h), or nil
-function ZJSpellInfo_Private_FindHoveredSpellbookSpell()
-
-	for _, entry in ipairs(ZJSpellInfo_Private_SpellbookLists) do
-
-		if Infinity_IsMenuOnStack(entry.menu) then
-
-			local item = ZJSpellInfo_Private_GetSpellbookItem(entry.menu, entry.list)
-
-			if item then
-
-				local x, y, w, h = item:getArea()
-
-				if EEex_Menu_IsCursorWithinRect(x, y, w, h) then
-
-					local okSpells, spells = pcall(entry.spells)
-					if not okSpells or type(spells) ~= "table" then return nil end
-
-					-- The cells are square, (as wide as a row is high), the scrollbar is to the right of them
-					local cellSize = item.list.rowheight
-					if cellSize <= 0 then return nil end
-
-					-- The scrollbar moves the rows up by making their top negative
-					local okTop, scrollTop = pcall(function() return item.scrollbar.top end)
-					if not okTop or type(scrollTop) ~= "number" then scrollTop = 0 end
-
-					local mouseX, mouseY = EEex_Menu_GetMousePos()
-					local column = math.floor((mouseX - x) / cellSize) + 1
-					local row = math.floor((mouseY - y - scrollTop) / cellSize) + 1
-					if column < 1 or column > ZJSpellInfo_Private_SpellbookColumns or row < 1 then return nil end
-
-					local spell = spells[ZJSpellInfo_Private_SpellbookColumns * (row - 1) + column]
-					if type(spell) ~= "table" or type(spell.resref) ~= "string" or spell.resref == "" then return nil end
-
-					local cellX = x + (column - 1) * cellSize
-					local cellY = y + scrollTop + (row - 1) * cellSize
-					return spell.resref:upper(), { cellX, cellY, cellSize, cellSize }
-				end
-			end
-		end
-	end
-
-	return nil
-end
 
 -- The action bar's button types, (EEex_Actionbar_ButtonType), of the quick spell slots => their index in m_quickSpells
 ZJSpellInfo_Private_QuickSpellButtonTypes = { [24] = 0, [25] = 1, [26] = 2 }
@@ -359,7 +279,7 @@ end
 function ZJSpellInfo_Private_FindHoveredSpell()
 	local resref, area, buttonIndex
 	if ZJSpellInfo_Private_ShowInSpellbook:get() ~= 0 then
-		resref, area = ZJSpellInfo_Private_FindHoveredSpellbookSpell()
+		resref, area = ZJSpellParty_FindHoveredSpellbookSpell(false)
 		if resref ~= nil then return resref, area, nil, false end
 	end
 	if ZJSpellInfo_Private_ShowInQuickSpell:get() ~= 0 then
@@ -371,18 +291,6 @@ function ZJSpellInfo_Private_FindHoveredSpell()
 		if resref ~= nil then return resref, area, nil, true end
 	end
 	return nil
-end
-
--- The character a hovered spell belongs to: the one whose spellbook is open, (UI.menu's global `id`), or for a quick
--- spell slot / Bubb's Spell Menu, the selected one. nil if there is none.
-function ZJSpellInfo_Private_GetSpellbookSprite(ofSelected)
-	local sprite = nil
-	if not ofSelected and type(id) == "number" then
-		local ok, bookSprite = pcall(EEex_GameObject_Get, id)
-		if ok then sprite = bookSprite end
-	end
-	if not EEex_GameObject_IsSprite(sprite) then sprite = EEex_Sprite_GetSelected() end
-	return EEex_GameObject_IsSprite(sprite) and sprite or nil
 end
 
 -- The text of the spellbook panel for the spell `resref` of `sprite`: its name and level, and the caster level and
@@ -447,7 +355,7 @@ function ZJSpellInfo_Private_GetSpellbookText()
 	end
 	if resref == nil then return nil end
 
-	local sprite = ZJSpellInfo_Private_GetSpellbookSprite(ofSelected)
+	local sprite = ZJSpellParty_GetSpellbookSprite(ofSelected)
 	local key = resref.."|"..(sprite and sprite.m_id or -1)
 
 	local curTick = Infinity_GetClockTicks()
@@ -473,21 +381,6 @@ function ZJSpellInfo_Private_GetSpellbookText()
 	return ZJSpellInfo_Private_SpellbookText, { ["above"] = area }
 end
 
--- The spell's own tooltip, (its name), would sit under the popup. UI.menu defines spellTooltip() each time it loads, so
--- it is wrapped again every time.
-function ZJSpellInfo_Private_WrapSpellTooltip()
-
-	local original = spellTooltip
-	if type(original) ~= "function" or original == ZJSpellInfo_Private_SpellTooltipWrapper then return end
-
-	ZJSpellInfo_Private_SpellTooltipWrapper = function(...)
-		if ZJPopup_GetCursorPanel() == "Spell Info" then return "" end
-		return original(...)
-	end
-
-	spellTooltip = ZJSpellInfo_Private_SpellTooltipWrapper
-end
-
 -- The spellbook screens are on top of the game world, like an item
 ZJPopup_AddPanel({
 	["name"]         = "Spell Info",
@@ -505,22 +398,7 @@ ZJPopup_AddPanel({
 EEex_Menu_AddMainFileLoadedListener(function()
 	-- The UI was (re)loaded, its items are new
 	ZJSpellInfo_Private_ActionbarButtons = nil
-	ZJSpellInfo_Private_SpellbookItems = nil
 	ZJSpellInfo_Private_SpellbookKey = nil
-	ZJSpellInfo_Private_WrapSpellTooltip()
+	ZJSpellParty_HookSpellbooks()
 	ZJSpellParty_WrapBubbMenu()
-
-	-- The popup's ticker is opened when a game starts. Opening it again with the spellbooks makes sure it runs there,
-	-- should something have closed it.
-	for _, menuName in ipairs({ "MAGE", "PRIEST" }) do
-		local menu = EEex_Menu_Find(menuName)
-		if menu ~= nil then
-			local oldOnOpen = EEex_Menu_GetItemFunction(menu.reference_onOpen) or function() end
-			EEex_Menu_SetItemFunction(menu.reference_onOpen, function()
-				local toReturn = oldOnOpen()
-				ZJPopup_PushTicker()
-				return toReturn
-			end)
-		end
-	end
 end)

@@ -146,7 +146,7 @@ Pick a spell, wand, scroll or throwable potion, then hover the creature you want
 
 The area the spell will hit is drawn on the ground, including cones. For a spell with an area, like Sleep or Fireball, the popup also lists every creature in it with one short line each, nearest first: `Gnoll: Unaffected by sleep: level 5 is above the limit of 4`. A spell whose area only affects enemies, or only allies, lists only those.
 
-Hovering a spell on the action bar shows the same instead of Spell Info, with its casting time and duration: Chant lists the creatures around the priest, and a spell cast on yourself says what it does to you, `Armor Class: 10 -> 6 (-4)` for Armor. A spell aimed at a creature or the ground shows its range, its damage and statuses at your caster level, and your saves. The same goes for a spell in [Bubb's Spell Menu](https://github.com/Bubb13/Bubbs-Spell-Menu-Extended).
+Hovering a spell on the action bar shows the same instead of Spell Info, with its casting time and duration: Chant lists the creatures around the priest, and a spell cast on yourself says what it does to you, `Armor Class: 10 -> 6 (-4)` for Armor. A spell aimed at a creature or the ground shows its range, its damage and statuses at your caster level, and your saves. The same goes for a spell in [Bubb's Spell Menu](https://github.com/Bubb13/Bubbs-Spell-Menu-Extended), and for a memorized spell in the wizard or priest spellbook, cast by the character whose spellbook is open.
 
 ![Casting Info: a skeleton immune to Sleep](docs/images/casting-info-immune.jpg)
 

@@ -1471,3 +1471,146 @@ function ZJSpellParty_WrapBubbMenu()
 		B3Spell_Menu_Tick = ZJSpellParty_Private_BubbTickWrapper
 	end
 end
+
+---------------
+-- Spellbook --
+---------------
+
+-- The spell grids of the wizard and priest spellbooks, (UI.menu): the list's name, the menu it is on, the Lua table it
+-- shows, four spells to a row, (the lists' own tables only count the rows), and whether it holds the memorized spells
+ZJSpellParty_Private_SpellbookLists = {
+	{ ["menu"] = "MAGE",   ["list"] = "bookListMage",        ["spells"] = function() return bookSpells end },
+	{ ["menu"] = "MAGE",   ["list"] = "memorizedListMage",   ["spells"] = function() return bottomSpells end, ["memorized"] = true },
+	{ ["menu"] = "PRIEST", ["list"] = "memorizedListPriest", ["spells"] = function() return bottomSpells end, ["memorized"] = true },
+	{ ["menu"] = "PRIEST", ["list"] = "bookListPriest",      ["spells"] = function()
+		return characters[id].priestSpells[currentSpellLevel]
+	end },
+}
+ZJSpellParty_Private_SpellbookColumns = 4
+
+ZJSpellParty_Private_SpellbookItems = nil -- [list name] = uiItem, (false if it isn't there), found again when the UI loads
+
+-- The panels that show over a spell of the spellbooks, (their names, see ZJPopup_AddPanel()): the spell's own tooltip
+-- is hidden while one shows
+ZJSpellParty_Private_SpellbookPanels = { ["Spell Info"] = true, ["Casting Info"] = true }
+
+ZJSpellParty_Private_SpellbookOnOpen = {} -- [menu name] = the onOpen function set by ZJSpellParty_HookSpellbooks()
+
+-- The list item named `listName` on the menu `menuName`, or nil
+function ZJSpellParty_Private_GetSpellbookItem(menuName, listName)
+
+	if ZJSpellParty_Private_SpellbookItems == nil then ZJSpellParty_Private_SpellbookItems = {} end
+	local found = ZJSpellParty_Private_SpellbookItems[listName]
+	if found ~= nil then return found or nil end
+
+	found = false
+	local menu = EEex_Menu_Find(menuName)
+	if menu ~= nil then
+		local item = menu.items
+		while item do
+			if item.type == uiItemType.ITEM_LIST and item.name:get() == listName then
+				found = item
+				break
+			end
+			item = item.next
+		end
+	end
+
+	ZJSpellParty_Private_SpellbookItems[listName] = found
+	return found or nil
+end
+
+-- The spell of a spellbook grid under the cursor: its resref, the area of its cell, ({ x, y, w, h }), and whether it
+-- is one of the memorized spells, or nil. `memorizedOnly`: only the memorized spells' grids are looked at.
+function ZJSpellParty_FindHoveredSpellbookSpell(memorizedOnly)
+
+	for _, entry in ipairs(ZJSpellParty_Private_SpellbookLists) do
+
+		if (entry.memorized or not memorizedOnly) and Infinity_IsMenuOnStack(entry.menu) then
+
+			local item = ZJSpellParty_Private_GetSpellbookItem(entry.menu, entry.list)
+
+			if item then
+
+				local x, y, w, h = item:getArea()
+
+				if EEex_Menu_IsCursorWithinRect(x, y, w, h) then
+
+					local okSpells, spells = pcall(entry.spells)
+					if not okSpells or type(spells) ~= "table" then return nil end
+
+					-- The cells are square, (as wide as a row is high), the scrollbar is to the right of them
+					local cellSize = item.list.rowheight
+					if cellSize <= 0 then return nil end
+
+					-- The scrollbar moves the rows up by making their top negative
+					local okTop, scrollTop = pcall(function() return item.scrollbar.top end)
+					if not okTop or type(scrollTop) ~= "number" then scrollTop = 0 end
+
+					local mouseX, mouseY = EEex_Menu_GetMousePos()
+					local column = math.floor((mouseX - x) / cellSize) + 1
+					local row = math.floor((mouseY - y - scrollTop) / cellSize) + 1
+					if column < 1 or column > ZJSpellParty_Private_SpellbookColumns or row < 1 then return nil end
+
+					local spell = spells[ZJSpellParty_Private_SpellbookColumns * (row - 1) + column]
+					if type(spell) ~= "table" or type(spell.resref) ~= "string" or spell.resref == "" then return nil end
+
+					local cellX = x + (column - 1) * cellSize
+					local cellY = y + scrollTop + (row - 1) * cellSize
+					return spell.resref:upper(), { cellX, cellY, cellSize, cellSize }, entry.memorized == true
+				end
+			end
+		end
+	end
+
+	return nil
+end
+
+-- The character a hovered spell belongs to: the one whose spellbook is open, (UI.menu's global `id`), or with
+-- `ofSelected`, (a quick spell slot / Bubb's Spell Menu), the selected one. nil if there is none.
+function ZJSpellParty_GetSpellbookSprite(ofSelected)
+	local sprite = nil
+	if not ofSelected and type(id) == "number" then
+		local ok, bookSprite = pcall(EEex_GameObject_Get, id)
+		if ok then sprite = bookSprite end
+	end
+	if not EEex_GameObject_IsSprite(sprite) then sprite = EEex_Sprite_GetSelected() end
+	return EEex_GameObject_IsSprite(sprite) and sprite or nil
+end
+
+-- The spellbooks, for the modules that show over their spells, each calls this when the UI is loaded:
+--   * Their grids are found again, (the UI's items are new)
+--   * The spell's own tooltip, (its name), would sit under the popup. UI.menu defines spellTooltip() each time it
+--     loads, so it is wrapped again each time, once.
+--   * The popup's ticker is opened when a game starts. Opening it again with the spellbooks makes sure it runs there,
+--     should something have closed it.
+function ZJSpellParty_HookSpellbooks()
+
+	ZJSpellParty_Private_SpellbookItems = nil
+
+	local originalTooltip = spellTooltip
+	if type(originalTooltip) == "function" and originalTooltip ~= ZJSpellParty_Private_SpellTooltipWrapper then
+		ZJSpellParty_Private_SpellTooltipWrapper = function(...)
+			if ZJSpellParty_Private_SpellbookPanels[ZJPopup_GetCursorPanel()] then return "" end
+			return originalTooltip(...)
+		end
+		spellTooltip = ZJSpellParty_Private_SpellTooltipWrapper
+	end
+
+	for _, menuName in ipairs({ "MAGE", "PRIEST" }) do
+		local menu = EEex_Menu_Find(menuName)
+		if menu ~= nil then
+			local oldOnOpen = EEex_Menu_GetItemFunction(menu.reference_onOpen)
+			if oldOnOpen == nil or oldOnOpen ~= ZJSpellParty_Private_SpellbookOnOpen[menuName] then
+				oldOnOpen = oldOnOpen or function() end
+				local onOpen = function()
+					local toReturn = oldOnOpen()
+					ZJPopup_PushTicker()
+					return toReturn
+				end
+				ZJSpellParty_Private_SpellbookOnOpen[menuName] = onOpen
+				EEex_Menu_SetItemFunction(menu.reference_onOpen, onOpen)
+			end
+		end
+	end
+end

@@ -392,6 +392,12 @@ Hovering a spell on the action bar shows what it will do instead of Spell Info. 
 Works for quick spell slots, and for the spell and special ability lists the action bar shows after Cast Spell / Special Abilities.
 ]]
 
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowInSpellbook"] = "Show In Spellbook"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowInSpellbook_Description"] = [[
+Hovering a memorized spell in the wizard or priest spellbook shows what it will do instead of Spell Info, the same as on the action bar, for the character whose spellbook is open. The spells of the book itself keep Spell Info.
+]]
+
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowInBubbMenu"] = "Show In Bubb's Spell Menu"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowInBubbMenu_Description"] = [[
