@@ -886,7 +886,7 @@ An item the character is wearing, (or the weapon in hand), has no stat changes l
 uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowOnQuickItems"] = "Show On Quick Items"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_ItemInfo_ShowOnQuickItems_Description"] = [[
-Opens a popup when hovering a quick item on the action bar.
+Opens a popup when hovering a quick item on the action bar, or an item in its Use Item list, (an equipped item with an ability of its own, a Nymph Cloak's Charm).
 
 An item used on its owner, (a potion): what drinking it does to the selected character, its hit points, stats, and the effects it gains.
 

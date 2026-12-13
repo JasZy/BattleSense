@@ -11,7 +11,8 @@
 |   Hovering a quick item on the action bar that is used on its owner, (a potion), lists what     |
 |   using it does to the selected character: hit points, stat changes, effects and duration. One   |
 |   aimed at a creature, (a wand, a staff), lists its damage, what it inflicts, its saves, and the |
-|   spells it casts at which caster level, (and for the user's own level, the higher levels).      |
+|   spells it casts at which caster level, (and for the user's own level, the higher levels). The  |
+|   same goes for an equipped item in the action bar's Use Item list, (a Nymph Cloak's Charm).     |
 |                                                                                                  |
 |   Nothing in UI.menu is changed: the item under the cursor is worked out from the areas of the   |
 |   game's own lists / buttons, so this also works with UI mods that keep those lists / buttons.   |
@@ -2501,12 +2502,20 @@ function ZJItemInfo_Private_FindHoveredQuickItem()
 
 		if EEex_Menu_IsCursorWithinRect(x, y, w, h) then
 
+			local sprite = EEex_Sprite_GetSelected()
+			if not EEex_GameObject_IsSprite(sprite) then return nil end
+
+			-- The Use Item list, (the equipped items with an ability, a Nymph Cloak's Charm): its buttons aren't the
+			-- typed quick item buttons below
+			if EEex_Actionbar_GetState() == ZJItemInfo_Private_UseItemState then
+				local slot, abilityNum = ZJItemInfo_Private_FindUseItemButton(sprite, button.index)
+				if slot == nil then return nil end
+				return ZJItemInfo_Private_NewActionbarItem(sprite, slot, abilityNum, { x, y, w, h }, button.index)
+			end
+
 			local buttonType = EEex_Actionbar_GetArray().m_buttonTypes:get(button.index)
 			local quickItemIndex = ZJItemInfo_Private_QuickItemButtonTypes[buttonType]
 			if quickItemIndex == nil then return nil end
-
-			local sprite = EEex_Sprite_GetSelected()
-			if not EEex_GameObject_IsSprite(sprite) then return nil end
 
 			-- The slot and the ability the button uses: the quick item buttons are kept with the character's save data,
 			-- (CGameSaveCharacter, like the quick spells), an array of the buttons' data itself, which the bindings index
@@ -2524,58 +2533,143 @@ function ZJItemInfo_Private_FindHoveredQuickItem()
 			end)
 			if slot == nil then slot = ZJItemInfo_Private_Slot_QuickItemFirst + quickItemIndex end
 
-			local item = sprite.m_equipment.m_items:get(slot)
-			if item == nil then return nil end
-
-			local resref = item.cResRef:get():upper()
-			local header = EEex_Resource_Demand(resref, "ITM")
-			if header == nil or header.abilityCount < 1 then return nil end
-
-			local headerAddress = EEex_UDToPtr(header)
-
-			if abilityNum == nil or abilityNum < 0 or abilityNum >= header.abilityCount then
-				abilityNum = 0
-				for i = 0, header.abilityCount - 1 do
-					local address = headerAddress + header.abilityOffset + 0x38 * i
-					if ZJItemInfo_Private_SelfUseTargets[EEex_ReadU8(address + 0xC)] then
-						abilityNum = i
-						break
-					end
-				end
-			end
-
-			local abilityAddress = headerAddress + header.abilityOffset + 0x38 * abilityNum
-
-			local info = ZJItemInfo_Private_GetItemInfo(resref)
-			if info == nil then return nil end
-
-			local hovered = {
-				["resref"]      = resref,
-				["info"]        = info,
-				["identified"]  = EEex_BAnd(item.m_flags, 0x1) ~= 0 or info.lore == 0,
-				["area"]        = { x, y, w, h },
-				["placement"]   = "above",
-				["buttonIndex"] = button.index,
-			}
-
-			local abilityData = {
-				["sprite"]         = sprite,
-				["headerAddress"]  = headerAddress,
-				["abilityAddress"] = abilityAddress,
-				["abilityNum"]     = abilityNum,
-			}
-
-			if ZJItemInfo_Private_SelfUseTargets[EEex_ReadU8(abilityAddress + 0xC)] then
-				hovered.use = abilityData
-			else
-				hovered.ability = abilityData
-			end
-
-			return hovered
+			return ZJItemInfo_Private_NewActionbarItem(sprite, slot, abilityNum, { x, y, w, h }, button.index)
 		end
 	end
 
 	return nil
+end
+
+-- The hovered item of an action bar button that uses the ability `abilityNum`, (nil: the first one used on the
+-- character itself, else the first), of the item in `sprite`'s slot `slot`, see ZJItemInfo_Private_FindHoveredQuickItem()
+function ZJItemInfo_Private_NewActionbarItem(sprite, slot, abilityNum, area, buttonIndex)
+
+	local item = sprite.m_equipment.m_items:get(slot)
+	if item == nil then return nil end
+
+	local resref = item.cResRef:get():upper()
+	local header = EEex_Resource_Demand(resref, "ITM")
+	if header == nil or header.abilityCount < 1 then return nil end
+
+	local headerAddress = EEex_UDToPtr(header)
+
+	if abilityNum == nil or abilityNum < 0 or abilityNum >= header.abilityCount then
+		abilityNum = 0
+		for i = 0, header.abilityCount - 1 do
+			local address = headerAddress + header.abilityOffset + 0x38 * i
+			if ZJItemInfo_Private_SelfUseTargets[EEex_ReadU8(address + 0xC)] then
+				abilityNum = i
+				break
+			end
+		end
+	end
+
+	local abilityAddress = headerAddress + header.abilityOffset + 0x38 * abilityNum
+
+	local info = ZJItemInfo_Private_GetItemInfo(resref)
+	if info == nil then return nil end
+
+	local hovered = {
+		["resref"]      = resref,
+		["info"]        = info,
+		["identified"]  = EEex_BAnd(item.m_flags, 0x1) ~= 0 or info.lore == 0,
+		["area"]        = area,
+		["placement"]   = "above",
+		["buttonIndex"] = buttonIndex,
+	}
+
+	local abilityData = {
+		["sprite"]         = sprite,
+		["headerAddress"]  = headerAddress,
+		["abilityAddress"] = abilityAddress,
+		["abilityNum"]     = abilityNum,
+	}
+
+	if ZJItemInfo_Private_SelfUseTargets[EEex_ReadU8(abilityAddress + 0xC)] then
+		hovered.use = abilityData
+	else
+		hovered.ability = abilityData
+	end
+
+	return hovered
+end
+
+-- The action bar's state while it shows the Use Item list, (EEex_Actionbar_GetState())
+ZJItemInfo_Private_UseItemState = 105
+
+-- ITM ability location, (0x02), of an ability the Use Item list offers
+ZJItemInfo_Private_ItemAbilityLocation = 3
+
+-- The highest equipment slot looked at for the items of the Use Item list
+ZJItemInfo_Private_LastSlot = 39
+
+-- What the Use Item button under the cursor was last found to be: { key, slot, abilityNum }
+ZJItemInfo_Private_UseItemCache = { ["key"] = nil }
+
+-- Returns the slot and the ability of the item a button of the Use Item list uses, or nil. The engine's button data
+-- isn't in EEex's bindings, its tooltip is: the button is the equipped item whose name is in its tooltip, (the longest
+-- name that matches), with its first ability the list offers, (location "item"). The engine's own list of those
+-- buttons, (GetQuickButtons(3)), names the ability exactly; when it can't be read the items themselves are looked at.
+function ZJItemInfo_Private_FindUseItemButton(sprite, index)
+
+	local text = actionBarTooltip ~= nil and actionBarTooltip[index] or nil
+	if type(text) ~= "string" or text == "" then return nil end
+
+	local cache = ZJItemInfo_Private_UseItemCache
+	local key = string.format("%d:%d:%s", sprite.m_id, index, text)
+	if cache.key == key then return cache.slot, cache.abilityNum end
+
+	local bestSlot, bestAbility, bestLength = nil, nil, 0
+	local consider = function(slot, abilityNum, name)
+		if name ~= "" and #name > bestLength and text:find(name, 1, true) then
+			bestSlot, bestAbility, bestLength = slot, abilityNum, #name
+		end
+	end
+
+	local items = sprite.m_equipment.m_items
+
+	-- The name the button shows for the item in `slot`: identified or not, as the inventory shows it
+	local slotItemName = function(slot)
+		local item = items:get(slot)
+		if item == nil then return "" end
+		local info = ZJItemInfo_Private_GetItemInfo(item.cResRef:get())
+		if info == nil then return "" end
+		return ZJItemInfo_Private_GetItemName(info, EEex_BAnd(item.m_flags, 0x1) ~= 0 or info.lore == 0)
+	end
+
+	pcall(function()
+		local list = sprite:GetQuickButtons(3, false)
+		EEex_Utility_IterateCPtrList(list, function(buttonData)
+			local abilityId = buttonData.m_abilityId
+			if abilityId.m_itemNum >= 0 then
+				local ok, name = pcall(slotItemName, abilityId.m_itemNum)
+				if ok then consider(abilityId.m_itemNum, abilityId.m_abilityNum, name) end
+			end
+		end)
+		EEex_Utility_FreeCPtrList(list)
+	end)
+
+	if bestSlot == nil then
+		for slot = 0, ZJItemInfo_Private_LastSlot do
+			pcall(function()
+				local item = items:get(slot)
+				if item == nil then return end
+				local header = EEex_Resource_Demand(item.cResRef:get():upper(), "ITM")
+				if header == nil then return end
+				local headerAddress = EEex_UDToPtr(header)
+				for i = 0, header.abilityCount - 1 do
+					local address = headerAddress + header.abilityOffset + 0x38 * i
+					if EEex_ReadU8(address + 0x2) == ZJItemInfo_Private_ItemAbilityLocation then
+						consider(slot, i, slotItemName(slot))
+						return
+					end
+				end
+			end)
+		end
+	end
+
+	cache.key, cache.slot, cache.abilityNum = key, bestSlot, bestAbility
+	return bestSlot, bestAbility
 end
 
 function ZJItemInfo_Private_FindHoveredItem()
