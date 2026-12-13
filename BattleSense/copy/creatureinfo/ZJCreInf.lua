@@ -3308,10 +3308,11 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 
 			local entry
 
-			if compact and not isEngaging then
+			if compact and not isEngaging and not reverse then
 
-				-- The compact popup lists the creatures fighting the target: the ones it attacks on the left, the ones
-				-- attacking it on the right. A creature that is only in one of the two leaves its row in the other panel empty.
+				-- The compact popup lists the creatures fighting the target. The left panel has the target's chance to hit
+				-- every one of them, greyed out for those it isn't attacking / casting at. The right panel only has the
+				-- ones attacking it: a creature the target attacks without it fighting back leaves its row there empty.
 				entry = calculate({"", "", ""})
 				entry[attackIconEntryIndex] = false
 			else
