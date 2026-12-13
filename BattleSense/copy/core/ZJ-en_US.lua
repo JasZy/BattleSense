@@ -371,9 +371,15 @@ A spell whose area only affects the caster's enemies, or only its allies, lists 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowOnActionbar"] = "Show On The Action Bar"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowOnActionbar_Description"] = [[
-Hovering a spell on the action bar that needs no target, (it is cast on the caster), shows what it will do instead of Spell Info: on the caster, e.g. "Armor Class: 10 -> 6 (-4)" for Armor, or for a spell with an area around the caster, like Chant, a line per creature in the area. Spell Info's casting time and duration are shown below it.
+Hovering a spell on the action bar shows what it will do instead of Spell Info. A spell cast on the caster shows its effect on the caster, e.g. "Armor Class: 10 -> 6 (-4)" for Armor, or for a spell with an area around the caster, like Chant, a line per creature in the area, with its casting time and duration below. A spell aimed at a creature or the ground has no target yet: it shows its range, its damage and statuses at the caster's level, and its casting time, duration, caster level and saves.
 
 Works for quick spell slots, and for the spell and special ability lists the action bar shows after Cast Spell / Special Abilities.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowInBubbMenu"] = "Show In Bubb's Spell Menu"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowInBubbMenu_Description"] = [[
+Hovering a spell in Bubb's Spell Menu, (if it is installed), shows what it will do instead of Spell Info, the same as on the action bar.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowImmunities"] = "Show Immunities"
@@ -504,6 +510,7 @@ Opens the popup when hovering a spell in Bubb's Spell Menu, (if it is installed)
 
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Title"]              = "%s on %s"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Distance"]           = "Distance: %d (range %d, reach %d)"
+uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_Range"]              = "Range: %d"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_DistanceSight"]      = "Distance: %d (range %d, sight %d)"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_OutOfRange"]         = "%d out of range"
 uiStrings["ZJBattleSense_TRANSLATION_CastingInfo_MagicResistance"]    = "Magic resistance"

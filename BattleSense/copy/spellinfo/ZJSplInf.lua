@@ -353,48 +353,6 @@ function ZJSpellInfo_Private_FindHoveredQuickSpell()
 	return nil
 end
 
--- Bubb's Spell Menu, (bubb_spell_menu_extended): its spell buttons are instances of a template, each with the spell
--- in B3Spell_InstanceIDs[menu][template].instanceData[instanceId].spellData
-ZJSpellInfo_Private_BubbMenuName = "B3Spell_Menu"
-ZJSpellInfo_Private_BubbActionTemplate = "B3Spell_Menu_TEMPLATE_Action"
-
--- The instance data of Bubb's spell buttons, or nil if the mod isn't there
-function ZJSpellInfo_Private_GetBubbInstances()
-	if type(B3Spell_InstanceIDs) ~= "table" then return nil end
-	local menuEntry = B3Spell_InstanceIDs[ZJSpellInfo_Private_BubbMenuName]
-	local templateEntry = menuEntry and menuEntry[ZJSpellInfo_Private_BubbActionTemplate]
-	return templateEntry and templateEntry.instanceData or nil
-end
-
--- The spell of Bubb's Spell Menu under the cursor: its resref and the area of its button, (x, y, w, h), or nil
-function ZJSpellInfo_Private_FindHoveredBubbSpell()
-
-	if not Infinity_IsMenuOnStack(ZJSpellInfo_Private_BubbMenuName) then return nil end
-	local instances = ZJSpellInfo_Private_GetBubbInstances()
-	if instances == nil then return nil end
-
-	local menu = EEex_Menu_Find(ZJSpellInfo_Private_BubbMenuName)
-	if menu == nil then return nil end
-
-	local item = menu.items
-	while item do
-		if item.templateName:get() == ZJSpellInfo_Private_BubbActionTemplate then
-			local x, y, w, h = item:getArea()
-			if EEex_Menu_IsCursorWithinRect(x, y, w, h) then
-				-- An inline header, (a spell level's button), has no spell
-				local instance = instances[item.instanceId]
-				local spellData = instance and instance.enabled and instance.spellData
-				local resref = spellData and spellData.spellResref
-				if type(resref) ~= "string" or resref == "" then return nil end
-				return resref:upper(), { x, y, w, h }
-			end
-		end
-		item = item.next
-	end
-
-	return nil
-end
-
 -- The spell under the cursor, in a spellbook, a quick spell slot or Bubb's Spell Menu: its resref, the area to put the
 -- popup above, the action bar button's index for a quick spell, and whether it is the selected character's, (not that
 -- of the open spellbook), or nil
@@ -409,7 +367,7 @@ function ZJSpellInfo_Private_FindHoveredSpell()
 		if resref ~= nil then return resref, area, buttonIndex, true end
 	end
 	if ZJSpellInfo_Private_ShowInBubbMenu:get() ~= 0 then
-		resref, area = ZJSpellInfo_Private_FindHoveredBubbSpell()
+		resref, area = ZJSpellParty_FindHoveredBubbSpell()
 		if resref ~= nil then return resref, area, nil, true end
 	end
 	return nil
@@ -530,29 +488,6 @@ function ZJSpellInfo_Private_WrapSpellTooltip()
 	spellTooltip = ZJSpellInfo_Private_SpellTooltipWrapper
 end
 
--- Bubb's Spell Menu: its button's tooltip, (the spell's name), would sit under the popup too. And it can be modal, so
--- the popup is also updated by the menu itself, every frame while it is open.
-function ZJSpellInfo_Private_WrapBubbMenu()
-
-	local originalTooltip = B3Spell_Menu_TEMPLATE_Action_Tooltip
-	if type(originalTooltip) == "function" and originalTooltip ~= ZJSpellInfo_Private_BubbTooltipWrapper then
-		ZJSpellInfo_Private_BubbTooltipWrapper = function(...)
-			if ZJPopup_GetCursorPanel() == "Spell Info" then return "" end
-			return originalTooltip(...)
-		end
-		B3Spell_Menu_TEMPLATE_Action_Tooltip = ZJSpellInfo_Private_BubbTooltipWrapper
-	end
-
-	local originalTick = B3Spell_Menu_Tick
-	if type(originalTick) == "function" and originalTick ~= ZJSpellInfo_Private_BubbTickWrapper then
-		ZJSpellInfo_Private_BubbTickWrapper = function(...)
-			ZJPopup_Tick()
-			return originalTick(...)
-		end
-		B3Spell_Menu_Tick = ZJSpellInfo_Private_BubbTickWrapper
-	end
-end
-
 -- The spellbook screens are on top of the game world, like an item
 ZJPopup_AddPanel({
 	["name"]         = "Spell Info",
@@ -573,7 +508,7 @@ EEex_Menu_AddMainFileLoadedListener(function()
 	ZJSpellInfo_Private_SpellbookItems = nil
 	ZJSpellInfo_Private_SpellbookKey = nil
 	ZJSpellInfo_Private_WrapSpellTooltip()
-	ZJSpellInfo_Private_WrapBubbMenu()
+	ZJSpellParty_WrapBubbMenu()
 
 	-- The popup's ticker is opened when a game starts. Opening it again with the spellbooks makes sure it runs there,
 	-- should something have closed it.

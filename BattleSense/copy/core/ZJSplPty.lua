@@ -1181,6 +1181,54 @@ end
 --   Caster level 5: 3 missiles, 1D4+1 magic damage each
 --   Caster level 7: 4 missiles, 1D4+1 magic damage each
 --
+-- The dim lines of what the spell `resref` does at the lower caster levels `level` has passed, the abilities before the
+-- one cast at `level`, lowest first: "Caster level 1: 1D6 fire damage". A step is only listed when it does something
+-- else than the one before it, and than what it does now. Empty if there are none.
+function ZJSpellParty_Private_GetLowerStepLines(resref, level, sprite)
+
+	local lines = {}
+	local header = EEex_Resource_Demand(resref, "SPL")
+	if header == nil then return lines end
+	local currentAbility = header:getAbilityForLevel(math.max(level, 1))
+	if currentAbility == nil then return lines end
+	local currentAddress = EEex_UDToPtr(currentAbility)
+
+	local headerAddress = EEex_UDToPtr(header)
+	local abilitiesAddress = headerAddress + EEex_ReadU32(headerAddress + 0x64)
+	local abilityCount = EEex_ReadU16(headerAddress + 0x68)
+
+	local current = ZJSpellParty_Private_NewOutcome()
+	ZJSpellParty_Private_ReadSpellOutcome(resref, level, current, 1, sprite)
+	local currentText = table.concat(ZJSpellParty_Private_GetOutcomeEffectLines(current), ", ")
+
+	-- The abilities are in the order of their minimum level, (0x10)
+	local steps, previous = {}, nil
+	for abilityIndex = 0, abilityCount - 1 do
+		local abilityAddress = abilitiesAddress + 0x28 * abilityIndex
+		if abilityAddress == currentAddress then break end
+		local minLevel = math.max(EEex_ReadU16(abilityAddress + 0x10), 1)
+		local outcome = ZJSpellParty_Private_NewOutcome()
+		ZJSpellParty_Private_ReadSpellAbilityOutcome(headerAddress, abilityAddress, outcome, 1, minLevel, sprite)
+		local text = table.concat(ZJSpellParty_Private_GetOutcomeEffectLines(outcome), ", ")
+		if text ~= "" and text ~= previous then
+			table.insert(steps, { minLevel, text })
+			previous = text
+		end
+	end
+
+	-- The last step can read the same as now, (what changed isn't on these lines)
+	if #steps > 0 and steps[#steps][2] == currentText then table.remove(steps) end
+
+	-- The ones nearest the current level, when there are many
+	local first = math.max(#steps - ZJSpellParty_Private_MaxLevelSteps + 1, 1)
+	for i = first, #steps do
+		table.insert(lines, ZJSpellParty_DimColorStr..string.format(ZJSpellParty_Private_T("AtCasterLevel"),
+			steps[i][1], steps[i][2])..ZJSpellParty_ColorEndStr)
+	end
+
+	return lines
+end
+
 function ZJSpellParty_Private_GetLevelStepLines(resref, level, sprite)
 
 	local lines = {}
@@ -1330,10 +1378,96 @@ function ZJSpellParty_GetSpellEffectLines(resref, sprite)
 	ZJSpellParty_Private_ReadSpellOutcome(resref, level, outcome, 1, sprite)
 	local lines = ZJSpellParty_Private_GetOutcomeEffectLines(outcome, false)
 
+	local okLower, lowerLines = pcall(ZJSpellParty_Private_GetLowerStepLines, resref, level, sprite)
+	if not okLower then lowerLines = {} end
 	local okSteps, stepLines = pcall(ZJSpellParty_Private_GetLevelStepLines, resref, level, sprite)
-	if okSteps then
-		for _, line in ipairs(stepLines) do table.insert(lines, line) end
+	if not okSteps then stepLines = {} end
+
+	if #lowerLines > 0 or #stepLines > 0 then
+		-- Between the lower and higher levels, (dim), what it does now reads the same way: "Caster level 6: 4D6 fire
+		-- damage, ..."
+		local result = {}
+		for _, line in ipairs(lowerLines) do table.insert(result, line) end
+		if #lines > 0 then
+			table.insert(result, string.format(ZJSpellParty_Private_T("AtCasterLevel"), level, table.concat(lines, ", ")))
+		end
+		for _, line in ipairs(stepLines) do table.insert(result, line) end
+		lines = result
 	end
 
 	return lines
+end
+
+-----------------------
+-- Bubb's Spell Menu --
+-----------------------
+
+-- Bubb's Spell Menu, (bubb_spell_menu_extended): its spell buttons are instances of a template, each with the spell
+-- in B3Spell_InstanceIDs[menu][template].instanceData[instanceId].spellData
+ZJSpellParty_Private_BubbMenuName = "B3Spell_Menu"
+ZJSpellParty_Private_BubbActionTemplate = "B3Spell_Menu_TEMPLATE_Action"
+
+-- The panels that show over a spell of Bubb's Spell Menu, (their names, see ZJPopup_AddPanel()): the button's tooltip
+-- is hidden while one shows
+ZJSpellParty_Private_BubbPanels = { ["Spell Info"] = true, ["Casting Info"] = true }
+
+-- The instance data of Bubb's spell buttons, or nil if the mod isn't there
+function ZJSpellParty_Private_GetBubbInstances()
+	if type(B3Spell_InstanceIDs) ~= "table" then return nil end
+	local menuEntry = B3Spell_InstanceIDs[ZJSpellParty_Private_BubbMenuName]
+	local templateEntry = menuEntry and menuEntry[ZJSpellParty_Private_BubbActionTemplate]
+	return templateEntry and templateEntry.instanceData or nil
+end
+
+-- The spell of Bubb's Spell Menu under the cursor: its resref and the area of its button, ({ x, y, w, h }), or nil
+function ZJSpellParty_FindHoveredBubbSpell()
+
+	if not Infinity_IsMenuOnStack(ZJSpellParty_Private_BubbMenuName) then return nil end
+	local instances = ZJSpellParty_Private_GetBubbInstances()
+	if instances == nil then return nil end
+
+	local menu = EEex_Menu_Find(ZJSpellParty_Private_BubbMenuName)
+	if menu == nil then return nil end
+
+	local item = menu.items
+	while item do
+		if item.templateName:get() == ZJSpellParty_Private_BubbActionTemplate then
+			local x, y, w, h = item:getArea()
+			if EEex_Menu_IsCursorWithinRect(x, y, w, h) then
+				-- An inline header, (a spell level's button), has no spell
+				local instance = instances[item.instanceId]
+				local spellData = instance and instance.enabled and instance.spellData
+				local resref = spellData and spellData.spellResref
+				if type(resref) ~= "string" or resref == "" then return nil end
+				return resref:upper(), { x, y, w, h }
+			end
+		end
+		item = item.next
+	end
+
+	return nil
+end
+
+-- Bubb's Spell Menu: its button's tooltip, (the spell's name), would sit under the popup. And it can be modal, so the
+-- popup is also updated by the menu itself, every frame while it is open. Each module that shows over it calls this
+-- when the UI is loaded; it wraps Bubb's functions once.
+function ZJSpellParty_WrapBubbMenu()
+
+	local originalTooltip = B3Spell_Menu_TEMPLATE_Action_Tooltip
+	if type(originalTooltip) == "function" and originalTooltip ~= ZJSpellParty_Private_BubbTooltipWrapper then
+		ZJSpellParty_Private_BubbTooltipWrapper = function(...)
+			if ZJSpellParty_Private_BubbPanels[ZJPopup_GetCursorPanel()] then return "" end
+			return originalTooltip(...)
+		end
+		B3Spell_Menu_TEMPLATE_Action_Tooltip = ZJSpellParty_Private_BubbTooltipWrapper
+	end
+
+	local originalTick = B3Spell_Menu_Tick
+	if type(originalTick) == "function" and originalTick ~= ZJSpellParty_Private_BubbTickWrapper then
+		ZJSpellParty_Private_BubbTickWrapper = function(...)
+			ZJPopup_Tick()
+			return originalTick(...)
+		end
+		B3Spell_Menu_Tick = ZJSpellParty_Private_BubbTickWrapper
+	end
 end

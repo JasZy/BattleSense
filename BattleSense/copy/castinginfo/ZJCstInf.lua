@@ -110,6 +110,13 @@ ZJCastingInfo_Private_ShowOnActionbar = EEex_Options_Register("ZJCastingInfo_Sho
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Casting Info Module: Show On Action Bar" }),
 }))
 
+ZJCastingInfo_Private_ShowInBubbMenu = EEex_Options_Register("ZJCastingInfo_ShowInBubbMenu", EEex_Options_Option.new({
+	["default"]  = 1,
+	["type"]     = EEex_Options_ToggleType.new(),
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 1 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Casting Info Module: Show In Bubb's Spell Menu" }),
+}))
+
 ZJCastingInfo_Private_ShowImmunities = EEex_Options_Register("ZJCastingInfo_ShowImmunities", EEex_Options_Option.new({
 	["default"]  = 1,
 	["type"]     = EEex_Options_ToggleType.new(),
@@ -221,6 +228,12 @@ ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_CastingInfo_TabTitle", f
 			["optionID"]    = "ZJCastingInfo_ShowOnActionbar",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowOnActionbar",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowOnActionbar_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCastingInfo_ShowInBubbMenu",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowInBubbMenu",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowInBubbMenu_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
@@ -2046,23 +2059,33 @@ function ZJCastingInfo_Private_FindSpellByTooltip(sprite, text)
 	return best
 end
 
--- The action bar's button types of the quick spell slots, (EEex_Actionbar_ButtonType QUICK_SPELL_1 - 3)
-ZJCastingInfo_Private_QuickSpellButtonTypes = { [24] = true, [25] = true, [26] = true }
+-- The action bar's button types of the quick spell slots, (EEex_Actionbar_ButtonType QUICK_SPELL_1 - 3) => their index
+-- in m_quickSpells
+ZJCastingInfo_Private_QuickSpellButtonTypes = { [24] = 0, [25] = 1, [26] = 2 }
 
 -- The action bar's states, (EEex_Actionbar_GetState), that list spells as buttons: 102 = pick a quick spell, 103 = cast
 -- a spell, 106 = special abilities, 113 / 114 = the cast / pick lists of a cleric / mage
 ZJCastingInfo_Private_SpellListStates = { [102] = true, [103] = true, [106] = true, [113] = true, [114] = true }
 
--- The spell of action bar button `index` of `sprite`: a quick spell slot, or a button of a spell list, found by the name
--- in its tooltip. nil for any other button, (a quick item named like a spell, "Wand of Sleep", isn't taken for it).
+-- The spell of action bar button `index` of `sprite`: a quick spell slot's own, (also once it is cast for the day, which
+-- takes it out of the memorized spells), or for a button of a spell list, the one named in its tooltip. nil for any
+-- other button, (a quick item named like a spell, "Wand of Sleep", isn't taken for it).
 function ZJCastingInfo_Private_GetButtonSpell(sprite, index)
 
 	local buttonType = EEex_Actionbar_GetArray().m_buttonTypes:get(index)
-	if not ZJCastingInfo_Private_QuickSpellButtonTypes[buttonType]
-		and not ZJCastingInfo_Private_SpellListStates[EEex_Actionbar_GetState()]
-	then
-		return nil
+	local quickSpellIndex = ZJCastingInfo_Private_QuickSpellButtonTypes[buttonType]
+	if quickSpellIndex ~= nil then
+		-- Kept with the character's save data, (CGameSaveCharacter): an array of the buttons' data itself, (not of
+		-- pointers), which the bindings index with getReference()
+		local quickSpells = sprite.m_gameSaveData.m_quickSpells
+		local buttonData = quickSpells.getReference ~= nil and quickSpells:getReference(quickSpellIndex)
+			or quickSpells:get(quickSpellIndex)
+		local resref = buttonData.m_abilityId.m_res:get()
+		if resref == "" then return nil end
+		return resref:upper()
 	end
+
+	if not ZJCastingInfo_Private_SpellListStates[EEex_Actionbar_GetState()] then return nil end
 
 	-- Its tooltip, also while a popup hides it, (ZJPopup_HideActionbarTooltip())
 	local text = ZJPopup_GetActionbarTooltip(index)
@@ -2088,34 +2111,60 @@ function ZJCastingInfo_Private_FindHoveredButton()
 end
 
 
--- The text of the panel over an action bar button, (see ZJPopup_AddPanel()), and the button to put it above: what a
--- spell that needs no target, (its ability targets the caster), does when cast. A spell cast on the caster alone is
--- described in full on the caster, one with an area around the caster, (Chant), as a line per creature in the area.
--- nil for any other button, (Spell Info shows instead).
+-- The spell under the cursor that the selected character, `caster`, can cast: on the action bar, (index of its button),
+-- or in Bubb's Spell Menu. Returns its resref, the area of its button, ({ x, y, w, h }), and the action bar button's
+-- index, (nil in Bubb's Spell Menu), or nil
+function ZJCastingInfo_Private_FindHoveredSpell(caster)
+
+	if ZJCastingInfo_Private_ShowOnActionbar:get() ~= 0 then
+		local index, x, y, w, h = ZJCastingInfo_Private_FindHoveredButton()
+		if index ~= nil then
+			local resref = ZJCastingInfo_Private_GetButtonSpell(caster, index)
+			if resref ~= nil then return resref, { x, y, w, h }, index end
+			return nil
+		end
+	end
+
+	if ZJCastingInfo_Private_ShowInBubbMenu:get() ~= 0 then
+		local resref, area = ZJSpellParty_FindHoveredBubbSpell()
+		if resref ~= nil then return resref, area, nil end
+	end
+
+	return nil
+end
+
+-- The text of the panel over a spell of the action bar or Bubb's Spell Menu, (see ZJPopup_AddPanel()), and the button
+-- to put it above: what the spell does when cast. A spell cast on the caster alone is described in full on the caster,
+-- one with an area around the caster, (Chant), as a line per creature in the area. A spell aimed elsewhere has no target
+-- yet: its range, what it does at the caster's level, and its casting time, duration, caster level and saves. nil for
+-- any other button.
 function ZJCastingInfo_Private_GetHoverText()
 
-	if not ZJCastingInfo_Private_Enabled or ZJCastingInfo_Private_ShowOnActionbar:get() == 0 then return nil end
+	if not ZJCastingInfo_Private_Enabled then return nil end
 	if e:GetActiveEngine() ~= worldScreen then return nil end
 	if ZJCastingInfo_Private_IsAimingAbility() then return nil end
-
-	local index, x, y, w, h = ZJCastingInfo_Private_FindHoveredButton()
-	if index == nil then return nil end
 
 	local caster = EEex_Sprite_GetSelected()
 	if not EEex_GameObject_IsSprite(caster) then return nil end
 
-	local resref = ZJCastingInfo_Private_GetButtonSpell(caster, index)
+	local resref, buttonArea, index = ZJCastingInfo_Private_FindHoveredSpell(caster)
 	if resref == nil then return nil end
+
+	-- The button's own tooltip, (the spell's name), would sit under the popup. Bubb's Spell Menu's is hidden by
+	-- ZJSpellParty_WrapBubbMenu().
+	if index ~= nil then ZJPopup_HideActionbarTooltip(index) end
 
 	local effects = {}
 	local spellHeader, abilityAddress = ZJCastingInfo_Private_ReadSpell(resref, caster, effects, 0)
 	if spellHeader == nil then return nil end
 
-	-- Only a spell that needs no target, (an ability that targets the caster)
-	if not ZJCastingInfo_Private_SelfTargets[EEex_ReadU8(abilityAddress + 0x0C)] then return nil end
-
 	local name = ZJCastingInfo_Private_GetSourceName(resref)
 	if name == "" then name = resref end
+
+	-- A spell aimed at a creature or the ground
+	if not ZJCastingInfo_Private_SelfTargets[EEex_ReadU8(abilityAddress + 0x0C)] then
+		return ZJCastingInfo_Private_BuildTargetedHoverText(caster, resref, name, abilityAddress), { ["above"] = buttonArea }
+	end
 
 	local lines
 	local area = ZJArea_ReadAbilityArea(EEex_UDToPtr(spellHeader), abilityAddress, EEex_ReadU16(abilityAddress + 0x26))
@@ -2144,12 +2193,35 @@ function ZJCastingInfo_Private_GetHoverText()
 		for _, line in ipairs(castingLines) do table.insert(lines, line) end
 	end
 
-	-- The button's own tooltip, (the spell's name), would sit under the popup
-	ZJPopup_HideActionbarTooltip(index)
-	return table.concat(lines, "\n"), { ["above"] = { x, y, w, h } }
+	return table.concat(lines, "\n"), { ["above"] = buttonArea }
 end
 
--- Over an action bar button, before Spell Info, (6): a spell that needs no target shows what it does instead
+-- The hover text of a spell `caster` aims at a creature or the ground, (its ability at `abilityAddress`). With no target
+-- yet: its range, the damage and statuses it gives at the caster's level, (Spell Info's), and its casting time,
+-- duration, caster level and saves.
+function ZJCastingInfo_Private_BuildTargetedHoverText(caster, resref, name, abilityAddress)
+
+	local lines = { name }
+
+	local range = EEex_ReadU16(abilityAddress + 0x0E)
+	if range > 0 then table.insert(lines, string.format(ZJCastingInfo_Private_T("Range"), range)) end
+
+	local okEffects, effectLines = pcall(ZJSpellParty_GetSpellEffectLines, resref, caster)
+	if okEffects and #effectLines > 0 then
+		table.insert(lines, "")
+		for _, line in ipairs(effectLines) do table.insert(lines, line) end
+	end
+
+	local okCaster, casterLine = pcall(ZJSpellParty_GetCasterLine, caster, resref)
+	if okCaster and casterLine ~= nil then
+		table.insert(lines, "")
+		table.insert(lines, casterLine)
+	end
+
+	return table.concat(lines, "\n")
+end
+
+-- Over an action bar button, before Spell Info, (6): a spell shows what it does instead
 ZJPopup_AddPanel({
 	["name"]         = "Casting Info",
 	["priority"]     = 5.5,
@@ -2236,4 +2308,5 @@ ZJArea_AddAreaProvider({
 EEex_Menu_AddMainFileLoadedListener(function()
 	-- The UI was (re)loaded, its items are new
 	ZJCastingInfo_Private_ActionbarButtons = nil
+	ZJSpellParty_WrapBubbMenu()
 end)
