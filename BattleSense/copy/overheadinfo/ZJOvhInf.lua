@@ -8,7 +8,8 @@
 |                                                                                                  |
 |   Floating text: the hit points a creature loses rise from above its head, in the color of a    |
 |   weapon hit's damage type, (critical hits bigger and red), "Miss" and "Ineffective" for attacks |
-|   that don't hurt it, and "Death" for a killing blow, (hit points stop at 0).                    |
+|   that don't hurt it, and "Death" for a killing blow, (hit points stop at 0). A status a        |
+|   creature gets, (a portrait icon it didn't show at the last look), floats its name.             |
 |                                                                                                  |
 |     * Damage is the hit points lost between two looks, (ZJOverheadInfo_Private_CheckHitPoints()):  |
 |       EEex's hooks around each damage effect only run while its own spell concentration check is |
@@ -65,6 +66,7 @@ ZJOverheadInfo_Private_ShowNames       = registerToggle("ShowNames",       "Show
 ZJOverheadInfo_Private_ShowDamage      = registerToggle("ShowDamage",      "Show Damage",       1)
 ZJOverheadInfo_Private_ShowMisses      = registerToggle("ShowMisses",      "Show Misses",       1)
 ZJOverheadInfo_Private_ShowIneffective = registerToggle("ShowIneffective", "Show Ineffective",  1)
+ZJOverheadInfo_Private_ShowStatuses    = registerToggle("ShowStatuses",    "Show Statuses",     1)
 
 ZJOverheadInfo_Private_IconSize    = registerNumber("IconSize",    "Icon Size",         28, 8, 99)
 ZJOverheadInfo_Private_FontPoint   = registerNumber("FontPoint",   "Font Point",        10, 1, 99)
@@ -107,6 +109,7 @@ ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_OverheadInfo_TabTitle", 
 		toggleEntry("ShowDamage"),
 		toggleEntry("ShowMisses"),
 		toggleEntry("ShowIneffective"),
+		toggleEntry("ShowStatuses"),
 		numberEntry("DamagePoint"),
 	},
 } end)
@@ -184,7 +187,12 @@ ZJOverheadInfo_Private_FloatColors = {
 	["miss"]        = "B4B4B4",
 	["ineffective"] = "E6C896",
 	["death"]       = "D22828",
+	["status"]      = "FFA0D2",
 }
+
+-- A new status's name starts this many lines above the head, (above the damage), and the ones after it a line higher
+-- each
+ZJOverheadInfo_Private_StatusFirstRow = 1
 
 -- op12 damage type, (the upper half of its param2) => its color of ZJOverheadInfo_Private_FloatColors
 ZJOverheadInfo_Private_DamageTypes = {
@@ -231,6 +239,12 @@ ZJOverheadInfo_Private_HitPoints = {}
 -- [target id] = array of { colorName, critical, tick = clock tick of the hit }, oldest first
 ZJOverheadInfo_Private_WeaponTags = {}
 
+-- [creature id] = its portrait icons at the last look, [icon] = true
+ZJOverheadInfo_Private_Statuses = {}
+
+-- [portrait icon] = its name, (STATDESC.2DA), or false if it has none
+ZJOverheadInfo_Private_StatusNames = {}
+
 -- [attacker id] = clock tick of its last hit, (for the misses)
 ZJOverheadInfo_Private_LastHit = {}
 
@@ -265,6 +279,7 @@ function ZJOverheadInfo_Private_Reset()
 	ZJOverheadInfo_Private_Seen = {}
 	ZJOverheadInfo_Private_HitPoints = {}
 	ZJOverheadInfo_Private_WeaponTags = {}
+	ZJOverheadInfo_Private_Statuses = {}
 	ZJOverheadInfo_Private_LastHit = {}
 	ZJOverheadInfo_Private_AttackStates = {}
 	ZJOverheadInfo_Private_PendingRolls = {}
@@ -491,7 +506,8 @@ end
 
 -- Shows `text` rising from above the head of `sprite`, in color `colorName` of ZJOverheadInfo_Private_FloatColors, at
 -- font point `point`. Called from the engine's hooks too, so it only records it: the labels are placed every frame.
-function ZJOverheadInfo_Private_AddFloat(sprite, text, colorName, point)
+-- A `stacked` text, (a status name, wider than a number), goes above the others instead of beside them.
+function ZJOverheadInfo_Private_AddFloat(sprite, text, colorName, point, stacked)
 
 	-- Only the creatures of the area on screen, (the last look found them in its lists)
 	local id = sprite.m_id
@@ -500,7 +516,7 @@ function ZJOverheadInfo_Private_AddFloat(sprite, text, colorName, point)
 	local now = Infinity_GetClockTicks()
 	local x, y = ZJOverheadInfo_Private_GetHeadWorldPoint(sprite)
 
-	-- Texts that start close together over the same creature are put side by side
+	-- Texts that start close together over the same creature are put side by side, stacked texts one above the other
 	local recent = 0
 	local slot, oldestSlot, oldestStart = nil, nil, math.huge
 	for i = 1, ZJOverheadInfo_Private_MaxFloats do
@@ -508,7 +524,9 @@ function ZJOverheadInfo_Private_AddFloat(sprite, text, colorName, point)
 		if float == nil then
 			if slot == nil then slot = i end
 		else
-			if float.id == id and now - float.start < ZJOverheadInfo_Private_FloatStaggerWindow then
+			if float.id == id and (float.row ~= nil) == (stacked == true)
+				and now - float.start < ZJOverheadInfo_Private_FloatStaggerWindow
+			then
 				recent = recent + 1
 			end
 			if float.start < oldestStart then oldestSlot, oldestStart = i, float.start end
@@ -525,7 +543,8 @@ function ZJOverheadInfo_Private_AddFloat(sprite, text, colorName, point)
 		["color"]  = ZJOverheadInfo_Private_FloatColors[colorName] or "FFFFFF",
 		["point"]  = point,
 		["start"]  = now,
-		["offset"] = stagger[recent % #stagger + 1],
+		["offset"] = stacked and 0 or stagger[recent % #stagger + 1],
+		["row"]    = stacked and ZJOverheadInfo_Private_StatusFirstRow + recent or nil,
 	}
 end
 
@@ -567,7 +586,7 @@ function ZJOverheadInfo_Private_UpdateFloats(texts, shadows, now)
 				local spaceW = w - ZJOverheadInfo_Private_MeasureText(float.text, float.point)
 				local x, y = EEex_Menu_TranslateXYFromGame(float.x, float.y)
 				local left = math.floor(x - w / 2 - spaceW / 2 + float.offset) - 2
-				local top = math.floor(y - h - rise)
+				local top = math.floor(y - h * (1 + (float.row or 0)) - rise)
 
 				-- Far wider and higher than measured, (the text is centered in it): a label a pixel too narrow wraps the
 				-- text after its space, and the second line is cut off
@@ -649,6 +668,55 @@ function ZJOverheadInfo_Private_OnWeaponBlocked(sprite, targetSprite)
 	if ZJOverheadInfo_Private_ShowIneffective:get() ~= 1 then return end
 	ZJOverheadInfo_Private_AddFloat(targetSprite, ZJOverheadInfo_Private_T("Ineffective"), "ineffective",
 		ZJOverheadInfo_Private_DamagePoint:get())
+end
+
+--------------
+-- Statuses --
+--------------
+
+-- The portrait icons `sprite` shows, [icon] = true: a CPtrList of pointers to the icons, each starting with the
+-- icon's number, (as ZJCreInf.lua reads them)
+function ZJOverheadInfo_Private_ReadPortraitIcons(sprite)
+	local icons = {}
+	EEex_Utility_IterateCPtrList(sprite.m_portraitIcons, function(data)
+		local ptr = type(data) == "number" and data or EEex_UDToPtr(data)
+		if ptr ~= nil and ptr ~= 0 then icons[EEex_Read32(ptr)] = true end
+	end)
+	return icons
+end
+
+-- The name of portrait icon `icon`, (STATDESC.2DA), or false if it has none
+function ZJOverheadInfo_Private_GetStatusName(icon)
+	local name = ZJOverheadInfo_Private_StatusNames[icon]
+	if name ~= nil then return name end
+	name = false
+	local strref = tonumber(EEex_Resource_Load2DA("STATDESC"):getAtPoint(0, icon))
+	if strref ~= nil and strref >= 0 then
+		local text = Infinity_FetchString(strref)
+		if text ~= nil and text ~= "" then name = text end
+	end
+	ZJOverheadInfo_Private_StatusNames[icon] = name
+	return name
+end
+
+-- Shows the name of each status `sprite` got since the last look, (a portrait icon it didn't show then)
+function ZJOverheadInfo_Private_CheckStatuses(sprite)
+
+	local id = sprite.m_id
+	local icons = ZJOverheadInfo_Private_ReadPortraitIcons(sprite)
+	local previous = ZJOverheadInfo_Private_Statuses[id]
+	ZJOverheadInfo_Private_Statuses[id] = icons
+
+	-- The first look only notes what the creature already has
+	if previous == nil then return end
+
+	local point = ZJOverheadInfo_Private_DamagePoint:get()
+	for icon in pairs(icons) do
+		if not previous[icon] then
+			local name = ZJOverheadInfo_Private_GetStatusName(icon)
+			if name then ZJOverheadInfo_Private_AddFloat(sprite, name, "status", point, true) end
+		end
+	end
 end
 
 ------------
@@ -756,13 +824,15 @@ function ZJOverheadInfo_Private_Scan(area, now)
 	ZJOverheadInfo_Private_Seen = seen
 	local showIcons = ZJOverheadInfo_Private_ShowCastIcons:get() == 1
 	local showMisses = ZJOverheadInfo_Private_ShowMisses:get() == 1
+	local showStatuses = ZJOverheadInfo_Private_ShowStatuses:get() == 1
 
 	local checkSprite = function(sprite)
 		ZJOverheadInfo_Private_CheckHitPoints(sprite, now)
-		-- The dead don't swing or cast
+		-- The dead don't swing, cast or get statuses
 		if not EEex_GameObject_IsSprite(sprite) then return end
 		-- The attacker of a miss doesn't have to be seen, its target does, (ZJOverheadInfo_Private_AddFloat())
 		if showMisses then ZJOverheadInfo_Private_CheckRolls(sprite, now) end
+		if showStatuses then ZJOverheadInfo_Private_CheckStatuses(sprite) end
 		if showIcons and #casters < ZJOverheadInfo_Private_MaxIcons and ZJOverheadInfo_Private_IsShownFor(sprite) then
 			local bam, name = ZJOverheadInfo_Private_GetCastIcon(sprite)
 			if bam ~= nil then
@@ -796,6 +866,10 @@ function ZJOverheadInfo_Private_Scan(area, now)
 	end
 	for id in pairs(ZJOverheadInfo_Private_LastHit) do
 		if not seen[id] then ZJOverheadInfo_Private_LastHit[id] = nil end
+	end
+	-- Turned back on, or back in the area, a creature's statuses are noted again before new ones show
+	for id in pairs(ZJOverheadInfo_Private_Statuses) do
+		if not seen[id] or not showStatuses then ZJOverheadInfo_Private_Statuses[id] = nil end
 	end
 	for id, entry in pairs(ZJOverheadInfo_Private_HitPoints) do
 		if not seen[id] and now - entry.tick > ZJOverheadInfo_Private_HitPointsMemory then

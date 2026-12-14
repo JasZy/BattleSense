@@ -1659,6 +1659,14 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowIneffective_Descri
 "Ineffective" rises from above a creature when a weapon hits it that can't hurt it, (it needs a better enchantment, or the creature is immune to that kind of weapon).
 ]]
 
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowStatuses"] = "Show Statuses"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowStatuses_Description"] = [[
+A status a creature gets, (held, slowed, poisoned, hasted, blessed, ...), floats its name in pink above its head, above the damage. Several at once stack upwards.
+
+These are the statuses that show a portrait icon.
+]]
+
 uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_DamagePoint"] = "Damage Font Point"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_DamagePoint_Description"] = [[

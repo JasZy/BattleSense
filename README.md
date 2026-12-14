@@ -49,7 +49,7 @@ All settings are in the game under **Options > EEex Options**, in the **Battle S
 | [Lock Info](#lock-info) | Lock and trap difficulty, and each character's chance to pick, force or disarm |
 | [Thieving Info](#thieving-info) | The chance of each thieving skill before you use it |
 | [Turn Undead Info](#turn-undead-info) | Who in the party turns undead best, and what it does to the undead in reach |
-| [Overhead Info](#overhead-info) | The spell or item a creature is casting above its head, and floating damage and miss texts |
+| [Overhead Info](#overhead-info) | The spell or item a creature is casting above its head, and floating damage, miss and status texts |
 
 ### Creature Info
 
@@ -260,6 +260,7 @@ Shows what is happening in a fight above the creatures' heads, without a popup:
 - **Miss**: an attack roll that doesn't hit
 - **Ineffective**: a weapon hit the creature is immune to
 - **Death**: a killing blow
+- **Statuses**: the name of a status a creature gets, such as Held, Slowed or Hasted, in pink above the damage. Several at once stack upwards.
 
 Damage that lands at the same moment, such as a weapon and its fire damage, shows as one number. A killing blow shows "Death" instead of a number, because the game stops counting hit points at 0.
 
