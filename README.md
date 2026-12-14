@@ -49,6 +49,7 @@ All settings are in the game under **Options > EEex Options**, in the **Battle S
 | [Lock Info](#lock-info) | Lock and trap difficulty, and each character's chance to pick, force or disarm |
 | [Thieving Info](#thieving-info) | The chance of each thieving skill before you use it |
 | [Turn Undead Info](#turn-undead-info) | Who in the party turns undead best, and what it does to the undead in reach |
+| [Overhead Info](#overhead-info) | The spell or item a creature is casting above its head, and floating damage and miss texts |
 
 ### Creature Info
 
@@ -250,11 +251,26 @@ Hover the Turn Undead button of a cleric or paladin. The popup lists who in the 
 
 The ground turn undead covers, half the character's sight, is drawn around the character. The popup and the area can each be switched off.
 
+### Overhead Info
+
+Shows what is happening in a fight above the creatures' heads, without a popup:
+
+- **Cast icons**: a creature that starts casting a spell or using an item shows its icon above its head until the spell is released, with the spell's or item's name beside it. A creature still walking into range doesn't show it yet.
+- **Damage**: the hit points a creature loses rise from above its head and fade out. A weapon hit is in the color of its damage type: white for crushing, piercing and slashing, orange for fire, blue for cold, yellow for electricity, green for acid and poison, purple for magic. A critical hit is bigger and red. Damage from spells and other effects is pale gold.
+- **Miss**: an attack roll that doesn't hit
+- **Ineffective**: a weapon hit the creature is immune to
+- **Death**: a killing blow
+
+Damage that lands at the same moment, such as a weapon and its fire damage, shows as one number. A killing blow shows "Death" instead of a number, because the game stops counting hit points at 0.
+
+Each part can be switched off, and so can the texts over the party and its allies, or over enemies and neutrals. The icon size and the font sizes of the names and the floating texts can be changed. Creatures the party can't see show nothing, and neither do invisible enemies.
+
 ## Good to know
 
 - **EEex's own modules are switched off.** Creature Info, Timer and Container Info replace EEex's Attack Info, Timer and Empty Container modules. Battle Sense turns those off so nothing is drawn twice. If you uninstall Battle Sense, turn them back on under Options > EEex Options > Modules.
 - **Battle Sense has its own settings.** Settings you changed for EEex's Attack Info or Timer module are not carried over.
 - **The Combat Log component changes save games.** To see why a spell did nothing, it adds a hidden effect to every creature, and that effect is saved with the creature. Keep the component installed for saves made with it.
+- **Overhead Info and other overlays.** If another mod or tool also draws cast icons or floating damage over creatures, switch off one of them, or everything shows twice.
 - **Errors show in the combat log.** A line that starts with `[Battle Sense]` is an error. Please report it, with a screenshot if you can.
 
 ## Compatibility
@@ -264,6 +280,7 @@ Battle Sense only adds files with the `ZJ` prefix to the override folder. It doe
 ## Credits
 
 - [Bubb](https://github.com/Bubb13), for EEex, and for the Attack Info and Timer modules that the Creature Info and Timer components started from
+- BG2 Radar Overlay, for the idea of the cast icons and floating combat texts that Overhead Info shows
 - JasZy, for Battle Sense
 
 ## For developers

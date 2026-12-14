@@ -30,6 +30,7 @@ ZJBattleSense_Modules = {
 	["ZJCstInf"] = false,
 	["ZJItmInf"] = false,
 	["ZJLckInf"] = false,
+	["ZJOvhInf"] = false,
 	["ZJPrfInf"] = false,
 	["ZJSplInf"] = false,
 	["ZJThfInf"] = false,
@@ -38,7 +39,7 @@ ZJBattleSense_Modules = {
 }
 
 -- The order the modules are started in
-ZJBattleSense_Private_ModuleOrder = { "ZJAblInf", "ZJCmbLog", "ZJCntCol", "ZJCreInf", "ZJCstInf", "ZJItmInf", "ZJLckInf", "ZJPrfInf", "ZJSplInf", "ZJThfInf", "ZJTimer", "ZJTrnInf" }
+ZJBattleSense_Private_ModuleOrder = { "ZJAblInf", "ZJCmbLog", "ZJCntCol", "ZJCreInf", "ZJCstInf", "ZJItmInf", "ZJLckInf", "ZJOvhInf", "ZJPrfInf", "ZJSplInf", "ZJThfInf", "ZJTimer", "ZJTrnInf" }
 
 -- Four of the modules are extended versions of a module that ships with EEex, (the Combat Log one only with the EEex
 -- fork Battle Sense started in). Running both versions at once would draw / print everything twice, so the EEex
@@ -163,6 +164,7 @@ ZJBattleSense_Private_ModuleToggles = {
 	["ZJCstInf"] = { ["optionID"] = "ZJCastingInfo_Enable",     ["key"] = "Casting Info",     ["name"] = "CastingInfo",     ["openOn"] = "Spell Info Module: Open On"       },
 	["ZJItmInf"] = { ["optionID"] = "ZJItemInfo_Enable",        ["key"] = "Item Info",        ["name"] = "ItemInfo",        ["openOn"] = "Item Info Module: Open On"        },
 	["ZJLckInf"] = { ["optionID"] = "ZJLockInfo_Enable",        ["key"] = "Lock Info",        ["name"] = "LockInfo",        ["openOn"] = "Lock Info Module: Open On"        },
+	["ZJOvhInf"] = { ["optionID"] = "ZJOverheadInfo_Enable",    ["key"] = "Overhead Info",    ["name"] = "OverheadInfo"                                                     },
 	["ZJPrfInf"] = { ["optionID"] = "ZJProficiencyInfo_Enable", ["key"] = "Proficiency Info", ["name"] = "ProficiencyInfo", ["openOn"] = "Proficiency Info Module: Open On" },
 	["ZJSplInf"] = { ["optionID"] = "ZJSpellInfo_Enable",       ["key"] = "Spell Info",       ["name"] = "SpellInfo",       ["openOn"] = "Spell Info Module: Open On"       },
 	["ZJThfInf"] = { ["optionID"] = "ZJThievingInfo_Enable",    ["key"] = "Thieving Info",    ["name"] = "ThievingInfo",    ["popup"]  = true                               },
@@ -240,7 +242,8 @@ end
 -- Every module's on / off switch is in one "Modules" tab, like EEex's "Modules" tab, instead of in the module's own
 -- tab. Only the modules that are installed are listed. If a module with a popup is installed, the
 -- "Popup Key" and "Show popups automatically", shared by all of them, come first. The "Good Color" and "Bad Color",
--- shared by every module, come next.
+-- shared by every module, come next. There are too many entries for one column: they are split over two, (EEex lays
+-- each group of the display entries out as a column of its own), the second as long as the first or one shorter.
 function ZJBattleSense_Private_InstalledModuleToggles()
 	local toggles = {}
 	for _, moduleFile in ipairs(ZJBattleSense_Private_ModuleOrder) do
@@ -271,6 +274,12 @@ if #ZJBattleSense_Private_InstalledModuleToggles() > 0 then
 				["widget"]      = EEex_Options_ToggleWidget.new(),
 			}))
 		end
-		return { entries }
+		local firstColumn = {}
+		local secondColumn = {}
+		local firstColumnLength = math.ceil(#entries / 2)
+		for i, entry in ipairs(entries) do
+			table.insert(i <= firstColumnLength and firstColumn or secondColumn, entry)
+		end
+		return { firstColumn, secondColumn }
 	end)
 end

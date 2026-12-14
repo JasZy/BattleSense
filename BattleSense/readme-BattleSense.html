@@ -59,6 +59,7 @@
 <tr><td><a href="#lock-info">Lock Info</a></td><td>Lock and trap difficulty, and each character's chance to pick, force or disarm</td></tr>
 <tr><td><a href="#thieving-info">Thieving Info</a></td><td>The chance of each thieving skill before you use it</td></tr>
 <tr><td><a href="#turn-undead-info">Turn Undead Info</a></td><td>Who in the party turns undead best, and what it does to the undead in reach</td></tr>
+<tr><td><a href="#overhead-info">Overhead Info</a></td><td>The spell or item a creature is casting above its head, and floating damage and miss texts</td></tr>
 </table>
 <h3 id="creature-info">Creature Info</h3>
 <p>Hover an enemy, or a neutral creature with the attack cursor. The popup shows the creature's THAC0 and damage at the top left, its armor class, mirror images, stoneskins and the spells affecting it at the top right. Below that is a row for each selected character:</p>
@@ -72,6 +73,8 @@
 <p>The left column is the other direction: the creature's THAC0 and damage, and the roll it needs to hit each of your characters.</p>
 <p>The ground the creature's weapon reaches is shaded. A ranged attack gets a to-hit penalty for distance (−8 up close, none up to 32 squares, −2 up to 64, −5 beyond), so its reach is shaded in bands: the bigger the penalty, the closer to the Good Color on an enemy, and to the Bad Color on your own side.</p>
 <p>The top also lists the creature's lasting conditions and resistances from items and innate abilities, with where they come from: <code>Free Action: Ring of Free Action</code>.</p>
+<p>An enemy or neutral caster also lists the wizard and priest spells it has memorized and not cast yet, most likely first, (a best guess from the order of its AI scripts), with how many of each (<code>Magic Missile x2</code>). Spells its scripts never cast come last, dimmed.</p>
+<p>Below them, on an enemy or neutral, are the items it carries and can still use: potions, wands, scrolls and the abilities of its equipment, with how many there are or the charges left (<code>Potion of Healing x2</code>, <code>Wand of Fire (9 charges)</code>). An unidentified item shows its unidentified name.</p>
 <p>Hovering a party member or ally opens a compact popup that lists who they are fighting. Outside a fight it shows the character on their own: weapon damage, timers, and the spells on them with the time left.</p>
 <p><img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/creature-info-resistances.jpg" alt="Creature Info on a skeleton"></p>
 <p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/general-overview-in-combat.jpg">in a fight</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/creature-info-mirror-images-and-spells.jpg">mirror images and casting</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/creature-info-weapon-immunity.jpg">immune to a weapon</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/creature-info-ranged-penalty-bands.jpg">ranged penalty bands</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/attack-info-mulahey.jpg">a creature under a spell</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/creature-info-settings.jpg">settings</a></p>
@@ -93,7 +96,7 @@
 <p>Extra lines in the combat log that explain what the game leaves out:</p>
 <ul>
 <li>Spells and conditions ending: <code>Edwin- Mirror Image wore off</code>, <code>Viconia- Haste ended</code></li>
-<li>Failed saving throws: <code>Gnoll- Failed save vs. Spell against Sleep</code></li>
+<li>Failed saving throws, with the roll that was made and the roll that was needed: <code>Gnoll- Failed save vs. Spell against Sleep (rolled 7, needed 12+)</code></li>
 <li>Why a spell did nothing: <code>Werewolf- Unaffected by Sleep: level 7 is above the limit of 4</code></li>
 <li>Why a weapon is ineffective: <code>Montaron- Arrow is ineffective against Werewolf: it requires a magical weapon</code></li>
 <li>How picking a pocket, stealing from a store or setting a snare went, and the chance it had: <code>Grabbyhands- Stole Lynx Eye Gem from Phlydia (81% chance)</code></li>
@@ -116,7 +119,7 @@
 <h3 id="casting-info">Casting Info</h3>
 <p>Pick a spell, wand, scroll or throwable potion, then hover the creature you want to target. Before you click, the popup shows:</p>
 <ul>
-<li>The distance to the creature, the spell's range, and how far out of range it is</li>
+<li>The distance to the creature, the spell's range, its reach (the range plus the size of caster and creature: <code>Distance: 6 (range 5, reach 7)</code>), and how far out of reach it is</li>
 <li>The creature's magic resistance, or that the spell ignores it</li>
 <li>The saving throw it gets, and the roll it needs to save</li>
 <li>The damage per element, with the creature's resistance to each</li>
@@ -128,12 +131,12 @@
 <li>Haste and Slow, with the attacks per round they give, regeneration with the hit points it adds over its duration, and whether Raise Dead can raise the creature</li>
 <li>Why it would be unaffected: an immunity, the spell's own exclusions (Command doesn't affect elves), or a level limit</li>
 </ul>
-<p>The area the spell will hit is drawn on the ground, including cones.</p>
-<p>Hovering a spell on the action bar, in <a href="https://github.com/Bubb13/Bubbs-Spell-Menu-Extended">Bubb's Spell Menu</a>, or among the memorized spells of the wizard or priest spellbook shows what it does instead of Spell Info: a spell cast on yourself says what it does to you, <code>Armor Class: 10 -&gt; 6 (-4)</code> for Armor, and a spell aimed elsewhere shows its range, damage and saves at your caster level.</p>
+<p>The area the spell will hit is drawn on the ground, including cones. For a spell with an area, like Sleep or Fireball, the popup also lists every creature in it with one short line each, nearest first: <code>Gnoll: Unaffected by sleep: level 5 is above the limit of 4</code>. A spell whose area only affects enemies, or only allies, lists only those.</p>
+<p>Hovering a spell on the action bar shows the same instead of Spell Info, with its casting time and duration: Chant lists the creatures around the priest, and a spell cast on yourself says what it does to you, <code>Armor Class: 10 -&gt; 6 (-4)</code> for Armor. A spell aimed at a creature or the ground shows its range, its damage and statuses at your caster level, and your saves. The same goes for a spell in <a href="https://github.com/Bubb13/Bubbs-Spell-Menu-Extended">Bubb's Spell Menu</a>, and for a memorized spell in the wizard or priest spellbook, cast by the character whose spellbook is open.</p>
 <p><img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-immune.jpg" alt="Casting Info: a skeleton immune to Sleep"></p>
 <p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-level-limit.jpg">level limit</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-race-excluded-and-magic-resistance.jpg">race exclusion and magic resistance</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-out-of-range.jpg">out of range</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-settings.jpg">settings</a></p>
 <h3 id="spell-info">Spell Info</h3>
-<p>Hover a spell in the wizard or priest spellbook, in a quick spell slot of the action bar, or in <a href="https://github.com/Bubb13/Bubbs-Spell-Menu-Extended">Bubb's Spell Menu</a>. The popup shows:</p>
+<p>Hover a spell in the wizard or priest spellbook, in a quick spell slot of the action bar or the spell list it shows after Cast Spell, or in <a href="https://github.com/Bubb13/Bubbs-Spell-Menu-Extended">Bubb's Spell Menu</a>. The popup shows:</p>
 <ul>
 <li>Its school, green when it is the character's specialist school</li>
 <li>Its casting time, and its duration at the character's caster level: <code>Duration 8 rounds</code></li>
@@ -144,11 +147,11 @@
 <p><img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/spell-info-spellbook-specialist-school.jpg" alt="Spell Info in the spellbook"></p>
 <p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/spell-info-spellbook-save-penalty.jpg">quick spell slot, save penalty</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/spell-info-bubbs-spell-menu.jpg">Bubb's Spell Menu</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/spell-info-settings.jpg">settings</a></p>
 <h3 id="ability-info">Ability Info</h3>
-<p>On the abilities screen of character creation, hover an ability to see what the current score gives a character of that class:</p>
+<p>On the abilities screen of character creation, hover an ability to see what the current score gives a character of that class and race:</p>
 <ul>
 <li><strong>Strength</strong>: to-hit and damage bonus, weight allowance, bend bars / lift gates</li>
 <li><strong>Dexterity</strong>: armor class, missile to-hit bonus, thieving skills</li>
-<li><strong>Constitution</strong>: hit points per level, hours before fatigue</li>
+<li><strong>Constitution</strong>: hit points per level, hours before fatigue, saving throw bonus (dwarves, halflings and gnomes)</li>
 <li><strong>Intelligence</strong>: chance to learn spells, spells per level (wizards and bards), lore</li>
 <li><strong>Wisdom</strong>: bonus priest spells (priests, paladins and rangers), lore</li>
 <li><strong>Charisma</strong>: store prices</li>
@@ -176,14 +179,14 @@
 <p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/container-info-settings.jpg">settings</a></p>
 <h3 id="lock-info">Lock Info</h3>
 <p>Hover a locked container or door to see its lock difficulty and each selected character's chance to pick it (with Open Locks) or force it (with their Strength). Each chance is followed by the character's skill, so you can see how far off they are: <code>Montaron: pick 40% (25 + d10)</code>.</p>
-<p>A trap you have found, on a container, a door or the floor, shows its difficulty and the chance to disarm it. Traps you haven't found are never mentioned.</p>
-<p>The pick chance, the force chance, the traps and the skills can each be switched off. Without a thief in the party, switch off the pick chance. With &quot;Best Character Only&quot;, only the selected character with the best chance is listed, for picking, forcing and disarming each.</p>
+<p>A trap you have found, on a container, a door or the floor, shows its difficulty, what it does when sprung and the chance to disarm it: <code>Damage: 10D6 fire, half on save vs. Spell</code>, or for a spell without damage <code>Effect: Web</code>. Traps you haven't found are never mentioned.</p>
+<p>The pick chance, the force chance, the traps, the trap effects and the skills can each be switched off. Without a thief in the party, switch off the pick chance. With &quot;Best Character Only&quot;, only the selected character with the best chance is listed, for picking, forcing and disarming each.</p>
 <p><img src="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/lock-info-pick-and-force.jpg" alt="Lock Info on a chest"></p>
 <p>More screenshots: <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/lock-info-no-chance.jpg">no chance</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/lock-info-floor-trap.jpg">floor trap</a>, <a href="https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/lock-info-settings.jpg">settings</a></p>
 <h3 id="thieving-info">Thieving Info</h3>
 <p>The chances of the thieving skills, before you use them:</p>
 <ul>
-<li><strong>Pick Pockets</strong>: hover a creature with the thieving cursor to see each selected character's chance and which slots their skill reaches. It also says whether a failure turns the creature hostile.</li>
+<li><strong>Pick Pockets</strong>: hover a creature with the thieving cursor to see each selected character's chance, which slots their skill reaches, and the items they can take from those slots. It also says whether a failure turns the creature hostile.</li>
 <li><strong>Set Snare</strong>: while the snare waits for its spot, the chance to set it, and whether a failure can hurt the thief</li>
 <li><strong>Hide in Shadows</strong>: hover the Stealth button to see the chance in the dark and in daylight</li>
 <li><strong>Find Traps</strong>: hover the Find Traps button to see the trap difficulty the skill finds. The ground it searches is drawn around the character.</li>
@@ -198,11 +201,23 @@
 <h3 id="turn-undead-info">Turn Undead Info</h3>
 <p>Hover the Turn Undead button of a cleric or paladin. The popup lists who in the party turns undead, highest turning level first, with their class level and what items and spells add: <code>Branwen: level 7 (cleric 6, +1)</code>. Below that, each undead the character can reach, with the chance that one try turns it, destroys it (an evil character takes control of it instead) or fails: <code>Skeleton (level 3): turned 75%, destroyed 25%</code>.</p>
 <p>The ground turn undead covers, half the character's sight, is drawn around the character. The popup and the area can each be switched off.</p>
+<h3 id="overhead-info">Overhead Info</h3>
+<p>Shows what is happening in a fight above the creatures' heads, without a popup:</p>
+<ul>
+<li><strong>Cast icons</strong>: a creature that starts casting a spell or using an item shows its icon above its head until the spell is released, with the spell's or item's name beside it. A creature still walking into range doesn't show it yet.</li>
+<li><strong>Damage</strong>: the hit points a creature loses rise from above its head and fade out. A weapon hit is in the color of its damage type: white for crushing, piercing and slashing, orange for fire, blue for cold, yellow for electricity, green for acid and poison, purple for magic. A critical hit is bigger and red. Damage from spells and other effects is pale gold.</li>
+<li><strong>Miss</strong>: an attack roll that doesn't hit</li>
+<li><strong>Ineffective</strong>: a weapon hit the creature is immune to</li>
+<li><strong>Death</strong>: a killing blow</li>
+</ul>
+<p>Damage that lands at the same moment, such as a weapon and its fire damage, shows as one number. A killing blow shows &quot;Death&quot; instead of a number, because the game stops counting hit points at 0.</p>
+<p>Each part can be switched off, and so can the texts over the party and its allies, or over enemies and neutrals. The icon size and the font sizes of the names and the floating texts can be changed. Creatures the party can't see show nothing, and neither do invisible enemies.</p>
 <h2 id="good-to-know">Good to know</h2>
 <ul>
 <li><strong>EEex's own modules are switched off.</strong> Creature Info, Timer and Container Info replace EEex's Attack Info, Timer and Empty Container modules. Battle Sense turns those off so nothing is drawn twice. If you uninstall Battle Sense, turn them back on under Options &gt; EEex Options &gt; Modules.</li>
 <li><strong>Battle Sense has its own settings.</strong> Settings you changed for EEex's Attack Info or Timer module are not carried over.</li>
 <li><strong>The Combat Log component changes save games.</strong> To see why a spell did nothing, it adds a hidden effect to every creature, and that effect is saved with the creature. Keep the component installed for saves made with it.</li>
+<li><strong>Overhead Info and other overlays.</strong> If another mod or tool also draws cast icons or floating damage over creatures, switch off one of them, or everything shows twice.</li>
 <li><strong>Errors show in the combat log.</strong> A line that starts with <code>[Battle Sense]</code> is an error. Please report it, with a screenshot if you can.</li>
 </ul>
 <h2 id="compatibility">Compatibility</h2>
@@ -210,6 +225,7 @@
 <h2 id="credits">Credits</h2>
 <ul>
 <li><a href="https://github.com/Bubb13">Bubb</a>, for EEex, and for the Attack Info and Timer modules that the Creature Info and Timer components started from</li>
+<li>BG2 Radar Overlay, for the idea of the cast icons and floating combat texts that Overhead Info shows</li>
 <li>JasZy, for Battle Sense</li>
 </ul>
 <h2 id="for-developers">For developers</h2>

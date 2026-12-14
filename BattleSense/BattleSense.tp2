@@ -208,3 +208,18 @@ REQUIRE_PREDICATE MOD_IS_INSTALLED ~EEex.tp2~ 1 @1001 // Battle Sense requires E
 		module = ~ZJTrnInf~
 		toggle = ~{ ["optionID"] = "ZJTurnUndeadInfo_Enable", ["key"] = "Turn Undead Info", ["name"] = "TurnUndeadInfo", ["popup"] = true }~
 	END
+
+/////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Overhead Info: Cast icons, and floating damage, miss and ineffective texts, above creatures        //
+/////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+BEGIN @120 LABEL ~ZJ-BattleSense-Overhead-Info~ DESIGNATED 120
+REQUIRE_PREDICATE GAME_IS ~bgee bg2ee eet iwdee~ @1000 // Game not supported.
+REQUIRE_PREDICATE MOD_IS_INSTALLED ~EEex.tp2~ 1 @1001 // Battle Sense requires EEex to be installed first.
+
+	LAF ZJ_BATTLESENSE_INSTALL_CORE END
+	COPY ~BattleSense/copy/overheadinfo~ ~override~
+	LAF ZJ_BATTLESENSE_ENABLE_MODULE STR_VAR
+		module = ~ZJOvhInf~
+		toggle = ~{ ["optionID"] = "ZJOverheadInfo_Enable", ["key"] = "Overhead Info", ["name"] = "OverheadInfo" }~
+	END

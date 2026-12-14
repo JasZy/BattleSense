@@ -1,0 +1,994 @@
+-- The icons above the creatures that are casting, with the name of the spell / item beside each, and the floating
+-- damage / miss texts, (ZJOvhInf.lua). Open while a game is running. Everything is only enabled while this menu is
+-- drawn: over an enabled item the engine doesn't pick the creature under the cursor, (as ZJArea.menu). Areas set in
+-- ZJOverheadInfo_Private_Update(): an icon, the dark band behind its name and the name, for each caster,
+-- (ZJOverheadInfo_Private_MaxIcons), and a black shadow and the text for each floating text,
+-- (ZJOverheadInfo_Private_MaxFloats). A floating text's color and fade are in its text, (^0xAARRGGBB). The font points
+-- are set from the options, (ZJOverheadInfo_Private_SetNamePoint() / ZJOverheadInfo_Private_SetFloatPoint()).
+menu
+{
+	name "ZJOverheadInfo_Menu"
+	ignoreesc
+
+	label
+	{
+		opacity lua "ZJOverheadInfo_Private_Menu_DrawBegin()"
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Icon1"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_IconEnabled(1)"
+		bam lua "ZJOverheadInfo_Private_Menu_IconBam(1)"
+		sequence 0
+		frame 0
+		scaleToClip
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_NameBack1"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(1)"
+		fill 0 0 0 150
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Name1"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(1)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Name(1)"
+		text color 255 255 255 255
+		text align left center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Icon2"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_IconEnabled(2)"
+		bam lua "ZJOverheadInfo_Private_Menu_IconBam(2)"
+		sequence 0
+		frame 0
+		scaleToClip
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_NameBack2"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(2)"
+		fill 0 0 0 150
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Name2"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(2)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Name(2)"
+		text color 255 255 255 255
+		text align left center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Icon3"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_IconEnabled(3)"
+		bam lua "ZJOverheadInfo_Private_Menu_IconBam(3)"
+		sequence 0
+		frame 0
+		scaleToClip
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_NameBack3"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(3)"
+		fill 0 0 0 150
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Name3"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(3)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Name(3)"
+		text color 255 255 255 255
+		text align left center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Icon4"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_IconEnabled(4)"
+		bam lua "ZJOverheadInfo_Private_Menu_IconBam(4)"
+		sequence 0
+		frame 0
+		scaleToClip
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_NameBack4"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(4)"
+		fill 0 0 0 150
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Name4"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(4)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Name(4)"
+		text color 255 255 255 255
+		text align left center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Icon5"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_IconEnabled(5)"
+		bam lua "ZJOverheadInfo_Private_Menu_IconBam(5)"
+		sequence 0
+		frame 0
+		scaleToClip
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_NameBack5"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(5)"
+		fill 0 0 0 150
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Name5"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(5)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Name(5)"
+		text color 255 255 255 255
+		text align left center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Icon6"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_IconEnabled(6)"
+		bam lua "ZJOverheadInfo_Private_Menu_IconBam(6)"
+		sequence 0
+		frame 0
+		scaleToClip
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_NameBack6"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(6)"
+		fill 0 0 0 150
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Name6"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(6)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Name(6)"
+		text color 255 255 255 255
+		text align left center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Icon7"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_IconEnabled(7)"
+		bam lua "ZJOverheadInfo_Private_Menu_IconBam(7)"
+		sequence 0
+		frame 0
+		scaleToClip
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_NameBack7"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(7)"
+		fill 0 0 0 150
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Name7"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(7)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Name(7)"
+		text color 255 255 255 255
+		text align left center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Icon8"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_IconEnabled(8)"
+		bam lua "ZJOverheadInfo_Private_Menu_IconBam(8)"
+		sequence 0
+		frame 0
+		scaleToClip
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_NameBack8"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(8)"
+		fill 0 0 0 150
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Name8"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(8)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Name(8)"
+		text color 255 255 255 255
+		text align left center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Icon9"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_IconEnabled(9)"
+		bam lua "ZJOverheadInfo_Private_Menu_IconBam(9)"
+		sequence 0
+		frame 0
+		scaleToClip
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_NameBack9"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(9)"
+		fill 0 0 0 150
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Name9"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(9)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Name(9)"
+		text color 255 255 255 255
+		text align left center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Icon10"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_IconEnabled(10)"
+		bam lua "ZJOverheadInfo_Private_Menu_IconBam(10)"
+		sequence 0
+		frame 0
+		scaleToClip
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_NameBack10"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(10)"
+		fill 0 0 0 150
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Name10"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(10)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Name(10)"
+		text color 255 255 255 255
+		text align left center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Icon11"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_IconEnabled(11)"
+		bam lua "ZJOverheadInfo_Private_Menu_IconBam(11)"
+		sequence 0
+		frame 0
+		scaleToClip
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_NameBack11"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(11)"
+		fill 0 0 0 150
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Name11"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(11)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Name(11)"
+		text color 255 255 255 255
+		text align left center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Icon12"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_IconEnabled(12)"
+		bam lua "ZJOverheadInfo_Private_Menu_IconBam(12)"
+		sequence 0
+		frame 0
+		scaleToClip
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_NameBack12"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(12)"
+		fill 0 0 0 150
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Name12"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_NameEnabled(12)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Name(12)"
+		text color 255 255 255 255
+		text align left center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow1"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(1)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(1)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float1"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(1)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(1)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow2"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(2)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(2)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float2"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(2)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(2)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow3"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(3)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(3)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float3"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(3)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(3)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow4"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(4)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(4)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float4"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(4)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(4)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow5"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(5)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(5)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float5"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(5)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(5)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow6"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(6)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(6)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float6"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(6)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(6)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow7"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(7)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(7)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float7"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(7)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(7)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow8"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(8)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(8)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float8"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(8)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(8)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow9"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(9)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(9)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float9"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(9)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(9)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow10"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(10)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(10)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float10"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(10)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(10)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow11"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(11)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(11)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float11"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(11)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(11)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow12"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(12)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(12)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float12"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(12)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(12)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow13"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(13)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(13)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float13"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(13)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(13)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow14"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(14)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(14)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float14"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(14)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(14)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow15"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(15)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(15)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float15"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(15)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(15)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow16"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(16)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(16)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float16"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(16)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(16)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow17"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(17)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(17)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float17"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(17)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(17)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow18"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(18)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(18)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float18"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(18)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(18)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow19"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(19)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(19)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float19"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(19)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(19)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow20"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(20)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(20)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float20"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(20)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(20)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow21"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(21)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(21)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float21"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(21)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(21)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow22"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(22)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(22)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float22"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(22)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(22)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow23"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(23)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(23)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float23"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(23)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(23)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_FloatShadow24"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(24)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_FloatShadow(24)"
+		text color 0 0 0 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		name "ZJOverheadInfo_Menu_Float24"
+		area 0 0 -1 -1
+		enabled "ZJOverheadInfo_Private_Menu_FloatEnabled(24)"
+		text style "normal"
+		text lua "ZJOverheadInfo_Private_Menu_Float(24)"
+		text color 255 255 255 255
+		text align center center
+		ignoreEvents
+	}
+
+	label
+	{
+		opacity lua "ZJOverheadInfo_Private_Menu_DrawEnd()"
+	}
+}

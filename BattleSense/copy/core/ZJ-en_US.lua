@@ -1586,3 +1586,85 @@ uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_TooStrong"]   = "too strong 
 uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_Immune"]      = "cannot be turned"
 uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_More"]        = "... and %d more"
 uiStrings["ZJBattleSense_TRANSLATION_TurnUndeadInfo_EachTry"]     = "Chances for each try"
+
+-------------------
+-- Overhead Info --
+-------------------
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_TabTitle"] = "Overhead Info"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_Enable"] = "Enable Overhead Info Module"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_Enable_Description"] = [[
+Shows what creatures are doing above their heads: the icon and name of the spell a creature is casting, or of the item it is using, and the damage it takes, its attackers' misses and weapons that can't hurt it, rising from above its head.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowCastIcons"] = "Show Cast Icons"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowCastIcons_Description"] = [[
+A creature that has begun casting a spell, or using an item such as a wand or a scroll, shows the icon of that spell or item above its head until it is released.
+
+A spell a creature queued doesn't show until the round it is cast in begins, and a caster walking into range of its target doesn't show until it stops.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowAllies"] = "Show For Party and Allies"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowAllies_Description"] = [[
+Show the icons and floating texts of the party, its allies and its summons.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowEnemies"] = "Show For Enemies and Neutrals"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowEnemies_Description"] = [[
+Show the icons and floating texts of every other creature the party can see.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_IconSize"] = "Icon Size"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_IconSize_Description"] = [[
+The size of the icons, in pixels of the user interface, (8 - 99).
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowNames"] = "Show Spell Names"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowNames_Description"] = [[
+Show the name of the spell or item beside its icon, on a dark band. The icon and its name are centered over the creature together.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_FontPoint"] = "Font Point"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_FontPoint_Description"] = [[
+The size of the spell names' text.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowDamage"] = "Show Damage"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowDamage_Description"] = [[
+The hit points a creature loses rise from above its head. A weapon hit shows in the color of its damage type: white for crushing, piercing and slashing, orange for fire, blue for cold, yellow for electricity, green for acid and poison, purple for magic. A critical hit is bigger and red. Damage from spells and other effects, (poison over time, a fall), is pale gold.
+
+Damage that lands at the same moment, (two hits in the same instant, a weapon and its fire damage), shows as one number. A killing blow shows "Death" in dark red: hit points stop at 0, so the damage past them isn't known.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowMisses"] = "Show Misses"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowMisses_Description"] = [[
+"Miss" rises from above a creature when an attack on it misses.
+
+The game doesn't report a miss, so it is worked out: an attacker's round makes its attack rolls at known moments, and an attack roll that isn't followed by a hit is a miss. A creature that stops attacking or walks off right as its roll comes up can show a miss that wasn't made.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowIneffective"] = "Show Ineffective"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowIneffective_Description"] = [[
+"Ineffective" rises from above a creature when a weapon hits it that can't hurt it, (it needs a better enchantment, or the creature is immune to that kind of weapon).
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_DamagePoint"] = "Damage Font Point"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_DamagePoint_Description"] = [[
+The size of the floating damage, miss and ineffective texts. A critical hit is a third bigger.
+]]
+
+uiStrings["ZJBattleSense_TRANSLATION_OverheadInfo_Miss"]        = "Miss"
+uiStrings["ZJBattleSense_TRANSLATION_OverheadInfo_Death"]       = "Death"
+uiStrings["ZJBattleSense_TRANSLATION_OverheadInfo_Ineffective"] = "Ineffective"
