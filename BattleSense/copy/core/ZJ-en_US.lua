@@ -1637,18 +1637,18 @@ uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_FontPoint_Description"
 The size of the spell names' text.
 ]]
 
-uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowDamage"] = "Show Damage"
+uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowDamage"] = "Show Hit Points"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowDamage_Description"] = [[
-The hit points a creature loses rise from above its head. A weapon hit shows in the color of its damage type: white for crushing, piercing and slashing, orange for fire, blue for cold, yellow for electricity, green for acid and poison, purple for magic. A critical hit is bigger and red. Damage from spells and other effects, (poison over time, a fall), is pale gold.
+The hit points a creature loses rise from above its head in the "Bad Color", and the hit points it gains, (healing, regeneration), as "+N" in the "Good Color". Both colors are set in the Modules tab. A critical hit shows "Critical" above the hit points it takes, also in the "Bad Color".
 
-Damage that lands at the same moment, (two hits in the same instant, a weapon and its fire damage), shows as one number. A killing blow shows "Death" in dark red: hit points stop at 0, so the damage past them isn't known.
+Damage that lands at the same moment, (two hits in the same instant, a weapon and its fire damage), shows as one number. A killing blow shows "Death": hit points stop at 0, so the damage past them isn't known.
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowMisses"] = "Show Misses"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowMisses_Description"] = [[
-"Miss" rises from above a creature when an attack on it misses.
+"Miss" rises from above a creature when an attack on it misses, in the mix of the "Bad Color" and the "Good Color".
 
 The game doesn't report a miss, so it is worked out: an attacker's round makes its attack rolls at known moments, and an attack roll that isn't followed by a hit is a miss. A creature that stops attacking or walks off right as its roll comes up can show a miss that wasn't made.
 ]]
@@ -1656,13 +1656,13 @@ The game doesn't report a miss, so it is worked out: an attacker's round makes i
 uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowIneffective"] = "Show Ineffective"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowIneffective_Description"] = [[
-"Ineffective" rises from above a creature when a weapon hits it that can't hurt it, (it needs a better enchantment, or the creature is immune to that kind of weapon).
+"Ineffective" rises from above a creature when a weapon hits it that can't hurt it, (it needs a better enchantment, or the creature is immune to that kind of weapon), in the mix of the "Bad Color" and the "Good Color".
 ]]
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowStatuses"] = "Show Statuses"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_ShowStatuses_Description"] = [[
-A status a creature gets, (held, slowed, poisoned, hasted, blessed, ...), floats its name in pink above its head, above the damage. Several at once stack upwards.
+A status a creature gets floats its name above its head, above the hit points: a harmful one, (held, slowed, poisoned, ...), in the "Bad Color", a helpful one, (hasted, blessed, protection from evil, ...), in the "Good Color". Several at once stack upwards.
 
 These are the statuses that show a portrait icon.
 ]]
@@ -1670,9 +1670,10 @@ These are the statuses that show a portrait icon.
 uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_DamagePoint"] = "Damage Font Point"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_OverheadInfo_DamagePoint_Description"] = [[
-The size of the floating damage, miss and ineffective texts. A critical hit is a third bigger.
+The size of the floating texts: hit points, misses, ineffective hits and statuses.
 ]]
 
 uiStrings["ZJBattleSense_TRANSLATION_OverheadInfo_Miss"]        = "Miss"
 uiStrings["ZJBattleSense_TRANSLATION_OverheadInfo_Death"]       = "Death"
+uiStrings["ZJBattleSense_TRANSLATION_OverheadInfo_Critical"]    = "Critical"
 uiStrings["ZJBattleSense_TRANSLATION_OverheadInfo_Ineffective"] = "Ineffective"

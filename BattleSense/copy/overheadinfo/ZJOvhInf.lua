@@ -6,18 +6,19 @@
 |   item ability's icon above its head until it is released, with the spell's / item's name       |
 |   beside it on a dark band.                                                                      |
 |                                                                                                  |
-|   Floating text: the hit points a creature loses rise from above its head, in the color of a    |
-|   weapon hit's damage type, (critical hits bigger and red), "Miss" and "Ineffective" for attacks |
-|   that don't hurt it, and "Death" for a killing blow, (hit points stop at 0). A status a        |
-|   creature gets, (a portrait icon it didn't show at the last look), floats its name.             |
+|   Floating text, in the shared "Bad Color" / "Good Color", (ZJBarCol.lua): the hit points a      |
+|   creature loses, (bad), or gains, (good), rise from above its head, "Death" for a killing       |
+|   blow, (bad: hit points stop at 0), and the name of a status it gets, (a portrait icon it        |
+|   didn't show at the last look; bad or good by ZJOverheadInfo_Private_BadStatuses). "Miss" and   |
+|   "Ineffective" for attacks that don't hurt it are in the mix of the two colors.                 |
 |                                                                                                  |
-|     * Damage is the hit points lost between two looks, (ZJOverheadInfo_Private_CheckHitPoints()):  |
+|     * Hit points are compared between two looks, (ZJOverheadInfo_Private_CheckHitPoints()):       |
 |       EEex's hooks around each damage effect only run while its own spell concentration check is |
 |       on, which replaces the engine's. Damage that lands together shows as one number.           |
-|     * A weapon hit, (EEex_Sprite_AddAlterBaseWeaponDamageListener()), leaves a tag on its target  |
-|       with its damage type and whether it was critical: the target's next loss takes it.         |
 |     * EEex has no hook for a missed attack roll. A creature's attack round rolls on known frames,  |
-|       (the Timer's markers): a roll that isn't followed by a hit is a miss.                      |
+|       (the Timer's markers): a roll that isn't followed by a hit, (a weapon hit reported by       |
+|       EEex_Sprite_AddAlterBaseWeaponDamageListener()), is a miss. A critical hit reported there   |
+|       shows "Critical" over its target.                                                          |
 |     * "Ineffective" wraps EEex_Opcode_Hook_OnAfterSwingCheckedOp248() / ...Op249().              |
 |                                                                                                  |
 |   Several times a second the creatures of the visible area, (its m_lVertSort lists), are looked  |
@@ -160,11 +161,6 @@ ZJOverheadInfo_Private_FloatFadeStart = 0.6
 ZJOverheadInfo_Private_FloatStaggerWindow = 400
 ZJOverheadInfo_Private_FloatStagger = { 0, -18, 18, -36, 36 }
 
--- A critical hit's number is this much bigger
-ZJOverheadInfo_Private_CriticalScale = 1.35
-
--- How long, (in ms), a weapon hit waits for its target to lose hit points, (an arrow lands a while after its hit)
-ZJOverheadInfo_Private_WeaponTagLifetime = 3000
 
 -- How long, (in ms), the hit points of a creature that isn't in the area's lists are remembered
 ZJOverheadInfo_Private_HitPointsMemory = 5000
@@ -174,41 +170,79 @@ ZJOverheadInfo_Private_HitPointsMemory = 5000
 ZJOverheadInfo_Private_MissWait = 200
 ZJOverheadInfo_Private_MissSlack = 50
 
--- The colors of the floating texts, (RRGGBB)
-ZJOverheadInfo_Private_FloatColors = {
-	["physical"]    = "FFFFFF",
-	["other"]       = "FFD278",
-	["fire"]        = "FF8228",
-	["cold"]        = "82C8FF",
-	["electricity"] = "FFEB50",
-	["acid"]        = "8CE646",
-	["magic"]       = "C882FF",
-	["critical"]    = "FF3C3C",
-	["miss"]        = "B4B4B4",
-	["ineffective"] = "E6C896",
-	["death"]       = "D22828",
-	["status"]      = "FFA0D2",
+-- Where between the "Bad Color", (0), and the "Good Color", (1), each kind of floating text is
+ZJOverheadInfo_Private_FloatKinds = {
+	["bad"]  = 0,
+	["good"] = 1,
+	["mix"]  = 0.5,
 }
 
 -- A new status's name starts this many lines above the head, (above the damage), and the ones after it a line higher
 -- each
 ZJOverheadInfo_Private_StatusFirstRow = 1
 
--- op12 damage type, (the upper half of its param2) => its color of ZJOverheadInfo_Private_FloatColors
-ZJOverheadInfo_Private_DamageTypes = {
-	[0x0]   = "physical",    -- crushing
-	[0x1]   = "acid",
-	[0x2]   = "cold",
-	[0x4]   = "electricity",
-	[0x8]   = "fire",
-	[0x10]  = "physical",    -- piercing
-	[0x20]  = "acid",        -- poison
-	[0x40]  = "magic",
-	[0x80]  = "physical",    -- missile
-	[0x100] = "physical",    -- slashing
-	[0x200] = "fire",        -- magic fire
-	[0x400] = "cold",        -- magic cold
-	[0x800] = "physical",    -- stunning
+-- The portrait icons, (STATDESC.2DA), of the statuses that are bad for the creature that gets them: [icon] = true. The
+-- rest are good.
+ZJOverheadInfo_Private_BadStatuses = {
+	[0]   = true, -- Charm
+	[1]   = true, -- Dire Charm
+	[2]   = true, -- Rigid Thinking
+	[3]   = true, -- Confused
+	[4]   = true, -- Berzerk
+	[5]   = true, -- Intoxicated
+	[6]   = true, -- Poisoned
+	[7]   = true, -- Diseased
+	[8]   = true, -- Blind
+	[13]  = true, -- Held
+	[14]  = true, -- Sleep
+	[33]  = true, -- Bad Luck
+	[34]  = true, -- Silenced
+	[35]  = true, -- Cursed
+	[36]  = true, -- Panic
+	[39]  = true, -- Fatigue
+	[41]  = true, -- Slow
+	[43]  = true, -- Domination
+	[44]  = true, -- Hopelessness
+	[45]  = true, -- Greater Malison
+	[47]  = true, -- Chaos
+	[48]  = true, -- Feebleminded
+	[51]  = true, -- Dying
+	[53]  = true, -- Energy Drain
+	[55]  = true, -- Stun
+	[59]  = true, -- Energy Drain
+	[78]  = true, -- Maze
+	[79]  = true, -- Imprisonment
+	[83]  = true, -- Spell Failure
+	[86]  = true, -- Intelligence drained by Mind Flayer
+	[91]  = true, -- Ability Score Drained
+	[94]  = true, -- Magnetized
+	[97]  = true, -- Glass Dust
+	[100] = true, -- Doom
+	[101] = true, -- Decaying
+	[102] = true, -- Acid
+	[105] = true, -- Miscast Magic
+	[106] = true, -- Magic Resistance Lowered
+	[112] = true, -- Deaf
+	[113] = true, -- Enfeebled
+	[124] = true, -- Polymorphed
+	[126] = true, -- Nauseated
+	[128] = true, -- Glitterdust
+	[129] = true, -- Webbed
+	[130] = true, -- Unconscious
+	[137] = true, -- Bleeding
+	[144] = true, -- Entangled
+	[145] = true, -- Grease
+	[146] = true, -- Diseased
+	[193] = true, -- Marek's Poison
+	[208] = true, -- Unholy Blight
+}
+
+-- The portrait icons that aren't a status worth showing: [icon] = true
+ZJOverheadInfo_Private_HiddenStatuses = {
+	[88]  = true, -- In Dialog
+	[89]  = true, -- In Store
+	[209] = true, -- Out-of-combat Movement Speed
+	[210] = true, -- Out-of-combat Casting Speed
 }
 
 -----------
@@ -236,8 +270,6 @@ ZJOverheadInfo_Private_Seen = {}
 -- [creature id] = { hp = its hit points at the last look, tick = the clock tick of that look }
 ZJOverheadInfo_Private_HitPoints = {}
 
--- [target id] = array of { colorName, critical, tick = clock tick of the hit }, oldest first
-ZJOverheadInfo_Private_WeaponTags = {}
 
 -- [creature id] = its portrait icons at the last look, [icon] = true
 ZJOverheadInfo_Private_Statuses = {}
@@ -278,7 +310,6 @@ function ZJOverheadInfo_Private_Reset()
 	ZJOverheadInfo_Private_Floats = {}
 	ZJOverheadInfo_Private_Seen = {}
 	ZJOverheadInfo_Private_HitPoints = {}
-	ZJOverheadInfo_Private_WeaponTags = {}
 	ZJOverheadInfo_Private_Statuses = {}
 	ZJOverheadInfo_Private_LastHit = {}
 	ZJOverheadInfo_Private_AttackStates = {}
@@ -504,10 +535,16 @@ end
 -- Floating text --
 -------------------
 
--- Shows `text` rising from above the head of `sprite`, in color `colorName` of ZJOverheadInfo_Private_FloatColors, at
+-- The color, (BBGGRR, as the engine reads ^0xAABBGGRR), of a floating text of `kind`, (ZJOverheadInfo_Private_FloatKinds)
+function ZJOverheadInfo_Private_FloatColor(kind)
+	local r, g, b = ZJBarColors_BlendColor(ZJOverheadInfo_Private_FloatKinds[kind] or 0.5)
+	return string.format("%02X%02X%02X", b, g, r)
+end
+
+-- Shows `text` rising from above the head of `sprite`, in the color of `kind`, (ZJOverheadInfo_Private_FloatKinds), at
 -- font point `point`. Called from the engine's hooks too, so it only records it: the labels are placed every frame.
 -- A `stacked` text, (a status name, wider than a number), goes above the others instead of beside them.
-function ZJOverheadInfo_Private_AddFloat(sprite, text, colorName, point, stacked)
+function ZJOverheadInfo_Private_AddFloat(sprite, text, kind, point, stacked)
 
 	-- Only the creatures of the area on screen, (the last look found them in its lists)
 	local id = sprite.m_id
@@ -540,7 +577,7 @@ function ZJOverheadInfo_Private_AddFloat(sprite, text, colorName, point, stacked
 		["x"]      = x,
 		["y"]      = y,
 		["text"]   = text,
-		["color"]  = ZJOverheadInfo_Private_FloatColors[colorName] or "FFFFFF",
+		["color"]  = ZJOverheadInfo_Private_FloatColor(kind),
 		["point"]  = point,
 		["start"]  = now,
 		["offset"] = stacked and 0 or stagger[recent % #stagger + 1],
@@ -604,25 +641,18 @@ end
 -- Damage --
 ------------
 
--- Called for every weapon hit, with the base damage it is about to deal, (EEex_Sprite_AddAlterBaseWeaponDamageListener()):
--- it counts as a hit for the misses, and tags its target for the damage
+-- Called for every weapon hit, (EEex_Sprite_AddAlterBaseWeaponDamageListener()): it counts as a hit for the misses,
+-- and a critical hit shows "Critical" over its target, (above the hit points it loses)
 function ZJOverheadInfo_Private_OnAlterBaseWeaponDamage(context)
-
-	local now = Infinity_GetClockTicks()
-	local attacker, target, effect = context.attacker, context.target, context.effect
-
-	if attacker ~= nil then ZJOverheadInfo_Private_LastHit[attacker.m_id] = now end
-	if target == nil then return end
-
-	local colorName = effect and ZJOverheadInfo_Private_DamageTypes[EEex_RShift(effect.m_dWFlags, 16)]
-	table.insert(EEex_Utility_GetOrCreate(ZJOverheadInfo_Private_WeaponTags, target.m_id, {}), {
-		["colorName"] = colorName or "physical",
-		["critical"]  = context.isCritical and true or false,
-		["tick"]      = now,
-	})
+	local attacker, target = context.attacker, context.target
+	if attacker ~= nil then ZJOverheadInfo_Private_LastHit[attacker.m_id] = Infinity_GetClockTicks() end
+	if target ~= nil and context.isCritical and ZJOverheadInfo_Private_ShowDamage:get() == 1 then
+		ZJOverheadInfo_Private_AddFloat(target, ZJOverheadInfo_Private_T("Critical"), "bad",
+			ZJOverheadInfo_Private_DamagePoint:get(), true)
+	end
 end
 
--- Shows the hit points `sprite` lost since the last look
+-- Shows the hit points `sprite` lost, (bad), or gained, (good), since the last look
 function ZJOverheadInfo_Private_CheckHitPoints(sprite, now)
 
 	local id = sprite.m_id
@@ -631,42 +661,24 @@ function ZJOverheadInfo_Private_CheckHitPoints(sprite, now)
 	local previous = entry and entry.hp
 	ZJOverheadInfo_Private_HitPoints[id] = { ["hp"] = hp, ["tick"] = now }
 
-	-- The weapon tags that waited too long belong to hits that did no damage
-	local tags = ZJOverheadInfo_Private_WeaponTags[id]
-	if tags ~= nil then
-		while tags[1] ~= nil and now - tags[1].tick > ZJOverheadInfo_Private_WeaponTagLifetime do
-			table.remove(tags, 1)
-		end
-	end
+	if previous == nil or hp == previous or ZJOverheadInfo_Private_ShowDamage:get() ~= 1 then return end
 
-	if previous == nil or hp >= previous or ZJOverheadInfo_Private_ShowDamage:get() ~= 1 then return end
-
-	-- The weapon hit it comes from, (none: a spell or another effect)
-	local tag = tags and table.remove(tags, 1)
 	local point = ZJOverheadInfo_Private_DamagePoint:get()
-
-	-- Hit points stop at 0: a killing blow's hit points lost are only what was left, so it shows that it killed instead
-	if hp <= 0 then
-		ZJOverheadInfo_Private_AddFloat(sprite, ZJOverheadInfo_Private_T("Death"), "death", point)
-		return
+	if hp > previous then
+		ZJOverheadInfo_Private_AddFloat(sprite, "+"..(hp - previous), "good", point)
+	elseif hp <= 0 then
+		-- Hit points stop at 0: a killing blow's hit points lost are only what was left, so it shows that it killed
+		ZJOverheadInfo_Private_AddFloat(sprite, ZJOverheadInfo_Private_T("Death"), "bad", point)
+	else
+		ZJOverheadInfo_Private_AddFloat(sprite, tostring(previous - hp), "bad", point)
 	end
-
-	local colorName = "other"
-	if tag ~= nil then
-		colorName = tag.colorName
-		if tag.critical then
-			colorName = "critical"
-			point = math.floor(point * ZJOverheadInfo_Private_CriticalScale + 0.5)
-		end
-	end
-	ZJOverheadInfo_Private_AddFloat(sprite, tostring(previous - hp), colorName, point)
 end
 
 -- A weapon that can't hurt its target, (op120 immunity). The swing hit, (for the misses).
 function ZJOverheadInfo_Private_OnWeaponBlocked(sprite, targetSprite)
 	ZJOverheadInfo_Private_LastHit[sprite.m_id] = Infinity_GetClockTicks()
 	if ZJOverheadInfo_Private_ShowIneffective:get() ~= 1 then return end
-	ZJOverheadInfo_Private_AddFloat(targetSprite, ZJOverheadInfo_Private_T("Ineffective"), "ineffective",
+	ZJOverheadInfo_Private_AddFloat(targetSprite, ZJOverheadInfo_Private_T("Ineffective"), "mix",
 		ZJOverheadInfo_Private_DamagePoint:get())
 end
 
@@ -712,9 +724,12 @@ function ZJOverheadInfo_Private_CheckStatuses(sprite)
 
 	local point = ZJOverheadInfo_Private_DamagePoint:get()
 	for icon in pairs(icons) do
-		if not previous[icon] then
+		if not previous[icon] and not ZJOverheadInfo_Private_HiddenStatuses[icon] then
 			local name = ZJOverheadInfo_Private_GetStatusName(icon)
-			if name then ZJOverheadInfo_Private_AddFloat(sprite, name, "status", point, true) end
+			if name then
+				local kind = ZJOverheadInfo_Private_BadStatuses[icon] and "bad" or "good"
+				ZJOverheadInfo_Private_AddFloat(sprite, name, kind, point, true)
+			end
 		end
 	end
 end
@@ -804,7 +819,7 @@ function ZJOverheadInfo_Private_ResolveRolls(now)
 			local lastHit = ZJOverheadInfo_Private_LastHit[roll.attacker]
 			local target = EEex_GameObject_Get(roll.target)
 			if (lastHit == nil or lastHit < roll.since) and EEex_GameObject_IsSprite(target) then
-				ZJOverheadInfo_Private_AddFloat(target, ZJOverheadInfo_Private_T("Miss"), "miss", ZJOverheadInfo_Private_DamagePoint:get())
+				ZJOverheadInfo_Private_AddFloat(target, ZJOverheadInfo_Private_T("Miss"), "mix", ZJOverheadInfo_Private_DamagePoint:get())
 			end
 		end
 	end
@@ -874,7 +889,6 @@ function ZJOverheadInfo_Private_Scan(area, now)
 	for id, entry in pairs(ZJOverheadInfo_Private_HitPoints) do
 		if not seen[id] and now - entry.tick > ZJOverheadInfo_Private_HitPointsMemory then
 			ZJOverheadInfo_Private_HitPoints[id] = nil
-			ZJOverheadInfo_Private_WeaponTags[id] = nil
 		end
 	end
 

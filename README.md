@@ -256,11 +256,11 @@ The ground turn undead covers, half the character's sight, is drawn around the c
 Shows what is happening in a fight above the creatures' heads, without a popup:
 
 - **Cast icons**: a creature that starts casting a spell or using an item shows its icon above its head until the spell is released, with the spell's or item's name beside it. A creature still walking into range doesn't show it yet.
-- **Damage**: the hit points a creature loses rise from above its head and fade out. A weapon hit is in the color of its damage type: white for crushing, piercing and slashing, orange for fire, blue for cold, yellow for electricity, green for acid and poison, purple for magic. A critical hit is bigger and red. Damage from spells and other effects is pale gold.
-- **Miss**: an attack roll that doesn't hit
-- **Ineffective**: a weapon hit the creature is immune to
-- **Death**: a killing blow
-- **Statuses**: the name of a status a creature gets, such as Held, Slowed or Hasted, in pink above the damage. Several at once stack upwards.
+- **Hit points**: the hit points a creature loses rise from above its head and fade out, in the Bad Color. A critical hit shows "Critical" above them. Hit points it gains, from healing or regeneration, rise as `+N` in the Good Color.
+- **Death**: a killing blow, in the Bad Color
+- **Miss**: an attack roll that doesn't hit, in a mix of the two colors
+- **Ineffective**: a weapon hit the creature is immune to, in a mix of the two colors
+- **Statuses**: the name of a status a creature gets, above the hit points: a harmful one such as Held or Slowed in the Bad Color, a helpful one such as Hasted in the Good Color. Several at once stack upwards.
 
 Damage that lands at the same moment, such as a weapon and its fire damage, shows as one number. A killing blow shows "Death" instead of a number, because the game stops counting hit points at 0.
 
