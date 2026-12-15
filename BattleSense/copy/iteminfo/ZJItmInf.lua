@@ -2415,7 +2415,27 @@ function ZJItemInfo_Private_FindHoveredStoreItem()
 				if isStoreTable then
 
 					-- The scrollbar moves the rows up by making their top negative
-					local row = math.floor((mouseY - y - listItem.scrollbar.top) / rowHeight) + 1
+					local shownRow = math.floor((mouseY - y - listItem.scrollbar.top) / rowHeight) + 1
+					local row = shownRow
+
+					-- A "rowheight dynamic" list's row with all its items disabled is 0 high: the Identify list's
+					-- table also has entries that aren't "valid", which aren't shown
+					if listItem.list.rowheight <= 0 then
+						row = nil
+						local count = 0
+						for index, entry in ipairs(listTable) do
+							local valid = type(entry) == "table" and entry.valid
+							if valid and valid ~= 0 then
+								count = count + 1
+								if count == shownRow then
+									row = index
+									break
+								end
+							end
+						end
+						if row == nil then return nil end
+					end
+
 					local rowEntry = listTable[row]
 					local itemEntry = type(rowEntry) == "table" and rowEntry.item or nil
 					if type(itemEntry) ~= "table" or type(itemEntry.res) ~= "string" then return nil end
@@ -2430,7 +2450,7 @@ function ZJItemInfo_Private_FindHoveredStoreItem()
 						identified = identified ~= 0
 					end
 
-					local rowY = y + listItem.scrollbar.top + (row - 1) * rowHeight
+					local rowY = y + listItem.scrollbar.top + (shownRow - 1) * rowHeight
 
 					return {
 						["resref"]     = itemEntry.res,
