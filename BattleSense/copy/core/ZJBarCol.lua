@@ -201,6 +201,39 @@ function ZJBarColors_ColorWidget:_getMin()
 	return 1
 end
 
+-- The same button for a choice between names: ZJBarColors_NamesWidget.new({ ["names"] = { [0] = "uiString", ... } }),
+-- one uiString per option value from 0. It shows the name of the option's value, clicking it steps to the next one. The
+-- Roll / Percentage / Both choices use it: one short button keeps a tab narrow enough for two columns.
+ZJBarColors_NamesWidget = {}
+ZJBarColors_NamesWidget.__index = ZJBarColors_NamesWidget
+setmetatable(ZJBarColors_NamesWidget, ZJBarColors_CycleWidget)
+
+ZJBarColors_NamesWidget.new = function(o)
+	if o == nil then o = {} end
+	setmetatable(o, ZJBarColors_NamesWidget)
+	o:_init()
+	return o
+end
+
+function ZJBarColors_NamesWidget:_getCount()
+	return #self.names
+end
+
+function ZJBarColors_NamesWidget:_getText(value)
+	return getUiString(self.names[value] or self.names[0])
+end
+
+function ZJBarColors_NamesWidget:_getColor(value)
+	return EEex_Options_Private_GetFontStyleColor(styles["EEex_Options_Normal"])
+end
+
+-- The Roll / Percentage / Both names of a "Display Type" option, (0 = Roll, 1 = Percentage, 2 = Both)
+ZJBarColors_DisplayTypeNames = {
+	[0] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_SaveDisplayType_Roll",
+	[1] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_SaveDisplayType_Percentage",
+	[2] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_SaveDisplayType_Both",
+}
+
 -- Registers a color option without Off, (1 - #ZJBarColors_Colors), shown with ZJBarColors_ColorWidget
 function ZJBarColors_RegisterColorOption(optionID, storageKey, default)
 	return EEex_Options_Register(optionID, EEex_Options_Option.new({

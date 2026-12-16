@@ -261,6 +261,8 @@ Lists the items an enemy or neutral creature under the cursor carries that it ca
 
 An item is only listed while it can be used: an ability with a charge left, or one without charges. An item whose charges are spent, (one that recharges after resting), isn't listed. The same item in several slots shares a line, with how many there are and their charges added up.
 
+The items its scripts use come first, in the order the scripts use them, most likely first. The items its scripts never use follow, dimmed: the creature carries them, but won't use them on its own.
+
 Items are shown by the name the party knows them by: an unidentified item by its unidentified name. The creature's built-in abilities, (hidden items it can't drop), aren't listed.
 
 The popup over party members and the party's summons / allies doesn't list items.
@@ -670,10 +672,12 @@ uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_SpellsUnscripted"]  = "Not cas
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_NoSpellsLeft"]      = "Spells left: none"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_SpellCount"]        = " x%d"
 
--- At the end of the effect list: the items the creature can use, one per line below this heading, "Potion of Healing x2",
--- "Wand of Fire (9 charges)". A scroll's name is only that of its spell, "Armor", so it is shown as "Scroll of Armor",
--- unless its name already has ScrollWord in it, (case ignored).
-uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_UsableItems"] = "Usable items:"
+-- At the end of the effect list: the items the creature can use, one per line below this heading, most likely first,
+-- (the order of its scripts), "Potion of Healing x2", "Wand of Fire (9 charges)". The ones its scripts never use follow
+-- below the second heading, dimmed. A scroll's name is only that of its spell, "Armor", so it is shown as
+-- "Scroll of Armor", unless its name already has ScrollWord in it, (case ignored).
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_UsableItems"]     = "Usable items, most likely first:"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ItemsUnscripted"] = "Items not used by its scripts:"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ItemCount"]   = " x%d"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ItemCharge"]  = "(%d charge)"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ItemCharges"] = "(%d charges)"

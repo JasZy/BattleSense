@@ -2,89 +2,69 @@ Baldur's Gate hides most of what decides a fight. You see a swing and a number i
 
 [b]Battle Sense[/b] is a WeiDU mod, built on [url=https://github.com/Bubb13/EEex]EEex[/url], that puts that information on screen. It doesn't change any rule. Every number it shows is one the game already works out and keeps hidden.
 
-[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/general-overview-in-combat.jpg[/img]
+[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/overhead-info-floating-damage.jpg[/img]
+
+[i]A Wand of Fire going off: the damage each creature takes rises above its head, and the log says how much was fire, how much was halved by a save and how much was resisted.[/i]
 
 [size=5][b]Why it is still in beta[/b][/size]
 
 I made Battle Sense for myself, for the way I like to play. I would rather see everything and have the challenge come from somewhere else than have a fight be hard because I can't tell what is going on.
 
-So far I have only tested it in my own game, in the first part of Baldur's Gate 1. That is too little to call it finished. Later on there are spells, items and creatures it hasn't met yet, and BG2:EE, EET and IWD:EE haven't been tried at all.
+So far I have only tested it in my own game, in Baldur's Gate 1. That is too little to call it finished. There are spells, items and creatures it hasn't met yet, and BG2:EE, EET and IWD:EE haven't been tried at all.
 
 If you are willing to help test it, you can download it from [url=https://github.com/JasZy/BattleSense/releases]GitHub[/url]. More about that at the end of this post.
 
 [size=5][b]What's in it[/b][/size]
 
-Eleven components, and you can install any combination of them:
+Thirteen components, and you can install any combination of them:
 
 [list=1]
-[*][b]Creature Info[/b]: who can hit whom, and for how much, when you hover a creature
+[*][b]Creature Info[/b]: who can hit whom, and for how much, and what an enemy has left to cast and use
 [*][b]Timer[/b]: casting, attack round and other bars beside the party portraits
-[*][b]Combat Log[/b]: extra log lines that explain immunities, ineffective weapons, effects ending and thieving outcomes
+[*][b]Combat Log[/b]: extra log lines that explain saves, damage, immunities, ineffective weapons, effects ending and thieving outcomes
 [*][b]Item Info[/b]: what an item would change for your character
-[*][b]Casting Info[/b]: what a spell will do to the creature you are about to target
-[*][b]Spell Info[/b]: a spell's casting time and duration, and who in the party can cast it and how often today
+[*][b]Casting Info[/b]: what a spell will do to every creature it is about to hit
+[*][b]Spell Info[/b]: a spell's casting time, duration and damage, and who in the party can cast it and how often today
 [*][b]Ability Info[/b]: what an ability score gives, at character creation
 [*][b]Proficiency Info[/b]: what proficiency points give, at character creation and level up
 [*][b]Container Info[/b]: containers outlined by whether you can open them
 [*][b]Lock Info[/b]: your chance to pick, force or disarm a lock or trap
 [*][b]Thieving Info[/b]: your chance with each thieving skill, before you use it
+[*][b]Turn Undead Info[/b]: who in the party turns undead best, and what it does to the undead in reach
+[*][b]Overhead Info[/b]: spell names, damage, misses and statuses above the creatures' heads
 [/list]
 
 Most components show a popup when you hover what they describe. If you'd rather keep the screen clear, the popups can be set to open only while you hold a key (Left Ctrl by default).
 
-Almost everything can be configured, so you can keep what you find useful and hide the rest. The settings are under Options > EEex Options. The "Battle Sense Modules" tab has the popup key, the good and bad colors every component uses (green and red by default), and a switch for each component. Each component also has its own "Battle Sense: ..." tab, where you can switch each of its parts on or off, and for most of them pick the colors. Every section below ends with a link to its settings screen.
+Almost everything can be configured, so you can keep what you find useful and hide the rest. The settings are under Options > EEex Options, in the [b]Battle Sense[/b] tab. Its "Modules" page has the popup key, the good and bad colors every component uses (green and red by default), and a switch for each component. Each component has a page of its own, where you can switch each of its parts on or off. Every section below ends with a link to its settings page.
 
 [img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/general-settings-modules-tab.jpg[/img]
 
 [size=5][b]1. Creature Info[/b][/size]
 
-Hover an enemy and a popup opens with two panels.
+Hover an enemy and a popup shows the fight from both sides.
 
-[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/creature-info-resistances.jpg[/img]
+[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/creature-info-spells-and-items.jpg[/img]
 
-[i]The skeleton takes half damage from Haakon's sword, a tenth from the arrows, and nothing from his sword's extra cold damage.[/i]
-
-[b]The right panel is what your party can do to the creature.[/b] For each selected character it shows:
+[i]Diyab is casting Flame Strike and has two Hold Persons left after it. Haakon and Kagain hit him on a 2, but have to walk 22 and 25 first. The ground his weapon reaches is shaded red.[/i]
 
 [list]
-[*]the roll they need to hit, with an icon for their weapon's damage type
-[*]their damage per hit and extra on-hit damage, each with the creature's resistance behind it
-[*]the distance to the creature, the weapon's reach, and how far they have to walk
-[*]a bar for their attack round or spell casting
+[*][b]The right panel[/b] is what your party can do to it: the roll each character needs to hit, their damage with the creature's resistance to it, how far they have to walk, and a bar for their attack round or spell.
+[*][b]The left panel[/b] is what it can do to you: its THAC0, its damage and the roll it needs to hit each of your characters.
+[*][b]The top[/b] has its armor class against each weapon type, its mirror images and stoneskins, the spells and resistances on it with where they come from, the spells it has left (most likely first) and the potions, wands and scrolls it can still use.
 [/list]
 
-[b]The left panel is what the creature can do to you:[/b] the roll it needs to hit each of your characters.
-
-[b]The top[/b] shows the creature's damage, its stoneskins or mirror images, and the spells and resistances on it. Items and innate abilities are listed with where they come from ("Free Action: Ring of Free Action"). While the creature casts, a casting bar appears under its name.
-
-[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/creature-info-weapon-immunity.jpg[/img]
-
-[i]Montaron's and Edwin's arrows do nothing to a werewolf.[/i]
-
-[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/creature-info-mirror-images-and-spells.jpg[/img]
-
-[i]Tarnesh, down to his last mirror image and casting Horror. The sparkle and the bar next to Kagain show who the spell is aimed at.[/i]
-
-[b]Hovering a friend[/b] opens a compact popup that lists who they are fighting. Outside a fight it shows the character on their own, with the spells on them and the time left. That is handy for seeing which buffs are about to run out.
+Hovering a friend lists who they are fighting, or outside a fight the spells on them and the time left.
 
 [i]Settings: [url=https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/creature-info-settings.jpg]what you can change[/url][/i]
 
 [size=5][b]2. Timer[/b][/size]
 
-Bars beside the party portraits that show what each character is in the middle of:
+Bars beside the party portraits that show what each character is in the middle of: [b]casting[/b] (cyan), the [b]attack round[/b] (orange) with a marker for every attack roll, [b]modal actions[/b] (red) and [b]contingencies[/b] (green). A ring for every element the character resists shows how much.
 
-[list]
-[*][b]Casting[/b] (cyan): the time before they can cast or use an item again, with a marker where the spell is released
-[*][b]Attack round[/b] (orange): with a marker for every attack roll
-[*][b]Modal action[/b] (red) and [b]contingency[/b] (green)
-[*][b]Resistance rings[/b]: one for every element the character resists. The green part is the percentage.
-[/list]
+[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/timer-attack-round-bars.jpg[/img]
 
-Each bar's color can be changed, or set to Off to hide it. The Creature Info popup uses the same colors.
-
-[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/timer-attack-round-bars.jpg[/img] [img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/timer-cast-bars.jpg[/img]
-
-[i]Left: four characters mid attack round, with the bar set to red, and the rings of their resistances. Right: three casters, each at a different point of their spell.[/i]
+[i]Four characters mid attack round, with the bar set to red, and the rings of their resistances.[/i]
 
 [i]Settings: [url=https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/timer-settings.jpg]what you can change[/url][/i]
 
@@ -94,17 +74,14 @@ Extra lines in the combat log that explain what the game leaves out:
 
 [list]
 [*][b]Why a spell did nothing:[/b] "Werewolf- Unaffected by Sleep: level 7 is above the limit of 4"
+[*][b]Failed saves[/b], with the roll made and the roll needed: "Parda- Failed save vs. Spell against Hold Person: rolled 8, needed 19"
+[*][b]Damage by type[/b], and how much was resisted: "Haakon- Hit by Wand of Fire: ~25 fire, 60% resisted -> 10"
 [*][b]Why a weapon is ineffective:[/b] "Montaron- Arrow is ineffective against Werewolf: it requires a magical weapon"
-[*][b]Spells and conditions ending:[/b] "Edwin- Mirror Image wore off" when the time ran out, "Viconia- Haste ended" when it was dispelled or used up
-[*][b]Failed saves[/b], with the roll that was needed
-[*][b]Thieving outcomes[/b], with the chance they had: "Grabbyhands- Stole Lynx Eye Gem from Phlydia (81% chance)"
+[*][b]Spells ending:[/b] "Edwin- Mirror Image wore off"
+[*][b]Thieving and locks[/b], with the chance they had: "Grabbyhands- Stole Lynx Eye Gem from Phlydia (81% chance)"
 [/list]
 
 [img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/combat-log-unaffected-by-spell.jpg[/img]
-
-[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/combat-log-ineffective-weapon.jpg[/img]
-
-[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/combat-log-pickpocket-stole.jpg[/img]
 
 By default, lines are only added when your party is involved. That keeps the log readable, and you learn nothing about creatures you can't see.
 
@@ -112,72 +89,39 @@ By default, lines are only added when your party is involved. That keeps the log
 
 [size=5][b]4. Item Info[/b][/size]
 
-Hover an item in a store, an opened container, the quick loot bar or your inventory, and a popup shows its properties. It also shows how the selected character's stats would change if they equipped it, in green for better and red for worse. That covers armor class (including against each damage type), THAC0, saves, ability scores, resistances, and for a weapon its damage, speed and attacks per round.
+Hover an item in a store, a container, the quick loot bar or your inventory. The popup shows its properties and how the selected character's stats would change if they equipped it, in green for better and red for worse. A potion shows what drinking it would do, an unidentified item the lore needed to identify it, and a bag how full it is.
 
 [img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/item-info-store-compare.jpg[/img]
 
 [i]Haakon would lose two points of THAC0 and two points of damage by swapping his Spider's Bane for this sword.[/i]
 
-For a potion, the popup shows what drinking it would do to that character: hit points, ability scores, the effects it gives and how long they last. This also works on the quick item slots of the action bar.
-
-[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/item-info-potion-quick-slot.jpg[/img]
-
-An unidentified item shows the lore needed to identify it, and whether anyone in the party has enough.
-
-[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/item-info-unidentified-enough-lore.jpg[/img] [img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/item-info-unidentified-not-enough-lore.jpg[/img]
-
 [i]Settings: [url=https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/item-info-settings.jpg]what you can change[/url][/i]
 
 [size=5][b]5. Casting Info[/b][/size]
 
-Pick a spell, wand, scroll or throwable potion, then hover the creature you want to target. Before you click, a popup shows what it will do:
+Pick a spell, wand or scroll and hover your target. Before you click, the popup shows what it will do: the distance and range, magic resistance, the save and the roll needed, the damage with resistances, stat changes, healing, which spells a dispel would remove, the protections it gives, or why the creature would be unaffected. The spell's area is drawn on the ground, and every creature in it gets a line.
 
-[list]
-[*][b]Distance[/b]: how far away the creature is, the spell's range, and how far out of range it is
-[*][b]Magic resistance[/b], or that the spell ignores it
-[*][b]Saving throws[/b]: which save, the spell's bonus or penalty, and the roll the creature needs
-[*][b]Damage[/b] per element, with the creature's resistance to each
-[*][b]Why it would be unaffected[/b]: an immunity, the spell's own exclusions, or a level limit
-[/list]
+[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-area-creatures.jpg[/img]
 
-The area the spell will hit is drawn on the ground, including cones.
+[i]A Wand of Fire aimed at six enemies: the roll each one needs to save, and the damage, halved on a save.[/i]
 
-[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-immune.jpg[/img]
-
-[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-level-limit.jpg[/img]
-
-[i]Sleep on a skeleton, which is immune, and on a werewolf, which is too high level.[/i]
-
-[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-race-excluded-and-magic-resistance.jpg[/img]
-
-[i]Command won't work on Viconia, who is an elf, and she has 50% magic resistance on top of that.[/i]
+It also works on the action bar, in the spellbook and in Bubb's Spell Menu, for the character who would cast it.
 
 [i]Settings: [url=https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/casting-info-settings.jpg]what you can change[/url][/i]
 
 [size=5][b]6. Spell Info[/b][/size]
 
-Hover a spell in the wizard or priest spellbook, a quick spell slot or [url=https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/spell-info-bubbs-spell-menu.jpg]Bubb's Spell Menu[/url]. The popup shows the spell's school, its casting time, its duration at that character's caster level, the save penalty it gets, and every party member who casts that kind of spell:
-
-[list]
-[*][b]Knows it[/b], and how many casts they have left today: [i]1/3 usable today[/i] (a sorcerer: the slots of that level left)
-[*][b]Can learn it[/b] from a scroll, with their chance
-[*][b]Not yet[/b]: [i]can learn it from mage level 5 (now 3)[/i]
-[*][b]Never[/b], and why: an opposed school, not a spell of their class, or their alignment
-[/list]
-
-A spell scroll shows the same list below its description.
+Hover a spell in the spellbook, a quick spell slot or Bubb's Spell Menu. The popup shows its school, casting time, duration and damage at that character's caster level, its save penalty, and every party member who casts that kind of spell: who knows it and how many casts they have left today, who can learn it and from which level, or why they never can. A spell scroll shows the same list.
 
 [img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/spell-info-spellbook-specialist-school.jpg[/img]
 
 [i]Xzar, a Necromancer, has 6 of his 7 memorized Larloch's Minor Drains left. Edwin could learn it from a scroll.[/i]
 
-[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/item-info-scroll-party.jpg[/img]
-
-[i]A Mirror Image scroll: Xzar can never learn it, Illusion is his opposed school. Edwin knows it and hasn't cast it yet today.[/i]
+[i]Settings: [url=https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/spell-info-settings.jpg]what you can change[/url][/i]
 
 [size=5][b]7. Ability Info[/b][/size]
 
-On the abilities screen of character creation, hover an ability to see what the score gives a character of your class: to-hit and damage, armor class, hit points, spells, lore, thieving skills and so on. It also shows what one point less and one point more would change, so you know which rerolls are worth keeping.
+On the abilities screen of character creation, hover an ability to see what the score gives a character of your class: to-hit and damage, armor class, hit points, saves, spells, lore, thieving skills and so on. It also shows what one point less and one point more would change, so you know which rerolls are worth keeping.
 
 [img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/ability-info-strength.jpg[/img]
 
@@ -201,49 +145,56 @@ Locked containers are outlined green when someone in the party can pick or force
 
 [size=5][b]10. Lock Info[/b][/size]
 
-Hover a locked container or door to see the lock difficulty and each selected character's chance to pick or force it. The character's skill is shown next to each chance, so you can see how far off they are.
+Hover a locked container or door to see the lock difficulty and each selected character's chance to pick or force it, with their skill next to it. A trap you have found shows its difficulty, the chance to disarm it and what it does when sprung. Traps you haven't found are never mentioned.
 
 [img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/lock-info-pick-and-force.jpg[/img]
-
-A trap you have found shows its difficulty and the chance to disarm it. Traps you haven't found are never mentioned.
-
-[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/lock-info-floor-trap.jpg[/img]
 
 [i]Settings: [url=https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/lock-info-settings.jpg]what you can change[/url][/i]
 
 [size=5][b]11. Thieving Info[/b][/size]
 
-Your chances with the thieving skills, before you use them:
-
-[list]
-[*][b]Pick Pockets[/b]: hover a creature with the thieving cursor to see the chance, which slots your skill reaches, and whether a failure turns the creature hostile
-[*][b]Set Snare[/b]: the chance to set it, and whether a failure can hurt your thief
-[*][b]Hide in Shadows[/b]: hover the Stealth button for the chance in the dark and in daylight
-[*][b]Find Traps[/b]: hover the button to see the trap difficulty your skill finds
-[*][b]Steal[/b]: hover a store's Steal button for the chance to steal from it
-[/list]
+Your chances with the thieving skills, before you use them: Pick Pockets (with the items you can reach), Set Snare, Hide in Shadows, Find Traps (with the ground it searches) and stealing from a store. It also says when a failure turns the victim hostile or hurts your thief.
 
 [img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-pick-pockets.jpg[/img]
 
-[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-stealth.jpg[/img]
-
-[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-steal-from-store.jpg[/img]
+[i]Montaron has a 24% chance against Naaman. His skill reaches the backpack, which holds five scrolls, and a failure turns Naaman hostile.[/i]
 
 The rules come from the community's tests of the 2.6 engine in "A Guide to Thieving Abilities" on the Beamdog forums. Thank you to everyone who worked that out.
 
 [i]Settings: [url=https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/thieving-info-settings.jpg]what you can change[/url][/i]
 
+[size=5][b]12. Turn Undead Info[/b][/size]
+
+Hover the Turn Undead button of a cleric or paladin. The popup lists who in the party turns undead, highest level first, and each undead in reach with the chance that one try turns it, destroys it or fails. The ground it covers is drawn around the character.
+
+[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/turn-undead-info.jpg[/img]
+
+[i]Viconia turns each skeleton 75% of the time. The other 25% she takes control of it, because she is evil.[/i]
+
+[i]Settings: [url=https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/turn-undead-info-settings.jpg]what you can change[/url][/i]
+
+[size=5][b]13. Overhead Info[/b][/size]
+
+What happens in a fight, above the creatures' heads, without a popup: the icon and name of a spell or item while it is being cast, the hit points lost or healed, misses, deaths, ineffective hits, and statuses such as Held or Hasted. The top of this post shows the floating damage.
+
+[img]https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/overhead-info-cast-icons.jpg[/img]
+
+[i]A Flame Arrow and a Wand of Fire on their way: each stays above its caster until it goes off.[/i]
+
+[i]Settings: [url=https://raw.githubusercontent.com/JasZy/BattleSense/main/docs/images/overhead-info-settings.jpg]what you can change[/url][/i]
+
 [size=5][b]Beta testing[/b][/size]
 
 [b]Download:[/b] the newest release on [url=https://github.com/JasZy/BattleSense/releases]GitHub[/url]. Extract it into your game folder and run setup-BattleSense.exe.
 [b]Requires:[/b] EEex v1.3.1, installed before Battle Sense.
-[b]Should work on:[/b] BG:EE, BG2:EE, EET and IWD:EE. So far I have only tested it in the first part of BG:EE, so the rest of the saga and the other games are exactly where testers would help.
+[b]Should work on:[/b] BG:EE, BG2:EE, EET and IWD:EE. So far I have only tested it in BG:EE, so the rest of the saga and the other games are exactly where testers would help.
 
 Good to know before you install:
 
 [list]
 [*][b]Creature Info, Timer and Container Info replace EEex's own Attack Info, Timer and Empty Container modules.[/b] Battle Sense switches the EEex ones off so nothing is drawn twice.
 [*][b]The Combat Log component adds a hidden effect to every creature,[/b] which is how it sees spells being blocked. That effect is stored in your saves, so keep the component installed for saves made with it.
+[*][b]Overhead Info and other overlays:[/b] if another mod also draws cast icons or floating damage, switch one of them off.
 [*][b]It doesn't change the game.[/b] Battle Sense never changes a roll, a spell or an item. It only adds files with the ZJ prefix to the override folder.
 [*][b]English only[/b] for now.
 [/list]
@@ -258,4 +209,4 @@ If you try it, please let me know here or send me a message. I'd love to hear:
 
 [size=5][b]Credits[/b][/size]
 
-Battle Sense is built on [url=https://github.com/Bubb13/EEex]EEex[/url] by Bubb, and the Creature Info and Timer components started from his Attack Info and Timer modules. Thank you, Bubb, for making all of this possible.
+Battle Sense is built on [url=https://github.com/Bubb13/EEex]EEex[/url] by Bubb, and the Creature Info and Timer components started from his Attack Info and Timer modules. Thank you, Bubb, for making all of this possible. The cast icons and floating texts of Overhead Info were inspired by BG2 Radar Overlay.

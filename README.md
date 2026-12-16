@@ -4,7 +4,7 @@ A WeiDU mod for the Infinity Engine Enhanced Editions that shows the numbers the
 
 Battle Sense doesn't change any rule. It reads the game's own values and puts them on screen. It is built on [EEex](https://github.com/Bubb13/EEex) and requires it.
 
-![Creature Info in a fight](docs/images/general-overview-in-combat.jpg)
+![A Wand of Fire going off, with Overhead Info and the Combat Log](docs/images/overhead-info-floating-damage.jpg)
 
 ## Requirements
 
@@ -73,9 +73,9 @@ Below them, on an enemy or neutral, are the items it carries and can still use: 
 
 Hovering a party member or ally opens a compact popup that lists who they are fighting. Outside a fight it shows the character on their own: weapon damage, timers, and the spells on them with the time left.
 
-![Creature Info on a skeleton](docs/images/creature-info-resistances.jpg)
+![Creature Info on a priest casting Flame Strike](docs/images/creature-info-spells-and-items.jpg)
 
-More screenshots: [in a fight](docs/images/general-overview-in-combat.jpg), [mirror images and casting](docs/images/creature-info-mirror-images-and-spells.jpg), [immune to a weapon](docs/images/creature-info-weapon-immunity.jpg), [ranged penalty bands](docs/images/creature-info-ranged-penalty-bands.jpg), [a creature under a spell](docs/images/attack-info-mulahey.jpg), [settings](docs/images/creature-info-settings.jpg)
+More screenshots: [resistances](docs/images/creature-info-resistances.jpg), [a party member's effects](docs/images/creature-info-party-effects.jpg), [in a fight](docs/images/general-overview-in-combat.jpg), [mirror images and casting](docs/images/creature-info-mirror-images-and-spells.jpg), [immune to a weapon](docs/images/creature-info-weapon-immunity.jpg), [ranged penalty bands](docs/images/creature-info-ranged-penalty-bands.jpg), [a creature under a spell](docs/images/attack-info-mulahey.jpg), [settings](docs/images/creature-info-settings.jpg)
 
 This is an extended version of EEex's own "Attack Info" module and replaces it.
 
@@ -112,7 +112,7 @@ By default lines are only added when your party is involved.
 
 ![Combat log explaining Sleep](docs/images/combat-log-unaffected-by-spell.jpg)
 
-More screenshots: [effects ending](docs/images/combat-log-effects-ended.jpg), [immune to Sleep](docs/images/combat-log-immune-to-sleep.jpg), [ineffective weapon](docs/images/combat-log-ineffective-weapon.jpg), [pocket picked](docs/images/combat-log-pickpocket-stole.jpg), [pickpocket failed](docs/images/combat-log-pickpocket-failed.jpg), [settings](docs/images/combat-log-settings.jpg)
+More screenshots: [failed save with its rolls](docs/images/combat-log-save-roll.jpg), [damage by type](docs/images/combat-log-damage-by-type.jpg), [effects ending](docs/images/combat-log-effects-ended.jpg), [immune to Sleep](docs/images/combat-log-immune-to-sleep.jpg), [ineffective weapon](docs/images/combat-log-ineffective-weapon.jpg), [pocket picked](docs/images/combat-log-pickpocket-stole.jpg), [pickpocket failed](docs/images/combat-log-pickpocket-failed.jpg), [settings](docs/images/combat-log-settings.jpg)
 
 ### Item Info
 
@@ -127,7 +127,7 @@ Hover an item in a store, an opened container, the quick loot bar or the invento
 
 ![Item Info comparing a sword in a store](docs/images/item-info-store-compare.jpg)
 
-More screenshots: [spell scroll and the party](docs/images/item-info-scroll-party.jpg), [potion in a quick slot](docs/images/item-info-potion-quick-slot.jpg), [enough lore to identify](docs/images/item-info-unidentified-enough-lore.jpg), [not enough lore](docs/images/item-info-unidentified-not-enough-lore.jpg), [settings](docs/images/item-info-settings.jpg)
+More screenshots: [spell scroll and the party](docs/images/item-info-scroll-party.jpg), [potion in a quick slot](docs/images/item-info-potion-quick-slot.jpg), [enough lore to identify](docs/images/item-info-unidentified-enough-lore.jpg), [not enough lore](docs/images/item-info-unidentified-not-enough-lore.jpg), [an item with a charge ability](docs/images/item-info-equipped-abilities.jpg), [how full a bag is](docs/images/item-info-bag-fullness.jpg), [settings](docs/images/item-info-settings.jpg)
 
 ### Casting Info
 
@@ -149,9 +149,9 @@ The area the spell will hit is drawn on the ground, including cones. For a spell
 
 Hovering a spell on the action bar shows the same instead of Spell Info, with its casting time and duration: Chant lists the creatures around the priest, and a spell cast on yourself says what it does to you, `Armor Class: 10 -> 6 (-4)` for Armor. A spell aimed at a creature or the ground shows its range, its damage and statuses at your caster level, and your saves. The same goes for a spell in [Bubb's Spell Menu](https://github.com/Bubb13/Bubbs-Spell-Menu-Extended), and for a memorized spell in the wizard or priest spellbook, cast by the character whose spellbook is open.
 
-![Casting Info: a skeleton immune to Sleep](docs/images/casting-info-immune.jpg)
+![Casting Info: a Wand of Fire and every creature in its area](docs/images/casting-info-area-creatures.jpg)
 
-More screenshots: [level limit](docs/images/casting-info-level-limit.jpg), [race exclusion and magic resistance](docs/images/casting-info-race-excluded-and-magic-resistance.jpg), [out of range](docs/images/casting-info-out-of-range.jpg), [settings](docs/images/casting-info-settings.jpg)
+More screenshots: [a wand on one creature](docs/images/casting-info-wand-on-creature.jpg), [damage by caster level in Bubb's Spell Menu](docs/images/casting-info-bubbs-spell-menu-damage.jpg), [immune to Sleep](docs/images/casting-info-immune.jpg), [level limit](docs/images/casting-info-level-limit.jpg), [race exclusion and magic resistance](docs/images/casting-info-race-excluded-and-magic-resistance.jpg), [out of range](docs/images/casting-info-out-of-range.jpg), [settings](docs/images/casting-info-settings.jpg)
 
 ### Spell Info
 
@@ -251,6 +251,10 @@ Hover the Turn Undead button of a cleric or paladin. The popup lists who in the 
 
 The ground turn undead covers, half the character's sight, is drawn around the character. The popup and the area can each be switched off.
 
+![Turn Undead Info near skeletons](docs/images/turn-undead-info.jpg)
+
+More screenshots: [settings](docs/images/turn-undead-info-settings.jpg)
+
 ### Overhead Info
 
 Shows what is happening in a fight above the creatures' heads, without a popup:
@@ -264,7 +268,11 @@ Shows what is happening in a fight above the creatures' heads, without a popup:
 
 Damage that lands at the same moment, such as a weapon and its fire damage, shows as one number. A killing blow shows "Death" instead of a number, because the game stops counting hit points at 0.
 
-Each part can be switched off, and so can the texts over the party and its allies, or over enemies and neutrals. The icon size and the font sizes of the names and the floating texts can be changed. Creatures the party can't see show nothing, and neither do invisible enemies.
+Each part can be switched off, and so can the texts over the party and its allies, or over enemies and neutrals. The icon size and the font sizes of the names and the floating texts can be changed. Creatures the party can't see show nothing, and neither do invisible enemies, unless a party member sees invisible creatures, such as through Detect Invisibility or True Seeing.
+
+![Cast icons above the party](docs/images/overhead-info-cast-icons.jpg)
+
+More screenshots: [floating damage](docs/images/overhead-info-floating-damage.jpg), [healing](docs/images/overhead-info-healing.jpg), [a status](docs/images/overhead-info-status.jpg), [settings](docs/images/overhead-info-settings.jpg)
 
 ## Good to know
 

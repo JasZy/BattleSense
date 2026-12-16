@@ -237,22 +237,11 @@ ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_CreatureInfo_TabTitle", 
 			["optionID"]    = "ZJCreatureInfo_HitDisplayType",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_HitDisplayType",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_HitDisplayType_Description",
-			["widget"]      = EEex_Options_HorizontalMultiToggleWidget.new({
-				["toggles"] = {
-					{
-						["label"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_HitDisplayType_Roll",
-						["data"] = { ["toggleValue"] = 0 },
-					},
-					{
-						["label"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_HitDisplayType_Percentage",
-						["data"] = { ["toggleValue"] = 1 },
-					},
-					{
-						["label"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_HitDisplayType_Both",
-						["data"] = { ["toggleValue"] = 2 },
-					},
-				},
-			}),
+			["widget"]      = ZJBarColors_NamesWidget.new({ ["names"] = {
+				[0] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_HitDisplayType_Roll",
+				[1] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_HitDisplayType_Percentage",
+				[2] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_HitDisplayType_Both",
+			} }),
 		}),
 		EEex_Options_DisplayEntry.new({
 			["optionID"]    = "ZJCreatureInfo_ResistanceColor",
@@ -1375,12 +1364,26 @@ function ZJCreatureInfo_Private_GetActionSpellResref(action)
 	return resref ~= "" and resref or nil
 end
 
--- The position of each spell in a creature's scripts, by the block that first casts it: [spell resref] = position.
--- Kept for the whole session per combination of scripts, ["<resref of each script level>"] = positions. A script
--- doesn't change, a creature that gets another one has another combination.
-ZJCreatureInfo_Private_ScriptSpellOrders = {}
+-- The item `action` uses: its resref, or nil and the inventory slot it names, (UseItem() with a slot number), or nil
+-- if it doesn't use an item.
+function ZJCreatureInfo_Private_GetActionItem(action)
+	if not ZJCreatureInfo_Private_ItemActions[action.m_actionID] then return nil end
+	local resref = (action.m_string1.m_pchData:get() or ""):upper()
+	if resref ~= "" then return resref end
+	local specificID = action.m_specificID
+	if specificID >= 0 and specificID < ZJCreatureInfo_Private_InventorySlotCount then return nil, specificID end
+	return nil
+end
 
-function ZJCreatureInfo_Private_GetScriptSpellOrder(sprite)
+-- Where spells and items come in a creature's scripts, by the block that first casts / uses them:
+--     spells    => [spell resref] = position
+--     items     => [item resref] = position
+--     itemSlots => [inventory slot] = position, the items a script names by their slot
+-- Kept for the whole session per combination of scripts, ["<resref of each script level>"] = orders. A script
+-- doesn't change, a creature that gets another one has another combination.
+ZJCreatureInfo_Private_ScriptOrders = {}
+
+function ZJCreatureInfo_Private_GetScriptOrders(sprite)
 
 	local scripts = {}
 	local resrefs = {}
@@ -1395,27 +1398,40 @@ function ZJCreatureInfo_Private_GetScriptSpellOrder(sprite)
 	end
 
 	local cacheKey = table.concat(resrefs, ",")
-	local order = ZJCreatureInfo_Private_ScriptSpellOrders[cacheKey]
-	if order ~= nil then return order end
+	local orders = ZJCreatureInfo_Private_ScriptOrders[cacheKey]
+	if orders ~= nil then return orders end
 
-	order = {}
+	orders = { ["spells"] = {}, ["items"] = {}, ["itemSlots"] = {} }
 	local position = 0
+	local add = function(order, key)
+		if order[key] == nil then
+			position = position + 1
+			order[key] = position
+		end
+	end
+
 	for _, script in ipairs(scripts) do
 		EEex_Utility_IterateCPtrList(script.m_caList, function(conditionResponse)
 			EEex_Utility_IterateCPtrList(conditionResponse.m_responseSet.m_responseList, function(response)
 				EEex_Utility_IterateCPtrList(response.m_actionList, function(action)
-					local resref = ZJCreatureInfo_Private_GetActionSpellResref(action)
-					if resref ~= nil and order[resref] == nil then
-						position = position + 1
-						order[resref] = position
+					local spellResref = ZJCreatureInfo_Private_GetActionSpellResref(action)
+					if spellResref ~= nil then
+						add(orders.spells, spellResref)
+					else
+						local itemResref, itemSlot = ZJCreatureInfo_Private_GetActionItem(action)
+						if itemResref ~= nil then
+							add(orders.items, itemResref)
+						elseif itemSlot ~= nil then
+							add(orders.itemSlots, itemSlot)
+						end
 					end
 				end)
 			end)
 		end)
 	end
 
-	ZJCreatureInfo_Private_ScriptSpellOrders[cacheKey] = order
-	return order
+	ZJCreatureInfo_Private_ScriptOrders[cacheKey] = orders
+	return orders
 end
 
 -- The name of spell `resref`, or its resref if it has none: [resref] = name. Kept for the whole session.
@@ -1464,7 +1480,7 @@ function ZJCreatureInfo_Private_GetSpellsLeft(sprite)
 
 	if #spells == 0 then return spells, memorized end
 
-	local order = ZJCreatureInfo_Private_GetScriptSpellOrder(sprite)
+	local order = ZJCreatureInfo_Private_GetScriptOrders(sprite).spells
 	for _, spell in ipairs(spells) do
 		spell.position = order[spell.resref]
 		spell.name = ZJCreatureInfo_Private_GetSpellName(spell.resref)
@@ -2431,17 +2447,19 @@ function ZJCreatureInfo_Private_GetUsableItemInfo(resref)
 	return info
 end
 
--- Returns a line per item `sprite` carries that it can use right now, sorted by name: the items with a magical ability,
--- (potions, wands, scrolls, a ring's or weapon's ability), that has a charge left or doesn't use charges. An item whose
--- charges are spent, (one that recharges after resting), isn't listed.
+-- Returns the items `sprite` carries that it can use right now: the items with a magical ability, (potions, wands,
+-- scrolls, a ring's or weapon's ability), that has a charge left or doesn't use charges. An item whose charges are
+-- spent, (one that recharges after resting), isn't listed. Array of { text, position }, position = where its scripts
+-- first use it, nil if they never do. The scripted items come first, in script order, the others after them by name.
 --
 -- The name is the one the party sees, (the identified name only once it is identified, or if it needs no lore), with
 -- how many there are, "Potion of Healing x3", or the charges left, "Wand of Fire (9 charges)". The same item in several
 -- slots shares a line.
-function ZJCreatureInfo_Private_GetUsableItemLines(sprite)
+function ZJCreatureInfo_Private_GetUsableItems(sprite)
 
-	local entries = {}   -- [name] = { count, charges }
+	local entries = {}   -- [name] = { count, charges, position }
 	local names = {}
+	local orders = ZJCreatureInfo_Private_GetScriptOrders(sprite)
 
 	local fetch = function(strref)
 		if strref == nil or strref == -1 or strref == 0xFFFFFFFF then return "" end
@@ -2456,7 +2474,8 @@ function ZJCreatureInfo_Private_GetUsableItemLines(sprite)
 
 		if ok and item ~= nil then
 
-			local info = ZJCreatureInfo_Private_GetUsableItemInfo(item.cResRef:get():upper())
+			local resref = item.cResRef:get():upper()
+			local info = ZJCreatureInfo_Private_GetUsableItemInfo(resref)
 
 			if info then
 
@@ -2500,6 +2519,12 @@ function ZJCreatureInfo_Private_GetUsableItemLines(sprite)
 							entries[name] = entry
 							table.insert(names, name)
 						end
+						-- Its scripts name it by resref or by the slot it is in
+						for _, position in ipairs({ orders.items[resref] or false, orders.itemSlots[slot] or false }) do
+							if position and (entry.position == nil or position < entry.position) then
+								entry.position = position
+							end
+						end
 						if info.stackable then
 							entry.count = entry.count + math.max(item.m_useCount1, 1)
 						else
@@ -2512,9 +2537,14 @@ function ZJCreatureInfo_Private_GetUsableItemLines(sprite)
 		end
 	end
 
-	table.sort(names)
+	table.sort(names, function(a, b)
+		local positionA, positionB = entries[a].position, entries[b].position
+		if positionA ~= nil and positionB ~= nil and positionA ~= positionB then return positionA < positionB end
+		if (positionA ~= nil) ~= (positionB ~= nil) then return positionA ~= nil end
+		return a < b
+	end)
 
-	local lines = {}
+	local items = {}
 	for _, name in ipairs(names) do
 		local entry = entries[name]
 		local text = name
@@ -2526,7 +2556,36 @@ function ZJCreatureInfo_Private_GetUsableItemLines(sprite)
 				or "ZJBattleSense_TRANSLATION_CreatureInfo_ItemCharges"
 			text = text.." "..string.format(uiStrings[key], entry.charges)
 		end
-		table.insert(lines, text)
+		table.insert(items, { ["text"] = text, ["position"] = entry.position })
+	end
+
+	return items
+end
+
+-- The lines that list the items `sprite` can use, (see ZJCreatureInfo_Private_GetUsableItems()), like the spells it
+-- has left: array of { text, indented }, a heading isn't indented.
+--     "Usable items, most likely first:", "Potion of Healing x2", ..., (dim:) "Items not used by its scripts:", "Wand of Fire"
+function ZJCreatureInfo_Private_GetUsableItemLines(sprite)
+
+	local lines = {}
+	local scriptedHeadingAdded = false
+	local unscriptedHeadingAdded = false
+
+	for _, item in ipairs(ZJCreatureInfo_Private_GetUsableItems(sprite)) do
+		local text = item.text
+		if item.position ~= nil then
+			if not scriptedHeadingAdded then
+				scriptedHeadingAdded = true
+				table.insert(lines, { uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_UsableItems"], false })
+			end
+		else
+			if not unscriptedHeadingAdded then
+				unscriptedHeadingAdded = true
+				table.insert(lines, { ZJSpellParty_DimColorStr..uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ItemsUnscripted"]..ZJSpellParty_ColorEndStr, false })
+			end
+			text = ZJSpellParty_DimColorStr..text..ZJSpellParty_ColorEndStr
+		end
+		table.insert(lines, { text, true })
 	end
 
 	return lines
@@ -3886,14 +3945,13 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		table.insert(lines, entry[2] and getIconIndent()..entry[1] or entry[1])
 	end
 
-	-- Last, the items an enemy carries that it can use, (potions, wands, scrolls), below a heading and indented. The
-	-- party's side isn't given them: its inventory is there to look at.
+	-- Last, the items an enemy carries that it can use, (potions, wands, scrolls), in the order its scripts use them,
+	-- below a heading and indented. The party's side isn't given them: its inventory is there to look at.
 	if not targetIsFriendly and ZJCreatureInfo_Private_ShowUsableItems:get() ~= 0 then
 		local ok, itemLines = pcall(ZJCreatureInfo_Private_GetUsableItemLines, targetSprite)
-		if ok and #itemLines > 0 then
-			table.insert(lines, uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_UsableItems"])
-			for _, itemLine in ipairs(itemLines) do
-				table.insert(lines, getIconIndent()..itemLine)
+		if ok then
+			for _, entry in ipairs(itemLines) do
+				table.insert(lines, entry[2] and getIconIndent()..entry[1] or entry[1])
 			end
 		end
 	end

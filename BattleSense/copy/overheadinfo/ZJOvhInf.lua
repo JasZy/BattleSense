@@ -438,13 +438,28 @@ function ZJOverheadInfo_Private_GetCastIcon(sprite)
 	return bam, name or ""
 end
 
--- Whether icons and texts are shown over `sprite`: the party can see it, and the options show its side
+-- Whether a party member sees invisible creatures, (op193: See Invisible, Detect Invisibility, True Seeing), set by
+-- ZJOverheadInfo_Private_Scan()
+ZJOverheadInfo_Private_PartySeesInvisible = false
+
+-- Whether a party member sees invisible creatures
+function ZJOverheadInfo_Private_CheckPartySeesInvisible()
+	for portraitIndex = 0, 5 do
+		local sprite = EEex_Sprite_GetInPortrait(portraitIndex)
+		if EEex_GameObject_IsSprite(sprite) and sprite:getActiveStats().m_bSeeInvisible ~= 0 then return true end
+	end
+	return false
+end
+
+-- Whether icons and texts are shown over `sprite`: the party can see it, and the options show its side. An invisible
+-- enemy only shows while a party member sees invisible creatures: otherwise the texts would give away where it is.
 function ZJOverheadInfo_Private_IsShownFor(sprite)
 	if sprite.m_canBeSeen <= 0 then return false end
 	if sprite.m_typeAI.m_EnemyAlly <= ZJOverheadInfo_Private_GoodCutoff then
 		return ZJOverheadInfo_Private_ShowAllies:get() == 1
 	end
-	return sprite.m_bInvisible == 0 and ZJOverheadInfo_Private_ShowEnemies:get() == 1
+	if sprite.m_bInvisible ~= 0 and not ZJOverheadInfo_Private_PartySeesInvisible then return false end
+	return ZJOverheadInfo_Private_ShowEnemies:get() == 1
 end
 
 -- The point above the head of `sprite`, in game pixels
@@ -837,6 +852,9 @@ function ZJOverheadInfo_Private_Scan(area, now)
 	-- Filled before the creatures are looked at: the damage shown during this look checks it
 	local seen = {}
 	ZJOverheadInfo_Private_Seen = seen
+	local ok, seesInvisible = pcall(ZJOverheadInfo_Private_CheckPartySeesInvisible)
+	ZJOverheadInfo_Private_PartySeesInvisible = ok and seesInvisible
+	if not ok then ZJOverheadInfo_Private_ReportError(seesInvisible) end
 	local showIcons = ZJOverheadInfo_Private_ShowCastIcons:get() == 1
 	local showMisses = ZJOverheadInfo_Private_ShowMisses:get() == 1
 	local showStatuses = ZJOverheadInfo_Private_ShowStatuses:get() == 1

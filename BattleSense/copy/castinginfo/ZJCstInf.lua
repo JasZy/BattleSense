@@ -171,6 +171,7 @@ ZJCastingInfo_Private_ShowAreas = EEex_Options_Register("ZJCastingInfo_ShowAreas
 ZJCastingInfo_Private_SpellAreaColor = ZJBarColors_RegisterColorOption("ZJCastingInfo_SpellAreaColor",
 	"Casting Info Module: Spell Area Color", 6) -- Blue
 
+-- Two columns, (EEex lays each group out as a column of its own): what the popup shows, and where it opens and the areas
 ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_CastingInfo_TabTitle", function() return {
 	{
 		EEex_Options_DisplayEntry.new({
@@ -186,22 +187,7 @@ ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_CastingInfo_TabTitle", f
 			["optionID"]    = "ZJCastingInfo_SaveDisplayType",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_SaveDisplayType",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_SaveDisplayType_Description",
-			["widget"]      = EEex_Options_HorizontalMultiToggleWidget.new({
-				["toggles"] = {
-					{
-						["label"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_SaveDisplayType_Roll",
-						["data"] = { ["toggleValue"] = 0 },
-					},
-					{
-						["label"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_SaveDisplayType_Percentage",
-						["data"] = { ["toggleValue"] = 1 },
-					},
-					{
-						["label"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_SaveDisplayType_Both",
-						["data"] = { ["toggleValue"] = 2 },
-					},
-				},
-			}),
+			["widget"]      = ZJBarColors_NamesWidget.new({ ["names"] = ZJBarColors_DisplayTypeNames }),
 		}),
 		EEex_Options_DisplayEntry.new({
 			["optionID"]    = "ZJCastingInfo_ShowMagicResistance",
@@ -252,6 +238,20 @@ ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_CastingInfo_TabTitle", f
 			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCastingInfo_ShowImmunities",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowImmunities",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowImmunities_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCastingInfo_ShowDistance",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDistance",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDistance_Description",
+			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+	},
+	{
+		EEex_Options_DisplayEntry.new({
 			["optionID"]    = "ZJCastingInfo_ShowAreaCreatures",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowAreaCreatures",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowAreaCreatures_Description",
@@ -273,18 +273,6 @@ ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_CastingInfo_TabTitle", f
 			["optionID"]    = "ZJCastingInfo_ShowInBubbMenu",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowInBubbMenu",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowInBubbMenu_Description",
-			["widget"]      = EEex_Options_ToggleWidget.new(),
-		}),
-		EEex_Options_DisplayEntry.new({
-			["optionID"]    = "ZJCastingInfo_ShowImmunities",
-			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowImmunities",
-			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowImmunities_Description",
-			["widget"]      = EEex_Options_ToggleWidget.new(),
-		}),
-		EEex_Options_DisplayEntry.new({
-			["optionID"]    = "ZJCastingInfo_ShowDistance",
-			["label"]       = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDistance",
-			["description"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_ShowDistance_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
 		}),
 		EEex_Options_DisplayEntry.new({

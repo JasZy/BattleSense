@@ -90,22 +90,7 @@ ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_SpellInfo_TabTitle", fun
 			["optionID"]    = "ZJSpellInfo_SaveDisplayType",
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_SpellInfo_SaveDisplayType",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_SpellInfo_SaveDisplayType_Description",
-			["widget"]      = EEex_Options_HorizontalMultiToggleWidget.new({
-				["toggles"] = {
-					{
-						["label"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_SaveDisplayType_Roll",
-						["data"] = { ["toggleValue"] = 0 },
-					},
-					{
-						["label"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_SaveDisplayType_Percentage",
-						["data"] = { ["toggleValue"] = 1 },
-					},
-					{
-						["label"] = "ZJBattleSense_Options_TRANSLATION_CastingInfo_SaveDisplayType_Both",
-						["data"] = { ["toggleValue"] = 2 },
-					},
-				},
-			}),
+			["widget"]      = ZJBarColors_NamesWidget.new({ ["names"] = ZJBarColors_DisplayTypeNames }),
 		}),
 		toggleEntry("ShowCasting"),
 		toggleEntry("ShowDamage"),
