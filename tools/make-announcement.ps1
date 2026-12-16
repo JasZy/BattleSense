@@ -115,16 +115,50 @@ $head = @"
 <body>
 
 <div class="note">
-<b>How to use:</b> the title line below goes in the forum's title field. Select everything from "Baldur's Gate hides&hellip;" down to the end, copy it, and paste it into the forum editor: headings, bold, lists, links and images come along. The images load from GitHub, so they must be pushed to the main branch before posting.
+<b>How to use:</b> the title line below goes in the forum's title field. Click <button id="copy">Copy post</button> and paste into the forum editor: headings, bold, lists, links and images come along. The button copies only the post, so nothing of this page, (like the border of this box), comes along. The images load from GitHub, so they must be pushed to the main branch before posting.
+<span id="copied"></span>
 </div>
 
 <p><b>Title:</b> $(ConvertTo-Html $title)</p>
 
 <hr>
 
+<div id="post">
 "@
 
-$htmlText = $head + "`n" + ($html -join "`n`n") + "`n`n</body>`n</html>`n"
+# Copies the post's HTML, without the page's styles. Selecting the post by hand can catch the note's box, and a forum
+# editor then pastes the whole post inside a box with its border.
+$tail = @'
+</div>
+
+<script>
+document.getElementById('copy').addEventListener('click', async () => {
+	const post = document.getElementById('post');
+	const status = document.getElementById('copied');
+	try {
+		await navigator.clipboard.write([new ClipboardItem({
+			'text/html': new Blob([post.innerHTML], { type: 'text/html' }),
+			'text/plain': new Blob([post.innerText], { type: 'text/plain' }),
+		})]);
+	} catch (e) {
+		// Without the clipboard API, (some browsers on file:// pages), copy a selection of the post instead
+		const range = document.createRange();
+		range.selectNodeContents(post);
+		const selection = window.getSelection();
+		selection.removeAllRanges();
+		selection.addRange(range);
+		document.execCommand('copy');
+		selection.removeAllRanges();
+	}
+	status.textContent = ' Copied.';
+});
+</script>
+
+</body>
+</html>
+'@
+
+$htmlText = $head + "`n" + ($html -join "`n`n") + "`n" + $tail + "`n"
 [System.IO.File]::WriteAllText($htmlTarget, $htmlText, $utf8)
 [System.IO.File]::WriteAllText($bbTarget, ($bb -join "`n`n") + "`n", $utf8)
 Write-Host "Wrote $htmlTarget and $bbTarget"

@@ -12,13 +12,15 @@
 <body>
 
 <div class="note">
-<b>How to use:</b> the title line below goes in the forum's title field. Select everything from "Baldur's Gate hides&hellip;" down to the end, copy it, and paste it into the forum editor: headings, bold, lists, links and images come along. The images load from GitHub, so they must be pushed to the main branch before posting.
+<b>How to use:</b> the title line below goes in the forum's title field. Click <button id="copy">Copy post</button> and paste into the forum editor: headings, bold, lists, links and images come along. The button copies only the post, so nothing of this page, (like the border of this box), comes along. The images load from GitHub, so they must be pushed to the main branch before posting.
+<span id="copied"></span>
 </div>
 
 <p><b>Title:</b> Battle Sense – see what is really happening in a fight (EEex, looking for beta testers)</p>
 
 <hr>
 
+<div id="post">
 <p>Baldur's Gate hides most of what decides a fight. You see a swing and a number in the log. You don't see the roll your fighter needed, how close the enemy mage is to finishing a spell, or why your Sleep did nothing to half the room. For a long time none of it made sense to me, so I built the tools to show it.</p>
 
 <p><b>Battle Sense</b> is a WeiDU mod, built on <a href="https://github.com/Bubb13/EEex">EEex</a>, that puts that information on screen. It doesn't change any rule. Every number it shows is one the game already works out and keeps hidden.</p>
@@ -235,6 +237,30 @@
 <h2>Credits</h2>
 
 <p>Battle Sense is built on <a href="https://github.com/Bubb13/EEex">EEex</a> by Bubb, and the Creature Info and Timer components started from his Attack Info and Timer modules. Thank you, Bubb, for making all of this possible. The cast icons and floating texts of Overhead Info were inspired by BG2 Radar Overlay.</p>
+</div>
+
+<script>
+document.getElementById('copy').addEventListener('click', async () => {
+	const post = document.getElementById('post');
+	const status = document.getElementById('copied');
+	try {
+		await navigator.clipboard.write([new ClipboardItem({
+			'text/html': new Blob([post.innerHTML], { type: 'text/html' }),
+			'text/plain': new Blob([post.innerText], { type: 'text/plain' }),
+		})]);
+	} catch (e) {
+		// Without the clipboard API, (some browsers on file:// pages), copy a selection of the post instead
+		const range = document.createRange();
+		range.selectNodeContents(post);
+		const selection = window.getSelection();
+		selection.removeAllRanges();
+		selection.addRange(range);
+		document.execCommand('copy');
+		selection.removeAllRanges();
+	}
+	status.textContent = ' Copied.';
+});
+</script>
 
 </body>
 </html>
