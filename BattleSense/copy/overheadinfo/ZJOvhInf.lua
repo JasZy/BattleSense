@@ -360,7 +360,7 @@ function ZJOverheadInfo_Private_ReadItemIcon(sprite, action)
 		-- The item is given by its inventory slot, followed by the ability
 		local item = sprite.m_equipment.m_items:get(specificID)
 		if item ~= nil then
-			header = item.pRes.pHeader
+			header = EEex_Resource_Demand(item.cResRef:get():upper(), "ITM") -- (pRes.pHeader is stale while the file isn't loaded)
 		end
 		abilityNum = action.m_specificID2
 	end

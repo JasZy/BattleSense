@@ -1289,7 +1289,7 @@ function ZJCreatureInfo_Private_ReadActionName(sprite)
 			-- The item is given by its inventory slot
 			local item = sprite.m_equipment.m_items:get(specificID)
 			if item ~= nil then
-				itemHeader = item.pRes.pHeader
+				itemHeader = EEex_Resource_Demand(item.cResRef:get():upper(), "ITM") -- (pRes.pHeader is stale while the file isn't loaded)
 				identified = EEex_IsBitSet(item.m_flags, 0)
 			end
 		end
@@ -1574,7 +1574,7 @@ function ZJCreatureInfo_Private_ReadActionArea(sprite)
 			-- The item is given by its inventory slot, followed by the ability
 			local item = sprite.m_equipment.m_items:get(specificID)
 			if item ~= nil then
-				itemHeader = item.pRes.pHeader
+				itemHeader = EEex_Resource_Demand(item.cResRef:get():upper(), "ITM") -- (pRes.pHeader is stale while the file isn't loaded)
 			end
 			abilityNum = specificID2
 		end
