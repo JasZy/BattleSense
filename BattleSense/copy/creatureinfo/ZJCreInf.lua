@@ -139,6 +139,14 @@ ZJCreatureInfo_Private_ShowEffectDetails = EEex_Options_Register("ZJCreatureInfo
 	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Show Effect Details" }),
 }))
 
+-- The conditions the creature is immune to, after its resistances in the effect list: 0 = Off, 1 = only the
+-- immunities, 2 = also the conditions it isn't immune to
+ZJCreatureInfo_Private_ShowImmunities = EEex_Options_Register("ZJCreatureInfo_ShowImmunities", EEex_Options_Option.new({
+	["default"]  = 1,
+	["accessor"] = EEex_Options_ClampedAccessor.new({ ["min"] = 0, ["max"] = 2 }),
+	["storage"]  = EEex_Options_NumberLuaStorage.new({ ["section"] = "Battle Sense", ["key"] = "Creature Info Module: Show Immunities" }),
+}))
+
 -- The popup with a party member's effects, (with their details), over its portrait and over the status rows of the
 -- character record
 ZJCreatureInfo_Private_PartyEffects = EEex_Options_Register("ZJCreatureInfo_PartyEffects", EEex_Options_Option.new({
@@ -260,6 +268,16 @@ ZJBattleSense_AddTab("ZJBattleSense_Options_TRANSLATION_CreatureInfo_TabTitle", 
 			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowSpellEffects",
 			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowSpellEffects_Description",
 			["widget"]      = EEex_Options_ToggleWidget.new(),
+		}),
+		EEex_Options_DisplayEntry.new({
+			["optionID"]    = "ZJCreatureInfo_ShowImmunities",
+			["label"]       = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowImmunities",
+			["description"] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowImmunities_Description",
+			["widget"]      = ZJBarColors_NamesWidget.new({ ["names"] = {
+				[0] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowImmunities_Off",
+				[1] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowImmunities_Immune",
+				[2] = "ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowImmunities_Both",
+			} }),
 		}),
 		EEex_Options_DisplayEntry.new({
 			["optionID"]    = "ZJCreatureInfo_ShowSpellsLeft",
@@ -2374,6 +2392,9 @@ function ZJCreatureInfo_Private_GetSpellEffectNames(sprite, details, filter)
 	-- ZJCreatureInfo_Private_GetResistanceLines()).
 	local result = {}
 	local lineIcons = {}
+	-- [index in the result] = the immunity line's info, (see ZJCreatureInfo_Private_PackImmunityLine()): the creature
+	-- popup breaks it to fit its panel
+	local lineWraps = {}
 	local ok, resistanceLines = false, nil
 	if filter == nil then
 		ok, resistanceLines = pcall(ZJCreatureInfo_Private_GetResistanceLines, sprite:getActiveStats(), resistanceSources)
@@ -2384,11 +2405,22 @@ function ZJCreatureInfo_Private_GetSpellEffectNames(sprite, details, filter)
 			lineIcons[#result] = entry.icon
 		end
 	end
+	-- Below them, the conditions it is immune to, (and those it isn't, see ZJCreatureInfo_Private_GetImmunityLines())
+	local showImmunities = ZJCreatureInfo_Private_ShowImmunities:get()
+	if filter == nil and showImmunities ~= 0 then
+		local okImmunities, immunityLines = pcall(ZJCreatureInfo_Private_GetImmunityLines, sprite, details, showImmunities == 2)
+		if okImmunities then
+			for _, entry in ipairs(immunityLines) do
+				table.insert(result, entry.text)
+				lineWraps[#result] = entry.info
+			end
+		end
+	end
 	for _, name in ipairs(names) do
 		table.insert(result, name)
 	end
 
-	return result, lineIcons
+	return result, lineIcons, lineWraps
 end
 
 -- The inventory slots of a creature, (armor to the last backpack slot), that are searched for items it can use
@@ -2754,6 +2786,117 @@ function ZJCreatureInfo_Private_GetResistanceLines(stats, sources)
 	return lines
 end
 
+-- The conditions of the immunity lines: { the opcode the engine blocks, string key, (CreatureInfo_Condition_<key>) }.
+-- Each is known by the opcode its spells use: Hold Person is op175, a ghoul's touch op109, Finger of Death op13.
+ZJCreatureInfo_Private_ImmunityConditions = {
+	{ 74,  "Blindness"     }, { 5,   "Charm"       }, { 128, "Confusion" }, { 80,  "Deafness"   },
+	{ 13,  "Death"         }, { 78,  "Disease"     }, { 154, "Entangle"  }, { 24,  "Fear"       },
+	{ 76,  "Feeblemind"    }, { 175, "Hold"        }, { 216, "LevelDrain"}, { 109, "Paralysis"  },
+	{ 134, "Petrification" }, { 25,  "Poison"      }, { 135, "Polymorph" }, { 38,  "Silence"    },
+	{ 39,  "Sleep"         }, { 40,  "Slow"        }, { 45,  "Stun"      }, { 157, "Web"        },
+}
+
+-- An immunity line, (see ZJCreatureInfo_Private_GetImmunityLines()), `info` = { label, parts, colorStr, colorEndStr },
+-- as lines of at most `maxW` wide, (by `measure(text)`), the ones after the first indented. Without `maxW` it is one
+-- line: the party's popup wraps its text itself.
+function ZJCreatureInfo_Private_PackImmunityLine(info, measure, maxW)
+	local lines = {}
+	local line = info.label
+	local lineHasPart = false
+	for i, part in ipairs(info.parts) do
+		local text = part..(i < #info.parts and "," or "")
+		local longer = line.." "..text
+		if maxW ~= nil and lineHasPart and measure(longer) > maxW then
+			table.insert(lines, info.colorStr..line..info.colorEndStr)
+			line = "    "..text
+		else
+			line = longer
+		end
+		lineHasPart = true
+	end
+	table.insert(lines, info.colorStr..line..info.colorEndStr)
+	return lines
+end
+
+-- The immunity lines of the effect list, as an array of { text, info }, (info for
+-- ZJCreatureInfo_Private_PackImmunityLine(), text is it as one line): "Immune: Charm, Fear, Sleep", and with
+-- `showSusceptible` the conditions of ZJCreatureInfo_Private_ImmunityConditions it isn't immune to, dimmed,
+-- "Susceptible: Blindness, Confusion, ...". With `details`, the immunities are grouped by what gives them,
+-- "Immune: Poison, Charm, Fear (Chaotic Commands)": those without a named source, (the creature's own), come first.
+--
+-- The immunities are the engine's own list, (the op101 effects in force, CDerivedStats.m_cImmunitiesEffect, an entry's
+-- m_effectId is the opcode it blocks), not the effect lists: a spent potion's op101 stays there without doing anything.
+function ZJCreatureInfo_Private_GetImmunityLines(sprite, details, showSusceptible)
+
+	local blocked = {} -- [opcode] = { sourceNames = in the order they were found, seen = [source name] = true }
+	EEex_Utility_IterateCPtrList(sprite:getActiveStats().m_cImmunitiesEffect, function(effect)
+		local entry = blocked[effect.m_effectId]
+		if entry == nil then
+			entry = { ["sourceNames"] = {}, ["seen"] = {} }
+			blocked[effect.m_effectId] = entry
+		end
+		if details then
+			local resref = effect.m_sourceRes:get()
+			local name = resref ~= "" and ZJCreatureInfo_Private_ReadEffectSourceName(resref, effect.m_sourceType)
+			if name and not entry.seen[name] then
+				entry.seen[name] = true
+				table.insert(entry.sourceNames, name)
+			end
+		end
+	end)
+
+	local immune = {}      -- Array of { name, sources = "Chaotic Commands, Ring of Free Action" or "" }
+	local susceptible = {} -- Array of names
+	for _, condition in ipairs(ZJCreatureInfo_Private_ImmunityConditions) do
+		local name = uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_"..condition[2]] or condition[2]
+		local entry = blocked[condition[1]]
+		if entry ~= nil then
+			table.sort(entry.sourceNames)
+			table.insert(immune, { ["name"] = name, ["sources"] = table.concat(entry.sourceNames, ", ") })
+		else
+			table.insert(susceptible, name)
+		end
+	end
+
+	-- Grouped by their sources, the unnamed first, then by the first name of each group; by name within a group
+	table.sort(immune, function(a, b)
+		if a.sources ~= b.sources then
+			if a.sources == "" or b.sources == "" then return a.sources == "" end
+			return a.sources < b.sources
+		end
+		return a.name < b.name
+	end)
+	table.sort(susceptible)
+
+	-- The parts of the immune line: the names, the last one of a group with its sources behind it
+	local immuneParts = {}
+	for i, entry in ipairs(immune) do
+		local nextEntry = immune[i + 1]
+		local text = entry.name
+		if entry.sources ~= "" and (nextEntry == nil or nextEntry.sources ~= entry.sources) then
+			text = text.." ("..entry.sources..")"
+		end
+		table.insert(immuneParts, text)
+	end
+
+	local lines = {}
+
+	local addLine = function(label, parts, colorStr, colorEndStr)
+		local info = { ["label"] = label, ["parts"] = parts, ["colorStr"] = colorStr, ["colorEndStr"] = colorEndStr }
+		table.insert(lines, { ["text"] = ZJCreatureInfo_Private_PackImmunityLine(info)[1], ["info"] = info })
+	end
+
+	if #immuneParts > 0 then
+		addLine(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ImmuneTo"], immuneParts, "", "")
+	end
+	if showSusceptible and #susceptible > 0 then
+		addLine(uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_SusceptibleTo"], susceptible,
+			ZJSpellParty_DimColorStr, ZJSpellParty_ColorEndStr)
+	end
+
+	return lines
+end
+
 -- The portrait icons the creature shows, [icon] = true, or nil if they can't be read, (then every icon counts as shown).
 -- A creature that shows no icons at all is also nil: the engine may not keep the list for every creature.
 function ZJCreatureInfo_Private_GetShownPortraitIcons(sprite)
@@ -2963,13 +3106,15 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 	-- The spells affecting the target are listed below the right panel's header, (see "Lay out spell effects")
 	local spellEffectNames = {}
 	local spellEffectIcons = {} -- [line index] = frame in ZJCREELM.BAM / false, the resistance lines
+	local spellEffectWraps = {} -- [line index] = the immunity line's info, broken to fit the panel, (see "Lay out spell effects")
 
 	if ZJCreatureInfo_Private_ShowSpellEffects:get() ~= 0 then
-		local ok, names, lineIcons = pcall(ZJCreatureInfo_Private_GetSpellEffectNames, targetSprite,
+		local ok, names, lineIcons, lineWraps = pcall(ZJCreatureInfo_Private_GetSpellEffectNames, targetSprite,
 			ZJCreatureInfo_Private_ShowEffectDetails:get() ~= 0)
 		if ok then
 			spellEffectNames = names
 			spellEffectIcons = lineIcons or {}
+			spellEffectWraps = lineWraps or {}
 		end
 	end
 
@@ -3921,9 +4066,15 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 		table.insert(lines, targetDefensesText)
 	end
 
+	-- The immunity lines, (array of { line index, info }), are broken to fit the panel once the other lines are in
+	local wrapEntries = {}
+
 	-- The resistance lines start with spaces where their element's icon goes, (a line without an icon too, so they
 	-- line up)
 	for i, lineText in ipairs(spellEffectNames) do
+		if spellEffectWraps[i] ~= nil then
+			table.insert(wrapEntries, { #lines + 1, spellEffectWraps[i] })
+		end
 		-- A resistance takes damage away, ("-50%"), a negative one adds it, ("+25%"), colored for the target's side as
 		-- behind a weapon's damage
 		lineText = ZJCreatureInfo_Private_ColorResistance(lineText, resistLessColorStr, resistMoreColorStr, "")
@@ -3954,6 +4105,31 @@ function ZJCreatureInfo_Private_Layout(selectedSprites, targetSprite, compact)
 				table.insert(lines, entry[2] and getIconIndent()..entry[1] or entry[1])
 			end
 		end
+	end
+
+	-- An immunity line doesn't widen the panel: it is broken to the width of the panel and the other lines, (at least 20
+	-- font points wide), into indented lines, (see ZJCreatureInfo_Private_PackImmunityLine()). Nothing that comes after
+	-- them has an icon slot, so the indexes stay right.
+	if #wrapEntries > 0 then
+		local wrapAt = {}
+		for _, entry in ipairs(wrapEntries) do wrapAt[entry[1]] = entry[2] end
+		local wrapW = math.max(builds[2].panelW or 0, fontPoint * 20)
+		for i, lineText in ipairs(lines) do
+			if wrapAt[i] == nil then wrapW = math.max(wrapW, (measure(lineText))) end
+		end
+		local measureW = function(text) return (measure(text)) end
+		local newLines = {}
+		for i, lineText in ipairs(lines) do
+			local info = wrapAt[i]
+			if info == nil then
+				table.insert(newLines, lineText)
+			else
+				for _, packedText in ipairs(ZJCreatureInfo_Private_PackImmunityLine(info, measureW, wrapW)) do
+					table.insert(newLines, packedText)
+				end
+			end
+		end
+		lines = newLines
 	end
 
 	if #lines > 0 then

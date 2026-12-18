@@ -65,7 +65,7 @@ The left column is the other direction: the creature's THAC0 and damage, and the
 
 The ground the creature's weapon reaches is shaded. A ranged attack gets a to-hit penalty for distance (−8 up close, none up to 32 squares, −2 up to 64, −5 beyond), so its reach is shaded in bands: the bigger the penalty, the closer to the Good Color on an enemy, and to the Bad Color on your own side.
 
-The top also lists the creature's lasting conditions and resistances from items and innate abilities, with where they come from: `Free Action: Ring of Free Action`.
+The top also lists the creature's lasting conditions and resistances from items and innate abilities, with where they come from: `Free Action: Ring of Free Action`. Below the resistances it lists the conditions the creature is immune to, (`Immune: Charm, Fear, Sleep`), and if you turn it on, dimmed, the ones it isn't, (`Susceptible: Blindness, Confusion, ...`).
 
 An enemy or neutral caster also lists the wizard and priest spells it has memorized and not cast yet, most likely first, (a best guess from the order of its AI scripts), with how many of each (`Magic Missile x2`). Spells its scripts never cast come last, dimmed.
 

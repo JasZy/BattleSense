@@ -240,7 +240,23 @@ These are the spells EEex's Effect Menu module shows: spells from items, permane
 After the spells come the lasting conditions, the portrait icons of equipped items and permanent effects, (innate abilities), each with the items and abilities that give it, e.g. "Free Action: Ring of Free Action". A condition is only listed while the creature's portrait shows its icon. A spell and a lasting condition with the same name share a line, with the spell as one of its sources: "Protection From Fire: spell (0,9), Batalista's Passport".
 
 Last comes a line for every resistance the creature has: the total, with its element's icon, and what each spell and item gives, e.g. "Fire 90%: Resist Fire and Cold 50%, Batalista's Passport 40%". What they don't account for, (the creature's own resistance, how they stack), is "other". A resistance can't go above 127%, it then shows "(max)".
+
+With the resistances come the conditions the creature is immune to, see "Show Immunities".
 ]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowImmunities"] = "Show Immunities"
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowImmunities_Description"] = [[
+Lists the conditions the creature is immune to below its resistances, e.g. "Immune: Charm, Fear, Sleep". With "Immune and Susceptible", the conditions it isn't immune to follow, dimmed: "Susceptible: Blindness, Confusion, ...".
+
+The conditions are blindness, charm, confusion, deafness, death, disease, entangle, fear, feeblemind, hold, level drain, paralysis, petrification, poison, polymorph, silence, sleep, slow, stun and web. An immunity is what the game itself checks: its own, or one given by a spell or an item, e.g. Chaotic Commands or a Ring of Free Action. With "Show Effect Details", each immunity says what gives it: "Charm, Fear (Chaotic Commands)".
+
+Being susceptible only means nothing blocks the condition: the creature may still get a saving throw or its magic resistance, and some spells only affect creatures up to a level, (Sleep), or of a kind.
+]]
+
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowImmunities_Off"]    = "Off"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowImmunities_Immune"] = "Immune"
+uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowImmunities_Both"]   = "Immune and Susceptible"
 
 uiStrings["ZJBattleSense_Options_TRANSLATION_CreatureInfo_ShowSpellsLeft"] = "Show Spells Left"
 
@@ -647,6 +663,30 @@ uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Piercing"]    = "Pi
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Missile"]     = "Missile"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Resistance_Magic"]       = "Magic resistance"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ResistanceOther"]        = "other"
+-- Below the resistances: the conditions the creature is immune to, "Immune: Charm, Fear (Chaotic Commands)", and those
+-- it isn't, dimmed, "Susceptible: Blindness, Confusion"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ImmuneTo"]               = "Immune:"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_SusceptibleTo"]          = "Susceptible:"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_Blindness"]     = "Blindness"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_Charm"]         = "Charm"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_Confusion"]     = "Confusion"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_Deafness"]      = "Deafness"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_Death"]         = "Death"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_Disease"]       = "Disease"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_Entangle"]      = "Entangle"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_Fear"]          = "Fear"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_Feeblemind"]    = "Feeblemind"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_Hold"]          = "Hold"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_LevelDrain"]    = "Level drain"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_Paralysis"]     = "Paralysis"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_Petrification"] = "Petrification"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_Poison"]        = "Poison"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_Polymorph"]     = "Polymorph"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_Silence"]       = "Silence"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_Sleep"]         = "Sleep"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_Slow"]          = "Slow"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_Stun"]          = "Stun"
+uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_Condition_Web"]           = "Web"
 -- The first line of the effect list: the armor class against each physical damage type, "AC: [sword icon]:5 [mace icon][fist icon]:3 ... [sling icon]:4"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ArmorClass"]             = "AC:"
 uiStrings["ZJBattleSense_TRANSLATION_CreatureInfo_ArmorClassValue"]        = ":%d"
